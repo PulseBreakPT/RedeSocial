@@ -2,6 +2,7 @@
 //   - daqui só sai o nome da terra escrita no perfil e o ponto dela, arredondado a um quilómetro; nunca quem pergunta nem onde está;
 //   - cada terra pede-se uma vez para toda a gente, e só se volta a pedir quando o serviço diz que já há dados novos;
 //   - guarda-se a previsão hora a hora, e a temperatura de agora tira-se dela: se a rede falhar, continua certa durante horas.
+import { setTowns, type TownOf } from './vizinhas';
 import { TERRAS } from './terras';
 import { fold, HOUR, MIN } from './text';
 import type { REVIEW_WEATHER_SOURCE } from './weatherSource';
@@ -44,6 +45,9 @@ export const weatherCityName = (city:string) => exact(city)?.name ?? parts(city)
 /** Uma escolha do catálogo português é resolvida no próprio produto, sem geocodificação externa. */
 export const canonicalWeatherCity = async (city:string) => exact(city) ?? (await import('./localidades')).lookupWeatherCity(city);
 const local = (name: string) => { const k = fold(name), hit = known.get(fold(ALSO[k] ?? name)); return hit && { name: `${hit.name}, Portugal`, lat: hit.lat, lng: hit.lng }; };
+
+const townFor: TownOf = (city) => { const k = fold(parts(city).name); return known.get(fold(ALSO[k] ?? k)); };
+setTowns(townFor);
 
 export interface Found { name: string; latitude: number; longitude: number; feature_code: string; country_code?: string; country?: string; admin1?: string; population?: number }
 /** Onde vivem mais portugueses fora de Portugal: entre Orléans de França e a do Ontário, ganha a de França. */

@@ -1,5 +1,5 @@
 import './subjects.css';
-import { BookOpen, Camera, Clapperboard, CookingPot, Cpu, Dumbbell, Gamepad2, Hash, Leaf, Music, Sprout, TramFront, type LucideIcon } from 'lucide-react';
+import { BookOpen, Camera, Clapperboard, CookingPot, Car, Castle, Cpu, Dumbbell, Gamepad2, GraduationCap, Hash, House, Leaf, Music, Palette, PartyPopper, PawPrint, Sprout, TramFront, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useGet } from '../api/queries';
 import { t } from '../lib/i18n';
@@ -8,7 +8,7 @@ import { Pad } from '../ui/kit';
 import { INK } from './ink';
 import { topicName } from './topic';
 
-const SUBJECT: Record<string, LucideIcon> = { comida: CookingPot, musica: Music, livros: BookOpen, viagens: TramFront, desporto: Dumbbell, natureza: Leaf, fotografia: Camera, cinema: Clapperboard, jogos: Gamepad2, casa: Sprout, tecnologia: Cpu };
+const SUBJECT: Record<string, LucideIcon> = { comida: CookingPot, musica: Music, livros: BookOpen, viagens: TramFront, desporto: Dumbbell, natureza: Leaf, fotografia: Camera, cinema: Clapperboard, jogos: Gamepad2, casa: Sprout, tecnologia: Cpu, familia: House, animais: PawPrint, festas: PartyPopper, artes: Palette, historia: Castle, estudos: GraduationCap, motores: Car };
 /** Os assuntos de que se fala. Com `pick` filtra ali mesmo; sem ele, leva ao Explorar já filtrado. */
 export function Subjects({ on, pick, title = t('Por assunto'), action, slim }: { /** Numa só fila, por cima do que se está a ver. */ slim?: boolean; on?: string; pick?: (k: string) => void; title?: string; action?: ReactNode }) {
   const { data } = useGet('getExplore'); if ((data?.topics.length ?? 0) < 3) return null;

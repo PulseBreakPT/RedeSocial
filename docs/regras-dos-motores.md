@@ -44,6 +44,8 @@ Quem pode ver e quem está bloqueado decide-se antes da conta, em `listed`. Nenh
 18. **Notificações.** Juntam-se as iguais, e respeitam silêncio, horas de sossego e escolhas por tipo.
 19. **Comunidades.** Cargos, regras, convites, aprovação de membros e de publicações.
 20. **Eventos.** Lotação com lista de espera, cancelamento com aviso, datas e lembretes.
+- Jogos de mesa: as cartas dos outros nunca saem do motor; só se diz quantas têm. A casa joga quando alguém sai ou está doze horas sem jogar. Não há classificações entre pessoas.
+- Assuntos: aprendem-se pelas palavras e pelo contexto; saúde, fé e política ficam sempre de fora.
 
 ## Segurança
 21. **Privacidade.** Cada leitura e cada escrita confirma a permissão no motor, e não no ecrã.

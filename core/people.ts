@@ -147,7 +147,7 @@ function exportMessage(m:T.MessageRow,who:string){
  return {...sent,opened:own(opened),hiddenFor:own(hiddenFor),starred:own(starred),...(openedAt?.[who]!==undefined&&{openedAt:{[who]:openedAt[who]}}),
   ...(plan&&{plan:{...plan,going:own(plan.going),not:own(plan.not)}}),
   ...(game&&{game:{kind:game.kind,board:game.board,turn:game.turn,draw:game.draw,line:game.line,
-   ...(seat>=0&&{seat,pick:game.picks?.[seat],rounds:game.rounds?.map(r=>r[seat]),...(game.winner!==undefined&&{won:game.winner===seat}),...(seat===0&&game.word&&{word:game.word})})}})};
+   ...(seat>=0&&{seat,pick:game.picks?.[seat],rounds:game.rounds?.map(r=>r[seat]),...(game.winner!==undefined&&{won:game.winner===seat}),...(seat===0&&game.word&&{word:game.word})}),...(game.palavra&&{tentativas:game.palavra.tries.filter(k=>k.by===who)}),...(game.quem?.said[who]&&{respostas:game.quem.said[who]!.picks})}})};
 }
 const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'definicoes', 'interesses', 'etiquetas', 'ficheiros', 'pedidosDeConta'], publicacoes: ['publicacoes', 'historias', 'comentarios', 'notasDeContexto', 'albuns', 'capsulas'], conversas: ['mensagens', 'ligacoesDeChamada', 'comentariosDeSalas'], pessoas: ['amigos', 'segue', 'seguidores', 'listas', 'grupos', 'anotacoesDasComunidades', 'eventos', 'parabensRecebidos', 'parabensDados'], atividade: ['reacoes', 'votos', 'guardados', 'colecoes', 'vistos', 'historiasVistas', 'tempo', 'pedidosDeApoio'] };
 /** Silenciar e restringir por uns dias: passado o prazo, volta tudo ao normal sozinho. */

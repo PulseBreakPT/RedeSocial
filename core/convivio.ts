@@ -6,9 +6,12 @@ import { likesOf, mutuals } from './people';
 import { answered, listed, topicsOf } from './posts';
 import { bool, id, none, obj, one, opt, text } from './schema';
 import { DAY, fold, HOUR, MIN } from './text';
+import { kmApart, townOf } from './vizinhas';
 
 /** Compara localidades sem ligar a acentos nem a maiúsculas. */
-const same = (a: string | undefined, b: string) => !!a && fold(a).trim() === b;
+const same = (a: string | undefined, b: string) => !!a && (fold(a).trim() === b || (!!townOf(a) && townOf(a) === townOf(b)));
+/** Até onde se vai sem ser uma viagem. */
+const CLOSE = 35;
 
 /** O que um aceno pode querer dizer, para além de olá. */
 const WAVE = { abraco: 'Manda-te um abraço.', saudades: 'Tem saudades tuas.', cafe: 'Vai um café?' } as const;
@@ -29,8 +32,11 @@ export const convivio = {
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {
     const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !u.memorial && !blocked(x, x.me, u.id) && !minor(x, u) && shows(x,u,'cidade')), all = new Map<string, { name: string; n: number }>();
     for (const u of seen) { const k = fold(u.city!).trim(), o = all.get(k); all.set(k, { name: o?.name ?? u.city!, n: (o?.n ?? 0) + 1 }); }
+    // As terras vizinhas onde há gente, da mais perto para a mais longe: numa terra pequena, o convívio está muitas vezes na do lado.
+    const here = townOf(city), by = new Map<string, { name: string; km: number; n: number }>(); if (here) for (const u of seen) { const k = townOf(u.city!); if (!k || k === here) continue; const km = Math.round(kmApart(here, k)); if (km > CLOSE) continue; const o = by.get(k.name); by.set(k.name, { name: k.name, km, n: (o?.n ?? 0) + 1 }); }
+    const around = [...by.values()].sort((a, b) => a.km - b.km || b.n - a.n).slice(0, 8);
     return {
-      city: all.get(key)?.name ?? city, places: [...all.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt')).slice(0, 12).map((p) => p.name),
+      around, city: all.get(key)?.name ?? city, places: [...all.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'pt')).slice(0, 12).map((p) => p.name),
       people: key ? seen.filter((u) => same(u.city, key)).map((u) => ({ ...person(x, u), mutual: mutuals(x, u.id).length })).sort((a, b) => Number(a.friendship === 'amigo') - Number(b.friendship === 'amigo') || b.mutual - a.mutual).slice(0, 20) : [],
       events: key ? x.db.events.all().filter((e) => !e.cancelled && endOf(e) >= x.now && seesEvent(x, e) && ((eventLocationVisible(x,e)&&fold(e.place).includes(key)) || same(visibleCity(x,e.host), key))).sort((a, b) => a.at - b.at).slice(0, 6).map((e) => eventView(x, e)) : [],
       /** Amigos que vão cá estar, e a minha própria ida, seja a que terra for. */ trips: key ? tripsTo(x, key) : [], trip: tripOf(x, x.db.users.get(x.me)) ?? null, home: same(x.db.users.get(x.me)?.city, key),

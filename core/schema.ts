@@ -22,7 +22,9 @@ export const int = (min: number, max: number): Check<number> => (v, n) => (Numbe
 export const num = (min: number, max: number): Check<number> => (v, n) => (typeof v === 'number' && v >= min && v <= max ? v : bad(n, 'inválido'));
 export const bool: Check<boolean> = (v, n) => (typeof v === 'boolean' ? v : bad(n, 'inválido'));
 export const one = <const T extends string>(...all: T[]): Check<T> => (v, n) => (all.includes(v as T) ? v as T : bad(n, 'inválido'));
-export const opt = <T>(c: Check<T>): Check<T | undefined> => (v, n) => (v === undefined || v === null ? undefined : c(v, n));
+/** Uma regra que ainda não existe quando é usada só se notava a meio de um pedido. Assim nota-se logo ao arrancar. */
+const here = <C,>(c: C): C => { if (typeof c !== 'function') throw new TypeError('Falta uma regra: há ficheiros a chamarem-se em círculo.'); return c; };
+export const opt = <T>(c: Check<T>): Check<T | undefined> => here(c) && ((v, n) => (v === undefined || v === null ? undefined : c(v, n)));
 export const list = <T>(c: Check<T>, max: number, min = 0): Check<T[]> => (v, n) => {
   if (!Array.isArray(v)) return bad(n, 'inválido');
   if (v.length > max) return bad(n, `tem mais de ${max} elementos`);
