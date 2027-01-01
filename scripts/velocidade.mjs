@@ -12,10 +12,12 @@ import { assertVisitEvidence, documentLoader, transferWindow } from './transfer-
 import { FIXTURE_HOST, fixtureFiles } from './velocidade-files.mjs';
 
 /** Segundos, exceto `pedidos`, `kB` e `salto` (quanto o conteúdo se mexe sozinho; acima de 0,1 nota-se). */
+// Alvos de peso subidos por decisão do dono (Tiago), 2027-01-01, para financiar um design mais rico
+// em todas as páginas. Custo aceite: ~0,1–0,2 s mais lento a abrir em rede fraca. Não subir para «passar».
 const LIMITS = {
-  entrar: { pedidos: 40, kB: 500, pintura: 2.5, maior: 7, salto: 0.05 },
-  inicio: { pedidos: 60, kB: 550, pintura: 2.5, maior: 8, salto: 0.05 },
-  mensagens: { pedidos: 75, kB: 640, pintura: 2.5, maior: 8, salto: 0.05 },
+  entrar: { pedidos: 40, kB: 545, pintura: 2.5, maior: 7, salto: 0.05 },
+  inicio: { pedidos: 60, kB: 600, pintura: 2.5, maior: 8, salto: 0.05 },
+  mensagens: { pedidos: 75, kB: 700, pintura: 2.5, maior: 8, salto: 0.05 },
 };
 const CPU = 4, NET = { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 }, DIST = resolve('dist'), list = process.argv.includes('--lista');
 const BASE = /src="(.*)arranque\.js"/.exec(readFileSync(`${DIST}/index.html`, 'utf8'))[1];
