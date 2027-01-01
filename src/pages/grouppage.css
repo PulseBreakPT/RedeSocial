@@ -4,7 +4,7 @@
 .x-vem li { flex: 1 0 min(100%, 260px); min-width: 0; }
 .x-vem :is(a, button) { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 72px; padding: 8px 16px 8px 8px; border-radius: 16px; background: var(--folha); color: var(--ink); text-align: left; transition: background-color .22s; }
 .x-vem :is(a, button):hover { background: var(--hover); }
-.x-vem i { flex: none; display: grid; place-items: center; align-content: center; width: 52px; height: 56px; border-radius: 12px; background: #0f1117; color: #fff; font-style: normal; } .x-vem i b { font: 700 25px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } .x-vem i small { color: #c0c5d1; font-size: 12px; font-weight: 600; }
+.x-vem i { flex: none; display: grid; place-items: center; align-content: center; width: 52px; height: 56px; border-radius: 12px; background: var(--realce); color: var(--t); font-style: normal; } .x-vem i b { font: 700 25px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; } .x-vem i small { color: var(--t2); font-size: 12px; font-weight: 600; }
 .x-vem span { min-width: 0; }
 .x-vem :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .x-vem b { font-size: 14px; }

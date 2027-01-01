@@ -1,7 +1,7 @@
 /* Quem está cá agora, no palco. */
-.q-gente .x-fila { gap: 8px; padding-top: 24px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: #fff; } .q-gente .x-fila li > button { background: #ffffff1f; color: #fff; } .q-gente .x-fila li > button:hover { background: #ffffff38; }
+.q-gente .x-fila { gap: 8px; padding-top: 24px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: var(--t); } .q-gente .x-fila li > button { background: var(--veu1); color: var(--t); } .q-gente .x-fila li > button:hover { background: var(--veu2); }
 /* Pedidos: uma linha por pessoa, com a resposta à direita. */
-.x-pedidos > ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px; padding-bottom: 12px; } .x-pedidos .gn-linha { grid-template-columns: minmax(0, 1fr) auto; padding: 8px; background: #ffffff12; }
+.x-pedidos > ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px; padding-bottom: 12px; } .x-pedidos .gn-linha { grid-template-columns: minmax(0, 1fr) auto; padding: 8px; background: var(--veu1); }
 .x-pedidos .gn-linha > div, .x-pedidos .gn-linha > div > * { display: flex; gap: 4px; width: auto; }
 /* Listas: peças com as caras em monte. */
 .x-listas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 8px; padding: 0 16px 16px; }

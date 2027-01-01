@@ -208,10 +208,10 @@
 
 .ax-workspace { display:grid; grid-template-columns:minmax(0,1fr); gap: 12px; min-width:0; }
 
-/* O painel usa a mesma peça da rede: moldura preta em L e o trabalho numa folha de cantos largos. */
-.ax-page { background: #0f1117; }
-.ax-top, .ax-nav { background: #0f1117; }
-.ax-body { border-radius: 24px 0 0 0; background: light-dark(#eff1f6, #050608); }
+/* O painel usa a mesma peça da rede: moldura em L e o trabalho numa folha de cantos largos. */
+.ax-page { background: var(--m); }
+.ax-top, .ax-nav { background: var(--m); }
+.ax-body { border-radius: 24px 0 0 0; background: var(--mesa); }
 .a-panel { padding: 16px; border: 0; border-radius: 16px; background-color: light-dark(#fff, #171a21); }
 .ax-context { padding: 8px 0 12px; } .ax-context h2 { font-size: 49px; line-height: 1; letter-spacing: -.06em; } .ax-context p { margin-top: 8px; font-size: 16px; }
 .ax-group { border: 0; padding: 0; } .ax-group-title { font-size: 13px; letter-spacing: 0; text-transform: none; }

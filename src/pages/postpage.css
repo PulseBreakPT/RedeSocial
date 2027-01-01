@@ -8,7 +8,7 @@
 [data-area=p] ~ div [data-ficha] [data-interacoes] > button { min-height: 48px; }
 /* Quem publicou, na coluna do lado, em preto. */
 .x-autor > ul { display: grid; grid-template-columns: 1fr; padding: 0; }
-[data-area=p] ~ div .x-autor > ul > li { border-color: transparent; box-shadow: none; background: #0f1117; color: #fff; }
+[data-area=p] ~ div .x-autor > ul > li { border-color: transparent; box-shadow: none; background: var(--realce); color: var(--t); }
 /* Um fio é uma folha só; a linha liga as partes. */
 .x-fio { display: grid; border-radius: 16px; background: var(--folha); overflow: clip; }
 .x-fio > div { position: relative; }

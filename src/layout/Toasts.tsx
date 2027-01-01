@@ -4,7 +4,7 @@ import { Bell, CalendarDays, MessageCircle, UserRound, UsersRound, X, type Lucid
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { INK } from '../features/ink';
 import { t } from '../lib/i18n';
-import { night } from '../theme/themes';
+import { deckTheme } from '../theme/themes';
 import { bp, c, ease } from '../theme/tokens.stylex';
 import { Avatar, Go, Icon, IconButton } from '../ui/controls';
 import { parting, still } from '../ui/motion';
@@ -15,10 +15,10 @@ const grow = stylex.keyframes({ from: { opacity: 0, gridTemplateRows: '0fr' } })
 const empty = stylex.keyframes({ to: { strokeDashoffset: 1 } });
 const s = stylex.create({
   count: { position: 'relative', flexShrink: 0, color: c.link }, secs: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }, drain: { strokeDasharray: 1, transformOrigin: 'center', rotate: '-90deg', animationName: empty, animationTimingFunction: 'linear', animationFillMode: 'both' }, lasts: (animationDuration: string) => ({ animationDuration }),
-  toastAct: { display: 'flex', alignItems: 'center', flexShrink: 0, minHeight: 40, paddingInline: 16, borderRadius: 99, fontWeight: 700, color: '#0f1117', backgroundColor: { default: '#ffffff', ':hover': '#d9dee7' }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, transitionProperty: 'background-color', transitionDuration: '240ms' }, says: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' },
+  toastAct: { display: 'flex', alignItems: 'center', flexShrink: 0, minHeight: 40, paddingInline: 16, borderRadius: 99, fontWeight: 700, color: c.onAct, backgroundColor: { default: c.act, ':hover': c.actHover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, transitionProperty: 'background-color', transitionDuration: '240ms' }, says: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' },
   stack: { position: 'fixed', zIndex: 70, inset: 'auto', margin: 0, padding: 0, borderWidth: 0, overflow: 'visible', backgroundColor: 'transparent', left: '50%', bottom: { default: 28, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' }, transform: 'translate(-50%, 0)', width: { default: 'max-content', [bp.phone]: 'calc(100vw - 24px)' }, maxWidth: { default: 'min(520px, calc(100vw - 32px))', [bp.phone]: 'none' }, pointerEvents: 'none' },
   slot: { display: 'grid', justifyItems: { default: 'center', [bp.phone]: 'stretch' }, gridTemplateRows: '1fr', animationName: grow, animationDuration: '460ms', animationTimingFunction: ease.spring }, clip: { minHeight: 0, paddingTop: 8 },
-  toast: { display: 'flex', alignItems: 'center', gap: 16, minHeight: 60, minWidth: { default: 320, [bp.phone]: 0 }, paddingBlock: 10, paddingLeft: 24, paddingRight: 10, borderRadius: 24, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: '#0f1117', color: '#ffffff', fontSize: 16, fontWeight: 600, lineHeight: 1.35, boxShadow: c.float, pointerEvents: 'auto' },
+  toast: { display: 'flex', alignItems: 'center', gap: 16, minHeight: 60, minWidth: { default: 320, [bp.phone]: 0 }, paddingBlock: 10, paddingLeft: 24, paddingRight: 10, borderRadius: 24, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: 'var(--peca)', color: c.ink, fontSize: 16, fontWeight: 600, lineHeight: 1.35, boxShadow: c.float, pointerEvents: 'auto' },
 });
 
 /** Quanto falta para já não se poder anular: um anel que se esvazia e os segundos. */
@@ -28,7 +28,7 @@ function Countdown({ ms }: { ms: number }) {
 }
 const down = parting(12), rise = parting(-16);
 function Toast({ note }: { note: Note }) {
-  return <div {...stylex.props(s.slot)}><div {...stylex.props(s.clip)}><div ref={down} {...stylex.props(night, s.toast)}><span {...stylex.props(s.says)}>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div></div>;
+  return <div {...stylex.props(s.slot)}><div {...stylex.props(s.clip)}><div ref={down} {...stylex.props(deckTheme, s.toast)}><span {...stylex.props(s.says)}>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div></div>;
 }
 const PAPER = { ...INK, '--float': c.float } as CSSProperties;
 /** O desenho e a cor dizem para onde o aviso leva. */

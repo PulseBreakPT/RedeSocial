@@ -1,7 +1,7 @@
 /* O destaque do Explorar: uma peça em grande e a fila das outras. */
-.ex-palco { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 300px; color: #fff; }
+.ex-palco { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 300px; color: var(--t); }
 .ex-cena { display: grid; min-width: 0; } .ex-cena > li { display: grid; grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .34s, visibility .34s; } .ex-cena > li[data-on] { opacity: 1; visibility: visible; }
-.ex-cena a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; padding: 16px; overflow: hidden; color: #fff; } .ex-cena a:not([data-cor]) { background-color: #171a21; } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) { background-color: #fff; color: #0f1117; } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) small { color: #4b5059; }
+.ex-cena a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; padding: 16px; overflow: hidden; color: #fff; } .ex-cena a:not([data-cor]) { background-color: #171a21; } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) { background-color: light-dark(#fff, #23262f); color: var(--t); } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) small { color: var(--t2); }
 .ex-cena a:focus-visible { outline: 3px solid #5b84ff; outline-offset: -3px; }
 .ex-foto { position: absolute; inset: 0; } .ex-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f1117cc, #0f1117a6 18%, #0f111700 40%, #0f1117f2 88%); }
 .ex-quem, .ex-conta, .ex-cena strong { position: relative; }
@@ -10,12 +10,12 @@
 .ex-cena [data-letra=media] strong { font-size: 25px; } .ex-cena [data-letra=grande] strong { font-size: 31px; line-height: 1.12; } .ex-cena [data-foto] strong { font-size: 31px; line-height: 1.12; letter-spacing: -.05em; }
 .ex-conta { display: flex; gap: 12px; min-height: 20px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; } .ex-conta > span { display: inline-flex; align-items: center; gap: 4px; }
 .ex-lista { display: grid; grid-auto-rows: minmax(0, 1fr); padding: 8px; gap: 4px; }
-.ex-lista button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px 12px; border-radius: 12px; color: #fff; text-align: left; transition: background-color .24s; }
+.ex-lista button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 72px; padding: 8px 12px; border-radius: 12px; color: var(--t); text-align: left; transition: background-color .24s; }
 .ex-lista button > span:nth-child(2) { display: grid; flex: 1; gap: 2px; min-width: 0; } .ex-lista b { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.ex-lista small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: #c0c5d1; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.ex-lista small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--t2); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 .ex-lista i { position: relative; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 8px; }
-.ex-lista button:hover { background: #ffffff14; } .ex-lista [aria-pressed=true], .ex-lista [aria-pressed=true]:hover { background: #2a5cea; } .ex-lista [aria-pressed=true] small { color: #fff; }
-.ex-lista button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.ex-lista button:hover { background: var(--veu1); } .ex-lista [aria-pressed=true], .ex-lista [aria-pressed=true]:hover { background: #2a5cea; color: #fff; } .ex-lista [aria-pressed=true] small { color: #fff; }
+.ex-lista button:focus-visible { outline: 2px solid var(--t); outline-offset: -2px; }
 @media (max-width: 1240px) { .ex-palco { grid-template-columns: minmax(0, 1fr) 240px; min-height: 280px; } }
 @media (max-width: 760px) {
   .ex-palco { display: block; min-height: 0; } .ex-lista { display: none; }

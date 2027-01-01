@@ -17,7 +17,7 @@ html[data-tinta]::view-transition-old(root) { animation: none; } html[data-tinta
 /* Janelas */
 [data-folha]::backdrop, .jn-sombra { background: #0f111752; } [data-folha]::backdrop { opacity: var(--fundo, 1); animation: m-fundo 400ms ease-out; } [data-folha][data-herdada]::backdrop { animation-name: m-herda; } @keyframes m-herda { from { background: #0f111729; } } .jn-sombra { position: fixed; inset: 0; z-index: 58; pointer-events: none; }
 /* Enquanto corre, a cor da peça enche também o que a superfície faz para fora da caixa. */
-[data-liquida] { box-shadow: 0 0 0 40px var(--agua, #0f1117) !important; } @keyframes m-fundo { from { opacity: 0; } }
+[data-liquida] { box-shadow: 0 0 0 40px var(--agua, var(--peca)) !important; } @keyframes m-fundo { from { opacity: 0; } }
 /* Entre fechar e sair da página, continua no mesmo sítio. */
 [data-folha][data-abriu]:not([open]) { display: block; position: fixed; inset: 0; z-index: 59; pointer-events: none; }
 [data-solta] > div { height: 100%; }
@@ -32,7 +32,7 @@ dialog [data-gente] { padding-inline: 0; }
 
 /* Voltar com o dedo */
 .m-borda { position: fixed; z-index: 6; left: 0; top: 0; bottom: 0; width: 22px; touch-action: pan-y; } .m-borda[hidden] { display: none; }
-html { --t: #fff; }
+html { }
 .m-atras { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: var(--m); color: var(--t); display: flex; flex-direction: column; } .m-atras > div { display: flex; flex-direction: column; flex: 1 0 auto; transform: translateX(calc((var(--volta-k, 0) - 1) * 26%)); } .m-atras > p { margin: auto 16px; font-weight: 700; }
 .m-atras::after { content: ''; position: absolute; inset: 0; background: #111111; opacity: calc((1 - var(--volta-k, 0)) * .5); }
 html[data-puxar], [data-puxar] body { overflow-x: clip; } [data-puxar] #conteudo > * { box-shadow: -18px 0 40px #11111173; }
@@ -173,7 +173,7 @@ html[data-voo][data-rumo=dentro]::view-transition-new(root) { animation: vem 240
 
 /* No telemóvel, abrir uma coisa põe a página nova por cima, vinda da direita, e a anterior recua devagar. Voltar é o mesmo filme ao contrário, e é também o que o dedo faz a partir da margem. */
 @media (max-width: 640px) {
-  html:is([data-rumo=dentro], [data-rumo=fora])::view-transition { background: #0f1117; }
+  html:is([data-rumo=dentro], [data-rumo=fora])::view-transition { background: light-dark(#ffffff, #0b0d12); }
   html[data-rumo=dentro]:not([data-voo])::view-transition-new(root) { animation: m-entra 460ms cubic-bezier(.16,1,.3,1) both; }
   html[data-rumo=dentro]:not([data-voo])::view-transition-old(root) { animation: m-recolhe 460ms cubic-bezier(.16,1,.3,1) both; }
   html[data-rumo=fora]:not([data-voo])::view-transition-old(root) { z-index: 1; animation: m-entra 340ms cubic-bezier(.3,.3,.1,1) reverse both; }

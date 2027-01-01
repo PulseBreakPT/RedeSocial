@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNod
 import { Link, type LinkProps } from 'react-router';
 import { prefetch } from '../routes';
 import { bp, c, ease, font, say } from '../theme/tokens.stylex';
-import { night } from '../theme/themes';
+import { deckTheme } from '../theme/themes';
 import { initials } from '../lib/util';
 import type { Person } from '../../core/types';
 import { HatGlasses } from 'lucide-react';
@@ -190,7 +190,7 @@ export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 
 }
 
 export function Card({ as: As = 'section', style, children, label, ...rest }: { as?: 'section' | 'article' | 'div'; style?: StyleXStyles; children: ReactNode; label?: string; 'data-ficha'?: string; 'data-tres'?: string | undefined; /** O desenho próprio deste cartão, em palco.css ou no ficheiro da página. */ 'data-peca'?: string | undefined }) {
-  return <As aria-label={label} {...rest} {...stylex.props(rest['data-peca']?.includes('preto') && night, s.card, style)}>{children}</As>;
+  return <As aria-label={label} {...rest} {...stylex.props(rest['data-peca']?.includes('preto') && deckTheme, s.card, style)}>{children}</As>;
 }
 export function Heading({ children, action, small }: { children: ReactNode; action?: ReactNode; small?: boolean }) {
   return <div {...stylex.props(s.heading)}><h2 {...stylex.props(s.h2, small && s.h2Small)}>{children}</h2>{action}</div>;

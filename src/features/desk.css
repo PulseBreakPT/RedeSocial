@@ -1,6 +1,6 @@
 /* O que no computador fica sempre à mão: as conversas no canto e as notificações no sino. */
 .d-pilula { position: fixed; right: 24px; bottom: 0; z-index: 8; display: flex; align-items: center; gap: 8px; width: 320px; height: 56px; padding: 0 16px 0 16px; border-radius: 24px 24px 0 0; background: var(--deck); color: var(--ink); box-shadow: var(--float); font-size: 16px; font-weight: 600; transition: translate .34s cubic-bezier(.3,.3,.1,1), background-color .22s; animation: d-chega .46s cubic-bezier(.3,.3,.1,1); }
-.d-pilula:hover { background: color-mix(in srgb, var(--deck) 88%, #fff); } .d-pilula:focus-visible { outline: 2px solid var(--solid); outline-offset: -4px; }
+.d-pilula:hover { background: var(--hover); } .d-pilula:focus-visible { outline: 2px solid var(--solid); outline-offset: -4px; }
 .d-rotulo { flex: 1; text-align: left; }
 .d-caras:empty { display: none; }
 .d-pilula[data-fina] { width: 56px; justify-content: center; } .d-pilula[data-fina] :is(.d-rotulo, .d-caras) { display: none; }
@@ -9,14 +9,14 @@
 
 .d-caixa { position: fixed; inset: auto; margin: 0; padding: 0; width: 360px; border: 0; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), var(--float); outline: 0; transition: overlay .34s allow-discrete, display .34s allow-discrete; } html[data-calmo='1'] .d-caixa { transition: none; }
 .d-caixa:popover-open { display: flex; flex-direction: column; }
-.d-fundo { right: 24px; bottom: 0; width: 392px; border-radius: 24px 24px 0 0; height: min(680px, calc(100dvh - 80px)); background: #0f1117; box-shadow: 0 0 0 1px #ffffff24, 0 32px 64px -16px #0f1117a6; transform-origin: 100% 100%; }
-.d-sino { width: 440px; max-height: min(720px, calc(100dvh - 88px)); border-radius: 24px; background: #0f1117; box-shadow: 0 0 0 1px #ffffff24, 0 32px 64px -16px #0f1117a6; transform-origin: 85% 0; }
+.d-fundo { right: 24px; bottom: 0; width: 392px; border-radius: 24px 24px 0 0; height: min(680px, calc(100dvh - 80px)); background: var(--peca); box-shadow: var(--sobe); transform-origin: 100% 100%; }
+.d-sino { width: 440px; max-height: min(720px, calc(100dvh - 88px)); border-radius: 24px; background: var(--peca); box-shadow: var(--sobe); transform-origin: 85% 0; }
 /* O painel do sino é a página em pequeno: cabeça preta com os separadores, e a lista numa folha. */
-.d-cimo { flex: none; padding: 8px 12px 12px 16px; background: #0f1117; color: #fff; } .d-cimo > div:first-child { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.d-cimo { flex: none; padding: 8px 12px 12px 16px; background: var(--peca); color: var(--t); } .d-cimo > div:first-child { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 .d-cimo h2 { flex: 1; font-size: 25px; font-weight: 700; letter-spacing: -.045em; }
-.d-cimo [role=group] { display: flex; gap: 4px; margin: 8px 0 0 -8px; } .d-cimo [role=group] button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 99px; color: #ffffffd9; font-size: 14px; font-weight: 700; transition: background-color .22s; }
-.d-cimo [role=group] button:hover { background: #ffffff14; } .d-cimo [role=group] button[aria-pressed=true] { background: #2a5cea; color: #fff; } .d-cimo [role=group] button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.d-cimo b { min-width: 20px; padding: 0 6px; border-radius: 99px; background: #ffffff29; font-size: 12px; line-height: 20px; text-align: center; }
+.d-cimo [role=group] { display: flex; gap: 4px; margin: 8px 0 0 -8px; } .d-cimo [role=group] button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 99px; color: var(--t2); font-size: 14px; font-weight: 700; transition: background-color .22s; }
+.d-cimo [role=group] button:hover { background: var(--veu1); } .d-cimo [role=group] button[aria-pressed=true] { background: #2a5cea; color: #fff; } .d-cimo [role=group] button:focus-visible { outline: 2px solid var(--t); outline-offset: 2px; }
+.d-cimo b { min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--veu2); font-size: 12px; line-height: 20px; text-align: center; }
 :is(.d-sino, .d-fundo) .d-rolo { border-radius: 24px 24px 0 0; background: var(--paper); } .d-sino .d-rolo > section { padding-top: 4px; } .d-sino h3 { padding: 8px 12px 8px; font: 700 16px/1.3 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; }
 .d-sino .r-avisos { padding: 0; } .d-sino .r-calma { margin: 4px 4px 8px; } .d-sino .d-pe { background: var(--paper); }
 .d-rolo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px; } .d-rolo > h3 { padding: 8px 12px 4px; font-size: 14px; font-weight: 600; }

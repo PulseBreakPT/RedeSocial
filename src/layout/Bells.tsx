@@ -6,7 +6,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useDo, useGet } from '../api/queries';
 import { Calm, calmItem, gone, Item, useCalm } from '../features/notice-rows';
 import { DESK } from '../features/Talk';
-import { liquid, night } from '../theme/themes';
+import { liquid, deckTheme } from '../theme/themes';
 import { t } from '../lib/i18n';
 import { Failed } from '../features/PostList';
 import { Empty, GoButton, IconButton } from '../ui/controls';
@@ -28,7 +28,7 @@ function Bells({ at, from, onClose }: { from: From; at: { top: number; right: nu
   const parts = view === 'todas' ? [[t('À espera de ti'), list.filter((n) => n.open)], [t('Novas'), list.filter((n) => !n.open && !n.read)], [t('Já viste'), list.filter((n) => !n.open && n.read)]] as const : [['', list]] as const;
   useEffect(() => { const el = box.current!; el.showPopover(); bloom(el, from, true); el.focus({ preventScroll: true }); }, []);
   return <section ref={box} popover="auto" tabIndex={-1} aria-label={t('Notificações')} className={`d-caixa d-sino ${stylex.props(liquid).className}`} style={{ ...DESK, ...at }} onToggle={(e) => { if (e.newState === 'closed') bloom(e.currentTarget, from, false, onClose); }} onClick={(e) => { if ((e.target as Element).closest('a')) hide(); }}>
-    <header className={`d-cimo ${stylex.props(night).className}`} style={DESK}><div><h2>{t('Notificações')}</h2>{fresh.length > 0 && <IconButton label={t('Marcar como vistas')} icon={CheckCheck} onClick={() => read.mutate({})} />}<Menu label={t('Opções das notificações')} items={[calmItem(calm), { label: t('Do que me avisam'), icon: Settings, to: '/definicoes/avisos' }]} /></div>
+    <header className={`d-cimo ${stylex.props(deckTheme).className}`} style={DESK}><div><h2>{t('Notificações')}</h2>{fresh.length > 0 && <IconButton label={t('Marcar como vistas')} icon={CheckCheck} onClick={() => read.mutate({})} />}<Menu label={t('Opções das notificações')} items={[calmItem(calm), { label: t('Do que me avisam'), icon: Settings, to: '/definicoes/avisos' }]} /></div>
       <div role="group" aria-label={t('Mostrar')}>{([['todas', t('Todas'), 0], ['novas', t('Por ver'), fresh.length], ['responder', t('Por responder'), wait.length]] as const).map(([k, name, n]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{name}{n > 0 && <b>{n}</b>}</button>)}</div></header>
     <div className="d-rolo"><Calm calm={calm} />{error && !data ? <Failed error={error} retry={() => void refetch()} /> : !data ? <RowsSkeleton /> : !list.length ? <Empty icon={Bell} title={t('Está tudo em dia')}>{t('Assim que alguém chamar por ti, sabes aqui.')}</Empty> : parts.map(([name, l]) => l.length > 0 && <section key={name}>{name && <h3>{name}</h3>}<ul className="r-avisos">{l.map((n) => <Item key={n.id} n={n} />)}</ul></section>)}</div>
     <footer className="d-pe"><GoButton to="/notificacoes">{t('Abrir as notificações')}</GoButton></footer>

@@ -1,10 +1,10 @@
 /* A pergunta é o palco: letra grande, quem já respondeu e o campo a branco. */
 [data-area=pergunta] [data-cabecalho] h1 { font-size: 20px; letter-spacing: -.03em; }
-.q-pergunta { display: grid; justify-items: start; gap: 16px; padding: 16px 0; color: #fff; }
+.q-pergunta { display: grid; justify-items: start; gap: 16px; padding: 16px 0; color: var(--t); }
 .q-pergunta .x-pergunta-titulo h2 { max-width: 20ch; font: 700 61px/1.04 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere; }
-.q-pergunta > small { color: #ffffffb3; font-size: 14px; font-weight: 600; }
-.q-pergunta > span, .q-pergunta > span * { color: #fff; }
-.q-pergunta > button { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 640px; min-height: 64px; padding: 8px 16px; border-radius: 16px; background: #fff; color: #595d65; font-size: 16px; font-weight: 500; text-align: left; transition: background-color .22s; }
-.q-pergunta > button:hover { background: #e9ecf2; } .q-pergunta > button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.q-pergunta > small { color: var(--t2); font-size: 14px; font-weight: 600; }
+.q-pergunta > span, .q-pergunta > span * { color: var(--t); }
+.q-pergunta > button { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 640px; min-height: 64px; padding: 8px 16px; border-radius: 16px; background: light-dark(#eef2fa, #fff); color: #565b68; font-size: 16px; font-weight: 500; text-align: left; transition: background-color .22s; }
+.q-pergunta > button:hover { background: light-dark(#e0e7f6, #e9ecf2); } .q-pergunta > button:focus-visible { outline: 2px solid var(--t); outline-offset: 4px; }
 @media (max-width: 900px) { .q-pergunta .x-pergunta-titulo h2 { font-size: 49px; } }
 @media (max-width: 640px) { .q-pergunta { gap: 12px; padding: 8px 0 12px; } .q-pergunta .x-pergunta-titulo h2 { font-size: 31px; } .q-pergunta > button { min-height: 56px; } }

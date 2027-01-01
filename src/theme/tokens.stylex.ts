@@ -25,8 +25,8 @@ export const bp = stylex.defineConsts({
 });
 
 export const c = stylex.defineVars({
-  deck: 'light-dark(#ffffff, #0a0c11)',
-  deck2: 'light-dark(#f3f5f9, #1c1f28)',
+  deck: 'light-dark(#ffffff, #0b0d12)',
+  deck2: 'light-dark(#edf1f8, #1c1f28)',
   deck3: 'light-dark(#d6dae3, #363b47)',
   wash: 'light-dark(#ffffff, #08090d)',
   paper: 'light-dark(#ffffff, #13151c)',

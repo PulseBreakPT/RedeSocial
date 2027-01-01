@@ -16,11 +16,11 @@
 .j-topo { justify-content: space-between; gap: 4px; font-size: 1rem; min-height: 36px; }
 .j-topo > div { gap: 12px; }
 .j-topo button { min-height: 36px; gap: 4px; color: var(--apoio); font-weight: 600; }
-.j-topo [aria-pressed=true] { color: #fff; font-weight: 700; }
+.j-topo [aria-pressed=true] { color: var(--t); font-weight: 700; }
 .j-topo > button { min-width: 0; max-width: 100%; }
 [data-inicio] button:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
 [data-inicio] .j-fila { --margem: 0px; margin: 0; padding: 4px var(--margem) 8px; gap: 8px; }
-[data-inicio] .j-janela { --w: 88px; --visto: #ffffff73; }
+[data-inicio] .j-janela { --w: 88px; --visto: #ffffff73; color: #fff; }
 /* Cada história é uma capa: a imagem ou a frase enche-a, a cara fica em cima e o nome em baixo. */
 [data-inicio] :is([data-janela], .j-criar, .j-osso) {
   --w: 118px; --cara: 23px; display: flex; flex-direction: column; align-items: flex-start; height: calc(var(--w) * 1.5);
@@ -36,7 +36,7 @@
 .j-criar .j-previa { position: relative; margin: auto; }
 .j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px #23262f; }
 .j-criar svg { display: block; stroke-width: 3; }
-[data-inicio] .j-osso { background: #ffffff14; }
+[data-inicio] .j-osso { background: var(--veu1); }
 [data-janela] .j-previa { position: absolute; z-index: -1; inset: 0; display: grid; align-content: center; gap: 4px; padding: 48px 8px 24px; font: 700 .75rem/1.3 Manrope, sans-serif; transition: scale .46s; }
 [data-janela] .j-previa::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f111766, #0f111700 40% 60%, #0f1117cc); }
 [data-janela] .j-previa > span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; align-self: start; max-height: 2.6em; }

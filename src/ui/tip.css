@@ -2,11 +2,11 @@
 .dica {
   position: fixed; inset: auto; left: 0; top: 0; overflow: visible; margin: 0; border: 0; pointer-events: none;
   display: none; align-items: center; gap: 8px; width: max-content; max-width: min(240px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px;
-  background: #14171f; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif;
+  background: var(--m); color: var(--t); box-shadow: 0 0 0 1px var(--fio), 0 8px 20px -8px #0009; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif;
 }
 .dica:popover-open, .dica[data-aberta] { display: flex; }
 .dica > span { overflow-wrap: anywhere; text-wrap: balance; }
-.dica kbd { flex: none; min-width: 20px; padding: 1px 5px; border-radius: 6px; background: #ffffff26; font: inherit; font-size: 12px; text-align: center; }
+.dica kbd { flex: none; min-width: 20px; padding: 1px 5px; border-radius: 6px; background: var(--veu2); font: inherit; font-size: 12px; text-align: center; }
 .dica i { position: absolute; width: 24px; height: 8px; background: inherit; clip-path: path('M0 0C6 0 8 7 12 7C16 7 18 0 24 0Z'); }
 /* A ponta escorre do balão para o botão, com a mesma curva dos menus. */
 .dica[data-lado='cima'] i { bottom: -7px; left: calc(var(--seta) - 12px); }
@@ -14,5 +14,5 @@
 .dica[data-lado='direita'] i { left: -15px; top: calc(var(--seta) - 4px); rotate: 90deg; }
 @media (prefers-reduced-motion: no-preference) { :root:not([data-calmo='1']) .dica[data-nova] { animation: dica .34s cubic-bezier(.16,1,.3,1); } .dica[data-lado='cima'] { transform-origin: var(--seta) calc(100% + 8px); } .dica[data-lado='baixo'] { transform-origin: var(--seta) -8px; } .dica[data-lado='direita'] { transform-origin: -8px var(--seta); } @keyframes dica { from { opacity: 0; scale: .4 .2; } } }
 /* O que falta num campo, por baixo dele. */
-.aviso { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 12px; background: #14171f; color: #fff; box-shadow: 0 0 0 1px #ffffff38, 0 8px 20px -8px #0009; font: 600 14px/1.35 'DM Sans', system-ui, sans-serif; }
+.aviso { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 12px; background: var(--m); color: var(--t); box-shadow: 0 0 0 1px var(--fio), 0 8px 20px -8px #0009; font: 600 14px/1.35 'DM Sans', system-ui, sans-serif; }
 .aviso::before { content: ''; position: absolute; left: 20px; top: -4px; width: 8px; height: 8px; rotate: 45deg; background: inherit; }

@@ -1,12 +1,12 @@
 /* Em alta: o primeiro lugar a branco, os outros com a parte de cada um atrás do nome. */
-.ex-alta { display: grid; gap: 4px; padding: 0 16px 12px; color: #fff; }
+.ex-alta { display: grid; gap: 4px; padding: 0 16px 12px; color: var(--t); }
 .ex-alta a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; overflow: hidden; border-radius: 12px; }
-.ex-alta a::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--parte) * 100%); border-radius: 12px; background: #ffffff14; transition: background-color .24s; } .ex-alta a:hover::before { background: #ffffff29; }
+.ex-alta a::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--parte) * 100%); border-radius: 12px; background: var(--veu1); transition: background-color .24s; } .ex-alta a:hover::before { background: var(--veu2); }
 .ex-alta a > * { position: relative; } .ex-alta a > span:first-child { flex: none; width: 32px; font: 700 25px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-.ex-alta a > span:nth-child(2) { display: grid; flex: 1; min-width: 0; } .ex-alta b { overflow: hidden; font-size: 20px; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; } .ex-alta small { color: #c0c5d1; font-size: 13px; }
+.ex-alta a > span:nth-child(2) { display: grid; flex: 1; min-width: 0; } .ex-alta b { overflow: hidden; font-size: 20px; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; } .ex-alta small { color: var(--t2); font-size: 13px; }
 .ex-alta a:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
-.ex-alta li:first-child a { min-height: 120px; padding: 16px 16px; background: #fff; color: #0f1117; } .ex-alta li:first-child a::before { content: none; } .ex-alta li:first-child a:hover { background: #eceff4; }
-.ex-alta li:first-child a > span:first-child { width: auto; padding-right: 8px; font-size: 95px; letter-spacing: -.08em; } .ex-alta li:first-child b { font: 700 39px/1.35 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; } .ex-alta li:first-child small { color: #4b5059; font-size: 14px; }
+.ex-alta li:first-child a { min-height: 120px; padding: 16px 16px; background: light-dark(#2a5cea, #ffffff); color: light-dark(#ffffff, #0f1117); } .ex-alta li:first-child a::before { content: none; } .ex-alta li:first-child a:hover { background: light-dark(#1f49c8, #eceff4); }
+.ex-alta li:first-child a > span:first-child { width: auto; padding-right: 8px; font-size: 95px; letter-spacing: -.08em; } .ex-alta li:first-child b { font: 700 39px/1.35 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; } .ex-alta li:first-child small { color: light-dark(#e6edff, #4b5059); font-size: 14px; }
 @media (max-width: 640px) {
   .ex-alta { padding: 0 12px 8px; } .ex-alta a { gap: 8px; padding-inline: 12px; } .ex-alta a > span:first-child { width: 24px; font-size: 20px; } .ex-alta b { font-size: 16px; }
   .ex-alta li:first-child a { min-height: 92px; padding: 12px; } .ex-alta li:first-child a > span:first-child { font-size: 76px; } .ex-alta li:first-child b { font-size: 25px; }
