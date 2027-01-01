@@ -33,7 +33,7 @@
     "@stylexjs/stylex": "^0.19.2",
     "@tanstack/react-query": "^5.108.7",
     "lucide-react": "^1.89.0",
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^11.2.0",
     "onnxruntime-web": "1.31.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
