@@ -24,9 +24,9 @@ it('expõe as contagens completas, não o limite visual, no desktop, mobile e ga
  await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow),mobile=await screen.findByRole('navigation',{name:'Acessos principais'},slow);
  await act(async()=>seed());
  await within(side).findByRole('link',{name:'Mensagens (101 por ler)'},slow);
- expect(within(side).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Notificações (101 por ver)'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();
+ expect(within(side).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();/* As notificações estão só no sino, no topo. */expect(screen.getAllByRole('link',{name:'Notificações (101 por ver)'})).toHaveLength(1);expect(within(side).queryByRole('link',{name:/^Notificações/})).toBeNull();expect(within(side).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();
  expect(within(mobile).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();fireEvent.click(within(mobile).getByRole('button',{name:'Menu (1 pedido de amizade)'}));
- const drawer=await screen.findByRole('dialog',{name:'Menu'},slow);expect(within(drawer).getByRole('link',{name:'Notificações (101 por ver)'})).toBeTruthy();expect(within(drawer).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();expect(within(drawer).getByText('99')).toBeTruthy();
+ const drawer=await screen.findByRole('dialog',{name:'Menu'},slow);expect(within(drawer).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();expect(within(drawer).getAllByRole('link').map((k)=>k.getAttribute('href')).filter((k)=>/^\/(amigos|grupos|definicoes|ajuda|explorar|eventos|guardados|diretos)$/.test(k??''))).toEqual(['/amigos','/grupos','/definicoes','/ajuda']);
 },45000);
 it('na barra de baixo as mensagens trazem o número, e o separador do navegador também',async()=>{
  document.head.innerHTML='<title>Lusorae</title>';await draw();const mobile=await screen.findByRole('navigation',{name:'Acessos principais'},slow);await act(async()=>seed());
@@ -36,7 +36,7 @@ it('na barra de baixo as mensagens trazem o número, e o separador do navegador 
 },45000);
 it('atualiza o plural e retira a contagem ao chegar a zero',async()=>{
  await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow);await act(async()=>queryClient.setQueryData(q('getPeople').queryKey,[person,{...person,id:'segundo-pedido'}]));await within(side).findByRole('link',{name:'Amigos (2 pedidos de amizade)'},slow);
- await act(async()=>seed(true));await within(side).findByRole('link',{name:'Mensagens'},slow);expect(within(side).getByRole('link',{name:'Notificações'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Amigos'})).toBeTruthy();
+ await act(async()=>seed(true));await within(side).findByRole('link',{name:'Mensagens'},slow);expect(screen.getAllByRole('link',{name:'Notificações'})).toHaveLength(1);expect(within(side).getByRole('link',{name:'Amigos'})).toBeTruthy();
  expect(within(screen.getByRole('navigation',{name:'Acessos principais'})).getByRole('link',{name:'Mensagens'})).toBeTruthy();
 },45000);
 it('mostra a cara de quem escreveu, menos nas conversas trancadas, secretas e nos pedidos',async()=>{

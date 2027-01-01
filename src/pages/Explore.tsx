@@ -4,7 +4,7 @@ import { Subjects } from '../features/Subjects';
 import { topicName } from '../features/topic';
 import { useView } from '../lib/view';
 import { useState } from 'react';
-import { Clapperboard, Clock, Compass, EyeOff, Flame, Hash, Image, MapPin, MessageCircle, Radio, Search, SlidersHorizontal } from 'lucide-react';
+import { CirclePlay, Clock, Compass, EyeOff, Flame, Hash, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import * as stylex from '@stylexjs/stylex';
 import { pages, useDo, useGet, useMe } from '../api/queries';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
@@ -12,6 +12,8 @@ import { Leque } from '../features/pecas/Leque';
 import { cabeNaRoda, Roda } from '../features/pecas/Roda';
 import { Destaque } from '../features/Destaque';
 import { imagensPrimeiro, Mosaic } from '../features/Mosaic';
+import { useNavigate } from 'react-router';
+import { partes, type Parte } from '../features/explorar';
 import { EmAlta } from '../features/EmAlta';
 import { PersonCard, Rail } from '../features/people';
 import { useMarks } from '../features/marks';
@@ -32,15 +34,15 @@ const s = stylex.create({
 type What = 'tudo' | 'perto' | 'fotos' | 'videos' | 'conversas';
 const NONE: Record<What, string> = { tudo: 'Ainda ninguém pôs nada na rua. Podes começar tu.', perto: 'Da tua terra, ainda ninguém publicou para toda a gente.', fotos: 'Ainda não há fotografias por aqui.', videos: 'Ainda não há vídeos por aqui.', conversas: 'Ainda não há conversas animadas. Queres começar uma?' };
 export default function Explore() {
-  const me = useMe(), [what, setWhat] = useView<What>('ver', 'tudo', ['tudo', 'perto', 'fotos', 'videos', 'conversas']), { data } = useGet('getExplore'), [order, setOrder] = useState<'' | 'recentes'>(''), [topic, setTopic] = useView<string>('assunto', ''), off = useMarks('semTendencia'), reset = useDo('resetFeed', { ok: t('Preferências de recomendação repostas.') }), found = useInfiniteQuery({ ...pages('getOutside', { ...(what !== 'tudo' && { what }), ...(order && { order }), ...(topic && { topic }) }), placeholderData: keepPreviousData }), posts = [...new Map(found.data?.pages.flatMap((p) => p.items).map((p) => [p.id, p])).values()], { data: events } = useGet('getEvents', { when: 'futuros' }), near = events?.filter((e) => e.audience === 'publico' && !e.cancelled && e.mine === 'nada').slice(0, 3) ?? [], { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
+  const me = useMe(), navigate = useNavigate(), [what, setWhat] = useView<What>('ver', 'tudo', ['tudo', 'perto', 'fotos', 'videos', 'conversas']), { data } = useGet('getExplore'), [order, setOrder] = useState<'' | 'recentes'>(''), [topic, setTopic] = useView<string>('assunto', ''), off = useMarks('semTendencia'), reset = useDo('resetFeed', { ok: t('Preferências de recomendação repostas.') }), found = useInfiniteQuery({ ...pages('getOutside', { ...(what !== 'tudo' && { what }), ...(order && { order }), ...(topic && { topic }) }), placeholderData: keepPreviousData }), posts = [...new Map(found.data?.pages.flatMap((p) => p.items).map((p) => [p.id, p])).values()], { data: events } = useGet('getEvents', { when: 'futuros' }), near = events?.filter((e) => e.audience === 'publico' && !e.cancelled && e.mine === 'nada').slice(0, 3) ?? [], { data: people } = useGet('suggestPeople'), { data: tuning } = useGet('getTuning'), tune = useDo('tune', { also: ['me'] }), on = tuning?.topics.filter((x) => x.choice > 0).map((x) => x.name) ?? [];
   // O mosaico abre a página; o que está em alta e a gente a conhecer entram a meio, e ele continua a seguir.
   const wheel = what === 'fotos' ? posts.filter(cabeNaRoda).slice(0, 9) : [], round = wheel.length > 4 ? wheel : [], flat = round.length ? posts.filter((p) => !round.includes(p)) : posts;
   // Em Tudo, as cinco primeiras abrem a página em grande. Escolhido um assunto ou uma ordem, manda a lista.
   const lead = what === 'tudo' && !topic && !order && posts.length > 9 ? imagensPrimeiro(posts).slice(0, 5) : [], left = posts.filter((p) => !lead.includes(p)), top = what === 'tudo' && posts.length > 9 ? left.slice(0, 7) : left, rest = left.slice(top.length), more = found.hasNextPage && <Pad><Button full disabled={found.isFetchingNextPage} onClick={() => void found.fetchNextPage()}>{found.isFetchingNextPage ? t('É só um instante…') : t('Mostrar mais')}</Button></Pad>;
   return (
     <Page title={t('Explorar')} sub={t('Publicações, pessoas e comunidades')} above={<><Go to="/pesquisa" className="a-procura" ground={INK} {...{ 'aria-label': t('Pesquisar') }}><Icon as={Search} size={19} />{t('Gente, comunidades, assuntos…')}</Go><div className="q-fila q-temas"><Subjects slim on={topic} pick={setTopic} /></div></>}
-      tabs={[{ id: 'tudo', label: t('Tudo'), icon: Compass }, { id: 'perto', label: t('Perto de ti'), icon: MapPin }, { id: 'fotos', label: t('Fotografias'), icon: Image }, { id: 'videos', label: t('Vídeos'), icon: Clapperboard }, { id: 'conversas', label: t('Conversas'), icon: MessageCircle }]} tab={what} onTab={setWhat}
-      tabEnd={<Menu label={t('Ordem e assunto')} icon={SlidersHorizontal} items={() => [{ label: t('Em destaque'), icon: Flame, on: !order, run: () => setOrder('') }, { label: t('Recentes'), icon: Clock, on: !!order, run: () => setOrder('recentes') }, { label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...(data?.topics ?? []).map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton><GoButton icon={Radio} to="/diretos" style={tight}>{t('Diretos')}</GoButton></>}>
+      tabs={partes()} tab={what as Parte} onTab={(v) => (v === 'diretos' ? void navigate('/diretos', { replace: true }) : setWhat(v))}
+      tabEnd={<Menu label={t('Ordem e assunto')} icon={SlidersHorizontal} items={() => [{ label: t('Em destaque'), icon: Flame, on: !order, run: () => setOrder('') }, { label: t('Recentes'), icon: Clock, on: !!order, run: () => setOrder('recentes') }, { label: t('Todos os assuntos'), icon: Hash, on: !topic, run: () => setTopic('') }, ...(data?.topics ?? []).map((k) => ({ label: topicName(k), icon: Hash, on: topic === k, run: () => setTopic(k) }))]} />} actions={<><GoButton icon={MapPin} to="/amigos?ver=mapa" style={tight}>{t('Mapa')}</GoButton>{what === 'videos' && <GoButton variant="primary" icon={CirclePlay} to="/videos" style={tight}>{t('Ver seguidos')}</GoButton>}</>}>
       <Columns wide>
         {found.error ? <Failed error={found.error} retry={() => void found.refetch()} /> : !found.data ? <PostSkeleton /> : posts.length > 0 && <>{lead.length > 0 && <Destaque posts={lead} />}<Card data-peca="mural">
           {topic && <Pad><Heading>{topicName(topic)}</Heading></Pad>}
