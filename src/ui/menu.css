@@ -1,14 +1,7 @@
-/* O menu no telemóvel: uma folha que sobe do fundo, com linhas à medida do dedo. */
+/* A caixa das datas no telemóvel: uma folha que sobe do fundo. */
 .n-folha { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 82dvh; margin: 0; padding: 16px 8px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--paper); color: var(--ink); translate: 0 100%; transition: translate .4s cubic-bezier(.3,.3,.1,1), overlay .4s allow-discrete, display .4s allow-discrete; -webkit-user-select: none; user-select: none; }
 .n-folha:popover-open { translate: 0 0; } @starting-style { .n-folha:popover-open { translate: 0 100%; } }
 .n-folha[data-nasce] { translate: 0 0; transition: translate .4s cubic-bezier(.3,.3,.1,1), overlay .24s allow-discrete, display .24s allow-discrete; } @starting-style { .n-folha[data-nasce]:popover-open { translate: 0 0; } }
 .n-folha::before { content: ''; position: absolute; top: 8px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 99px; background: currentcolor; opacity: .28; }
-.n-folha::backdrop { background: #14171f99; opacity: 0; transition: opacity .4s, overlay .4s allow-discrete, display .4s allow-discrete; } .n-folha:popover-open::backdrop { opacity: 1; } @starting-style { .n-folha:popover-open::backdrop { opacity: 0; } }
-/* As ações vêm em blocos: o que se usa mais em quadros, o resto em linhas, e o que não se desfaz à parte. */
-[data-blocos]:popover-open { display: grid; align-content: start; gap: 8px; } .n-folha[data-blocos] { padding-inline: 12px; background: light-dark(#e9ecf2, #0f1117); }
-.n-bloco { overflow: hidden; border-radius: 16px; background: light-dark(#fff, #1d2029); } .n-bloco > :where(:not(:first-child)) { border-top: 1px solid light-dark(#eceff4, #2b2f3a); }
-.n-bloco > :is([role^=menuitem], [role=option]) { min-height: 48px; gap: 12px; padding: 8px 16px; border-radius: 0; } .n-bloco > :focus-visible { border-radius: 16px; } .n-folha .n-bloco > :is([role^=menuitem], [role=option]) { min-height: 56px; } .n-bloco > :is([role^=menuitem], [role=option]):active { background: var(--hover); }
-/* Listas de escolha: o nome do que se escolhe em cima, e a escolha feita com o ponto cheio. */
-.n-nome { display: block; padding: 0 8px 4px; font: 700 20px/1.3 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; } .n-bloco > [aria-selected=true] { font-weight: 700; }
-.n-ponto { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 2px solid light-dark(#8b91a0, #737987); border-radius: 50%; } [aria-selected=true] > .n-ponto { border-color: #2a5cea; background: #2a5cea; color: #fff; }
+.n-folha::backdrop { background: #14171f4d; backdrop-filter: blur(2px); opacity: 0; transition: opacity .4s, overlay .4s allow-discrete, display .4s allow-discrete; } .n-folha:popover-open::backdrop { opacity: 1; } @starting-style { .n-folha:popover-open::backdrop { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .n-folha, .n-folha::backdrop { transition: none; } }

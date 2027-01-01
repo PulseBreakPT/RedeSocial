@@ -26,6 +26,6 @@ describe('janelas no telemóvel', () => {
 });
 describe('menu', () => {
   const draw = (run = () => {}, shut = () => {}) => act(() => root.render(<MenuBox at={at} label="Mais opções" items={[{ label: 'Copiar ligação', run }]} quick={false} onClose={shut} />)), menu = () => document.querySelector('[role=menu]')!;
-  it('as ações abrem na roda; uma lista comprida de escolhas continua a ser uma lista', () => { draw(); expect(menu().classList.contains('rd')).toBe(true); act(() => root.render(null)); act(() => root.render(<MenuBox pick at={at} label="Cidade" items={Array.from({ length: 20 }, (_, i) => ({ label: `Cidade ${i}` }))} quick={false} onClose={() => {}} />)); expect(document.querySelector('[role=listbox]')!.classList.contains('n-folha')).toBe(true); });
+  it('ações e listas de escolha abrem na mesma peça', () => { draw(); expect(menu().closest('.lm')).toBeTruthy(); act(() => root.render(null)); act(() => root.render(<MenuBox pick at={at} label="Cidade" items={Array.from({ length: 20 }, (_, i) => ({ label: `Cidade ${i}` }))} quick={false} onClose={() => {}} />)); expect(document.querySelector('[role=listbox]')!.closest('.lm')).toBeTruthy(); });
   it('escolher faz a ação uma vez', () => { const run = vi.fn(); draw(run); act(() => document.querySelector<HTMLElement>('[role=menuitem]')!.click()); expect(run).toHaveBeenCalledOnce(); });
 });

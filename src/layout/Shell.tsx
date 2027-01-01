@@ -1,7 +1,7 @@
 import {localState} from '../lib/workspaceStorage';
 import * as stylex from '@stylexjs/stylex';
 import { ArrowLeft, Ellipsis, Bell, Compass, House, MessageCircle, Plus, Search, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type HTMLAttributes, type MouseEvent } from 'react';
 import { Navigate, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { DEMO } from '../api/backend';
 import { outbox } from '../lib/outboxState';
@@ -75,7 +75,8 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -2,
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
-  /** O botão da roda: a peça mais escura, sempre no fundo. */ whole: { marginTop: 'auto', color: c.ink, backgroundColor: { default: c.deck2, ':hover': c.hover } },
+  /** O botão do menu: a peça mais escura, sempre no fundo. */ whole: { marginTop: 'auto', color: c.ink, backgroundColor: { default: c.deck2, ':hover': c.hover } },
+  nome: { whiteSpace: 'nowrap', letterSpacing: '-.02em' },
   glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2 },
   utilityItem: { justifySelf: 'center', color: c.muted },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: RAIL, [bp.compact]: 0 } },
@@ -106,6 +107,7 @@ const s = stylex.create({
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
+  drop: { position: 'absolute', left: 0, top: 0, zIndex: -1, opacity: 0, borderRadius: 99, backgroundColor: '#ffffff1a', pointerEvents: 'none' },
   tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
@@ -136,7 +138,7 @@ function NavLink({ to, icon, label, count = 0, who, news, own }: { /** Páginas 
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`) || !!own?.test(pathname);
   return (
     <Go data-nav data-ui-chrome to={to} {...(KEYS[to] && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, current) })} style={[s.link, current && s.linkOn]}>
-      <span {...stylex.props(s.tabIcon)}>{/* À espera de resposta, a cara de quem escreveu toma o lugar do ícone. */}{count > 0 && who ? <Avatar who={who} size={24} /> : <Icon as={icon} size={22} style={news && s.tabCut} />}{count > 0 ? <span aria-hidden {...stylex.props(s.tabCount)}><Roll n={count} max={99} /></span> : news && <span aria-hidden {...stylex.props(s.tabDot)} />}</span><span>{label}</span>
+      <span {...stylex.props(s.tabIcon)}>{/* À espera de resposta, a cara de quem escreveu toma o lugar do ícone. */}{count > 0 && who ? <Avatar who={who} size={24} /> : <Icon as={icon} size={22} style={news && s.tabCut} />}{count > 0 ? <span aria-hidden {...stylex.props(s.tabCount)}><Roll n={count} max={99} /></span> : news && <span aria-hidden {...stylex.props(s.tabDot)} />}</span><span {...stylex.props(s.nome)}>{label}</span>
     </Go>
   );
 }
@@ -174,7 +176,7 @@ function Back({ at }: { at: string }) {
   return <button type="button" aria-label={`${t('Voltar atrás')}, ${t(INNER[at]!)}`} onClick={() => void (history.state?.idx > 0 ? navigate(-1) : navigate(UP[at] ?? '/'))} {...stylex.props(s.home)}><Icon as={ArrowLeft} size={22} /><span data-palavra="" {...stylex.props(s.word, s.backWord)}>{mark ? mark + who : t(INNER[at]!)}</span></button>;
 }
 
-/** A tira do computador: publicar, os três sítios de todos os dias, e a roda com tudo o resto. */
+/** A tira do computador: publicar, os três sítios de todos os dias, e o menu com tudo o resto. */
 function SideNav({ news, menu, onMenu }: { news: boolean; menu: boolean; onMenu: (at: HTMLElement) => void }) {
   const me = useMe(), count = useCounts(), { box, pill } = useGlide<HTMLElement>('[data-nav][aria-current]');
   return (
@@ -191,6 +193,11 @@ function SideNav({ news, menu, onMenu }: { news: boolean; menu: boolean; onMenu:
   );
 }
 
+/** A barra de baixo. Uma gota fica por trás do sítio onde estás e corre até ao seguinte. */
+function Tabs({ children, ...rest }: HTMLAttributes<HTMLElement>) {
+  const { box, pill } = useGlide<HTMLElement>(':scope > [aria-current]');
+  return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /></nav>;
+}
 function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
   return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, on) })} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={26} style={news && s.tabCut} />{count > 0 ? <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count} max={99} /></span> : news && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
@@ -248,7 +255,7 @@ function Workspace() {
     <>
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
-      {!panel && <aside data-moldura data-lateral {...stylex.props(deckTheme, s.side)}>
+      {!panel && <aside data-moldura data-lateral data-tira {...stylex.props(deckTheme, s.side)}>
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /></Go>
         <SideNav news={news} menu={!!menu} onMenu={openMenu} />
       </aside>}
@@ -267,13 +274,13 @@ function Workspace() {
         {strips}</>}
         <main id="conteudo" tabIndex={-1} style={{ display: 'contents' }}><Outlet context={strips} /></main>
       </div>
-      {!panel && <nav data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
+      {!panel && <Tabs data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} news={news} />
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
         <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => openMenu(e.currentTarget)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span data-rotulo>{t('Menu')}</span></button>
-      </nav>}
+      </Tabs>}
       {menu && tudo && <tudo.Tudo at={menu} onClose={() => setMenu(undefined)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}
       {editor && composer && <Guard onFail={closeComposer}><editor.Composer {...composer} /></Guard>}

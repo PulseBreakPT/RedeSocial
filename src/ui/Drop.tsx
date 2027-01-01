@@ -1,4 +1,4 @@
-// O que se abre a partir de um botão: no telemóvel sobe do fundo, onde o polegar chega; no resto nasce ao lado do botão. Serve menus, listas e calendários.
+// A caixa do calendário e das horas: no telemóvel sobe do fundo, onde o polegar chega; no resto nasce ao lado do botão. Os menus são outra peça, a `Liquido`.
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Touch, type ReactNode, type RefObject } from 'react';
 import { still } from './motion';
@@ -11,12 +11,11 @@ import './menu.css';
 
 const s = stylex.create({
   menu: { pointerEvents: 'auto', position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 16, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, transitionProperty: 'overlay, display', transitionDuration: '240ms', transitionBehavior: 'allow-discrete' },
-  blocks: { padding: 8, minWidth: 264, borderWidth: 0, borderRadius: 24, backgroundColor: 'light-dark(#e9ecf2, #0f1117)', boxShadow: '0 0 0 1px light-dark(#0f11171a, #ffffff24), 0 32px 64px -24px #0f1117b3' },
   tall: { maxHeight: 'calc(100dvh - 16px)', padding: 12 },
   at: (left: number, top: number, transformOrigin: string) => ({ left, top, transformOrigin }),
 });
 const VARS = { '--paper': c.paper, '--ink': c.ink, '--hover': c.hover, '--edge': c.edge, '--muted': c.muted, '--link': c.link, '--solid': c.solid, '--on': c.onSolid } as CSSProperties;
-export function Drop({ at, label, role, tall, box, onClose, onKeyDown, children }: { at: Seat; label: string; role: 'menu' | 'listbox' | 'dialog'; /** Precisa da altura toda: não corta no meio do ecrã. */ tall?: boolean; box: RefObject<HTMLDivElement | null>; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void; children: (close: () => void, low: boolean) => ReactNode }) {
+export function Drop({ at, label, role, tall, box, onClose, onKeyDown, children }: { at: Seat; label: string; role: 'dialog'; /** Precisa da altura toda: não corta no meio do ecrã. */ tall?: boolean; box: RefObject<HTMLDivElement | null>; onClose: () => void; onKeyDown?: (e: KeyboardEvent) => void; children: (close: () => void, low: boolean) => ReactNode }) {
   const [low] = useState(() => matchMedia('(max-width: 640px)').matches), pull = useRef<{ y: number; at: number; on: boolean }>(undefined), [pos, setPos] = useState<[number, number, string]>([-9999, 0, '0 0']);
   useEffect(() => {
     const el = box.current; if (!el) return; if (low && !still()) el.dataset.nasce = ''; el.showPopover?.();
@@ -36,6 +35,6 @@ export function Drop({ at, label, role, tall, box, onClose, onKeyDown, children 
   } : {};
   // Tocar fora só fecha o que se abriu: esse toque não carrega no que está por baixo nem fecha a janela de onde ele saiu.
   useEffect(() => { const out = (e: PointerEvent) => { if (box.current?.matches(':popover-open') && !box.current.contains(e.target as Node)) { swallow(e); if (e.pointerType !== 'mouse') e.stopPropagation(); } }; addEventListener('pointerdown', out, true); return () => removeEventListener('pointerdown', out, true); }, []);
-  const look = low ? { className: `${stylex.props(deckTheme).className} n-folha`, style: VARS } : stylex.props(deckTheme, s.menu, role !== 'dialog' && s.blocks, tall && s.tall, s.at(...pos));
-  return <div ref={box} popover="auto" role={role} aria-label={label} data-blocos={role !== 'dialog' || undefined} onToggle={(e) => { if (e.newState !== 'closed') return; const el = e.currentTarget; if (low && !('nasce' in el.dataset)) setTimeout(onClose, 400); else bloom(el, at, false, onClose); }} onKeyDown={onKeyDown} {...drag} {...look} style={{ ...look.style, ...(!low && { ...VARS, ...(role === 'listbox' && { minWidth: Math.max(at.w, 216) }) }) }}>{children(close, low)}</div>;
+  const look = low ? { className: `${stylex.props(deckTheme).className} n-folha`, style: VARS } : stylex.props(deckTheme, s.menu, tall && s.tall, s.at(...pos));
+  return <div ref={box} popover="auto" role={role} aria-label={label} onToggle={(e) => { if (e.newState !== 'closed') return; const el = e.currentTarget; if (low && !('nasce' in el.dataset)) setTimeout(onClose, 400); else bloom(el, at, false, onClose); }} onKeyDown={onKeyDown} {...drag} {...look} style={{ ...look.style, ...(!low && { ...VARS }) }}>{children(close, low)}</div>;
 }

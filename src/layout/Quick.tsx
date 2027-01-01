@@ -1,11 +1,11 @@
-// O que nasce da barra de baixo, em roda: o botão + mostra o que se pode criar, e manter o dedo num separador mostra os atalhos dele.
+// O que nasce da barra de baixo, na mesma peça: o botão + mostra o que se pode criar, e manter o dedo num separador mostra os atalhos dele.
 import { Images, Bookmark, CalendarDays, CirclePlay, Compass, Phone, Search, Video } from 'lucide-react';
 import { useEffect } from 'react';
 import { t } from '../lib/i18n';
 import { feel } from '../lib/touch';
 import type { Item } from '../ui/Menu';
 import { show } from '../ui/modal';
-import { Roda } from '../ui/Roda';
+import { Liquido } from '../ui/Liquido';
 import { openCommand } from './Command';
 import { DO, used } from './commands';
 import { openComposer } from './composer-state';
@@ -23,5 +23,5 @@ function Quick({ from, seat, onClose }: { from: From; seat: DOMRect | undefined;
     mensagens: [{ label: t('Chamadas recentes'), icon: Phone, run: () => void import('../features/msg-extras').then((m) => m.openCalls(), () => {}) }, { label: t('Procurar uma pessoa'), icon: Search, run: () => openCommand() }],
   };
   useEffect(() => { const nav = document.querySelector<HTMLElement>('[data-abas]'); feel('toque'); if (make) nav?.setAttribute('data-cria', ''); return () => { open = false; nav?.removeAttribute('data-cria'); }; }, []);
-  return <Roda at={seat ? { x: seat.left, y: seat.top, w: seat.width, h: seat.height } : { x: innerWidth / 2, y: innerHeight - 40, w: 0, h: 0 }} label={make ? t('Criar') : t('Atalhos')} items={LISTS[from]} onClose={onClose} />;
+  return <Liquido at={seat ? { x: seat.left, y: seat.top, w: seat.width, h: seat.height } : { x: innerWidth / 2, y: innerHeight - 40, w: 0, h: 0 }} label={make ? t('Criar') : t('Atalhos')} items={LISTS[from]} onClose={onClose} />;
 }

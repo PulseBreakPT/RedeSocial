@@ -16,5 +16,7 @@ export function bloom(el: HTMLElement, at: From, open: boolean, then?: () => voi
   const mid = going.get(el); if (!open && mid?.playState === 'running') { mid.effect?.updateTiming({ fill: 'both' }); mid.reverse(); if (then) mid.onfinish = mid.oncancel = then; return true; }
   const small = folded(t, at), full = { transform: 'none', clipPath: `inset(-40px round 24px)` }; el.style.animationName = 'none';
   const a = el.animate(open ? [{ ...small, opacity: 0.4 }, { opacity: 1, offset: 0.35 }, { ...full, opacity: 1 }] : [{ ...full, opacity: 1 }, { opacity: 1, offset: 0.6 }, { ...small, opacity: 0 }], { duration: 240, easing: OUT, fill: open ? 'none' : 'forwards' });
+  // Chega como uma gota: passa um nada do tamanho e assenta.
+  if (open) { if (el.matches('.n-folha')) el.style.transformOrigin = '50% 100%'; el.animate([{ scale: '.96 .9' }, { scale: '1.008 1.02', offset: 0.55 }, { scale: '1' }], { duration: 460, easing: 'ease-out' }); }
   if (open) going.set(el, a); if (then) a.onfinish = a.oncancel = then; return true;
 }

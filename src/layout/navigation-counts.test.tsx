@@ -21,14 +21,14 @@ beforeEach(async()=>{
 });
 afterEach(()=>{cleanup();queryClient.clear();vi.unstubAllGlobals();});
 async function draw(signedIn=true){if(signedIn)await auth('register',{name:'Pessoa Teste',handle:'pessoa.t',birth:'1990-05-01'});await queryClient.fetchQuery(authQuery);seed();const router=createMemoryRouter([entryRoute,{path:'/',Component:Shell,children:[{path:'definicoes',element:<p>Conteúdo sintético</p>}]}],{initialEntries:['/definicoes']});render(<QueryClientProvider client={queryClient}><RouterProvider router={router}/></QueryClientProvider>);}
-it('expõe as contagens completas, não o limite visual, no desktop, mobile e roda',async()=>{
+it('expõe as contagens completas, não o limite visual, no desktop, mobile e menu',async()=>{
  await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow),mobile=await screen.findByRole('navigation',{name:'Acessos principais'},slow);
  await act(async()=>seed());
  await within(side).findByRole('link',{name:'Mensagens (101 por ler)'},slow);
  expect(within(side).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();/* As notificações estão só no sino, no topo. */expect(screen.getAllByRole('link',{name:'Notificações (101 por ver)'})).toHaveLength(1);expect(within(side).queryByRole('link',{name:/^Notificações/})).toBeNull();expect(within(side).getByRole('button',{name:'Menu (1 pedido de amizade)'})).toBeTruthy();
  expect(within(mobile).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();fireEvent.click(within(mobile).getByRole('button',{name:'Menu (1 pedido de amizade)'}));
- const roda=await screen.findByRole('menu',{name:'Menu',hidden:true},slow),amigos=await within(roda).findByRole('menuitem',{name:'Amigos, 1 pedido de amizade',hidden:true},slow);for(const k of ['O teu perfil','Comunidades','Eventos','Guardados','Definições'])expect(within(roda).getByRole('menuitem',{name:new RegExp(`^${k}`),hidden:true})).toBeTruthy();
- fireEvent.click(amigos);expect(within(roda).getByRole('menuitem',{name:'Pedidos',hidden:true}).getAttribute('href')).toBe('/amigos?ver=pedidos');fireEvent.click(within(roda).getByRole('menuitem',{name:/^Conta/,hidden:true}));expect(within(roda).getByRole('menuitem',{name:'Sair',hidden:true})).toBeTruthy();
+ const menu=await screen.findByRole('menu',{name:'Menu',hidden:true},slow),amigos=await within(menu).findByRole('menuitem',{name:'Amigos, 1 pedido de amizade',hidden:true},slow);for(const k of ['O teu perfil','Comunidades','Eventos','Guardados','Definições'])expect(within(menu).getByRole('menuitem',{name:new RegExp(`^${k}`),hidden:true})).toBeTruthy();
+ fireEvent.click(amigos);expect(within(menu).getByRole('menuitem',{name:'Pedidos',hidden:true}).getAttribute('href')).toBe('/amigos?ver=pedidos');fireEvent.click(within(menu).getByRole('menuitem',{name:'Voltar',hidden:true}));fireEvent.click(within(menu).getByRole('menuitem',{name:/^Conta/,hidden:true}));expect(within(menu).getByRole('menuitem',{name:'Sair',hidden:true})).toBeTruthy();
 },45000);
 it('na barra de baixo as mensagens trazem o número, e o separador do navegador também',async()=>{
  document.head.innerHTML='<title>Lusorae</title>';await draw();const mobile=await screen.findByRole('navigation',{name:'Acessos principais'},slow);await act(async()=>seed());
@@ -52,7 +52,7 @@ it('mostra a cara de quem escreveu, menos nas conversas trancadas, secretas e no
 it('não expõe contagens da cache sem sessão autenticada',async()=>{
  await draw(false);await screen.findByLabelText('Nome',{},slow);expect(screen.queryByRole('navigation',{name:'Navegação principal'})).toBeNull();expect(screen.queryByRole('navigation',{name:'Acessos principais'})).toBeNull();expect(screen.queryByRole('link',{name:/101 por ler|101 por ver/})).toBeNull();
 },45000);
-it('a tira do computador conserva os nomes e o botão Menu abre a roda',async()=>{
+it('a tira do computador conserva os nomes e o botão Menu abre-o',async()=>{
  vi.stubGlobal('matchMedia',(q:string)=>({matches:q==='(max-width: 1240px)',addEventListener(){},removeEventListener(){}}));
  await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow);
  await within(side).findByRole('link',{name:'Mensagens (101 por ler)'},slow);

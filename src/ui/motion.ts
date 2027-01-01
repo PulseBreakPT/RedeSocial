@@ -25,6 +25,15 @@ export const magnet = {
   onPointerLeave: (e: PointerEvent<HTMLElement>) => { e.currentTarget.style.translate = ''; const word = e.currentTarget.querySelector<HTMLElement>('[data-rotulo-solto]'); if (word) word.style.translate = ''; },
 };
 
+type Box = readonly [x: number, y: number, w: number, h: number];
+/** O caminho de uma gota entre duas caixas, em passos: cada ponta anda ao seu ritmo e o que ganha em comprido perde em grosso. */
+export function pour(from: Box, to: Box): Keyframe[] {
+  const side = Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]), i = side ? 0 : 1, on = to[i] >= from[i], a0 = from[i], b0 = a0 + from[i + 2]!, a1 = to[i], b1 = a1 + to[i + 2]!, lead = (k: number) => 1 - (1 - k) ** 4, tail = (k: number) => k * k * (3 - 2 * k);
+  return Array.from({ length: 13 }, (_, n) => { const k = n / 12; if (k === 1) return { transform: 'none' };
+    const a = a0 + (a1 - a0) * (on ? tail : lead)(k), b = b0 + (b1 - b0) * (on ? lead : tail)(k), size = from[i + 2]! + (to[i + 2]! - from[i + 2]!) * k, long = Math.max(1, (b - a) / size), thin = Math.max(.62, long ** -.45) + Math.sin(Math.max(0, k - .7) / .3 * Math.PI) * .07, o = 1 - i, c = from[o]! + from[o + 2]! / 2 + (to[o]! + to[o + 2]! / 2 - from[o]! - from[o + 2]! / 2) * lead(k), t = (from[o + 2]! + (to[o + 2]! - from[o + 2]!) * k) * thin;
+    const [x, y, w, h] = side ? [a, c - t / 2, b - a, t] : [c - t / 2, a, t, b - a]; return { transform: `translate(${(x - to[0]).toFixed(1)}px, ${(y - to[1]).toFixed(1)}px) scale(${(w / to[2]).toFixed(3)}, ${(h / to[3]).toFixed(3)})` }; });
+}
+
 /** Indicador que desliza até à opção marcada com `selector`. A caixa tem de ter position: relative. `fit` acerta-o ao sítio onde ficou. */
 export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: HTMLElement, on: HTMLElement, box: HTMLElement) => void) {
   const box = useRef<T>(null), pill = useRef<HTMLSpanElement>(null);
@@ -32,11 +41,10 @@ export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: H
     const p = pill.current, on = box.current?.querySelector<HTMLElement>(selector); if (!p) return;
     if (!on) { p.style.opacity = '0'; return; }
     const jump = snap || p.style.opacity !== '1', x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight, goal = `${x} ${y} ${w} ${h}`; if (!jump && p.dataset.em === goal) return;
-    // A frente chega primeiro e a traseira apanha-a: a meio do caminho a marca cobre os dois. Só se desloca e escala, para correr fora da linha onde a página se refaz.
+    // A marca é uma gota: a frente chega primeiro, a traseira apanha-a, e esticada fica mais fina. Ao chegar, bate e assenta. Só se desloca e escala, para correr fora da linha onde a página se refaz.
     const from = jump || still() ? undefined : p.getBoundingClientRect(), host = from && box.current!.getBoundingClientRect(), dx = from ? from.left - host!.left - box.current!.clientLeft + box.current!.scrollLeft : 0, dy = from ? from.top - host!.top - box.current!.clientTop + box.current!.scrollTop : 0; p.dataset.em = goal; p.style.transition = 'none';
     Object.assign(p.style, { opacity: '1', width: `${w}px`, height: `${h}px`, translate: `${x}px ${y}px`, transformOrigin: '0 0' }); fit?.(p, on, box.current!);
-    p.getAnimations?.().forEach((k) => k.cancel()); if (!from || !p.animate || !w || !h) return; const at = (l: number, t: number, wide: number, tall: number) => ({ transform: `translate(${l - x}px, ${t - y}px) scale(${wide / w}, ${tall / h})` }), l = Math.min(dx, x), t = Math.min(dy, y);
-    p.animate([{ ...at(dx, dy, from.width, from.height), easing: 'ease-out' }, { ...at(l, t, Math.max(dx + from.width, x + w) - l, Math.max(dy + from.height, y + h) - t), offset: 0.42, easing: 'cubic-bezier(.3,.3,.1,1)' }, { transform: 'none' }], 460);
+    p.getAnimations?.().forEach((k) => k.cancel()); if (!from || !p.animate || !w || !h) return; p.animate(pour([dx, dy, from.width, from.height], [x, y, w, h]), 460);
   }, [selector, fit]);
   useLayoutEffect(() => place(false));
   // Ao mudar de tamanho acompanha logo, sem deslizar. A primeira chamada do observador é só o tamanho inicial.

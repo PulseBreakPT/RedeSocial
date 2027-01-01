@@ -49,9 +49,9 @@ export function tapped(e: Event) {
 const eat = () => { const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 350); };
 export function press(e: PointerEvent) {
   const nav = bar(), first = (e.target as Element).closest?.<HTMLElement>('[data-abas] > *'); if (!nav || !first || !e.isPrimary || e.button || document.hidden) return;
-  const seats = [...nav.children] as HTMLElement[], id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let held = false, slid = false, aim = first;
+  const seats = ([...nav.children] as HTMLElement[]).filter((k) => !('gota' in k.dataset)), id = e.pointerId, x0 = e.clientX, y0 = e.clientY; let held = false, slid = false, aim = first;
   const mark = (el?: HTMLElement) => { for (const k of seats) if (k === el) k.dataset.mira = ''; else delete k.dataset.mira; };
-  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); /* A roda abre já, ainda com o dedo em baixo: arrasta-se até ao que se quer. */ if (KINDS[seats.indexOf(first)] === 'menu') { cancel(); first.click(); return; } if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 360, easing: SPRING }); }, 420);
+  const wait = setTimeout(() => { if (document.hidden || !first.isConnected) return cancel(); held = true; feel('toque'); /* O menu abre já, ainda com o dedo em baixo: arrasta-se até ao que se quer. */ if (KINDS[seats.indexOf(first)] === 'menu') { cancel(); first.click(); return; } if (!still()) first.animate([{ scale: '1' }, { scale: '.88' }, { scale: '1' }], { duration: 360, easing: SPRING }); }, 420);
   const move = (k: PointerEvent) => {
     if (k.pointerId !== id || held) return; if (!slid) { if (Math.hypot(k.clientX - x0, k.clientY - y0) < 14) return; clearTimeout(wait); if (e.pointerType === 'mouse' || Math.abs(k.clientX - x0) < Math.abs(k.clientY - y0)) return done(k); slid = true; unfold(); }
     const el = seats.find((q) => { const r = q.getBoundingClientRect(); return k.clientX >= r.left && k.clientX < r.right; }), over = el && k.clientY > nav.getBoundingClientRect().top - 60 ? el : first; if (over !== aim) { aim = over; feel('toque'); } mark(aim);
