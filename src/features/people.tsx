@@ -11,8 +11,8 @@ import { t } from '../lib/i18n';
 import { useSoon } from '../lib/soon';
 import { dateName, inDays } from './birthdays';
 import { usePrefs, type CardName } from '../lib/prefs';
-import { ago, count, firstName, fullDate, minutes, plural } from '../lib/util';
-import { spent } from '../layout/live';
+import { ago, count, daysTo, firstName, fullDate, minutes, plural } from '../lib/util';
+import { spent, typing } from '../layout/live';
 import { night } from '../theme/themes';
 import { bp, c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
@@ -119,7 +119,11 @@ function Requests() { const { data } = useGet('getPeople'), list = data?.filter(
 function Cakes() { const { data } = useGet('getBirthdays'), list = data?.filter((b) => b.days > 0 && b.days <= 30).slice(0, 3) ?? []; return list.length ? <SideCard title={t('Próximos aniversários')} action={<GoButton small variant="text" to="/aniversarios">{t('Ver todos')}</GoButton>}>{list.map((b) => <Line key={b.person.id} gap={8}><Avatar who={b.person} size={40} /><div><Go to={`/perfil/${b.person.handle}`} style={s.name}>{b.person.name}</Go><span {...stylex.props(s.sub, s.small)}>{dateName(b.date)}, {inDays(b.days).toLowerCase()}</span></div></Line>)}</SideCard> : null; }
 function Contacts() {
   const [online, setOnline] = useState(false);
-  const { data } = useGet('getPeople'), chat = useOpenChat(), list = (data?.filter((p) => p.friendship === 'amigo') ?? []).sort((a, b) => Number(b.close) - Number(a.close) || Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
+  const { data } = useGet('getPeople'), { data: chats } = useGet('getChats'), { data: reels } = useGet('getReels', {}), writing = typing.use(), chat = useOpenChat();
+  // Conversas secretas, trancadas, silenciadas, arquivadas e pedidos não se mostram aqui: foi para isso que a pessoa as pôs à parte.
+  const talks = new Map(chats?.filter((k) => k.kind === 'privada' && !(k.secret || k.locked || k.request || k.muted || k.archived)).map((k) => [k.people[0]?.id, k])), stories = new Set(reels?.filter((r) => !r.seen && r.stories.length > 0).map((r) => r.author.id));
+  const news = (p: Person) => { const k = talks.get(p.id); return k && writing[k.id] ? t('a escrever…') : k?.unread ? plural(k.unread, 'mensagem nova', 'mensagens novas') : undefined; };
+  const list = (data?.filter((p) => p.friendship === 'amigo') ?? []).sort((a, b) => Number(!!talks.get(b.id)?.unread) - Number(!!talks.get(a.id)?.unread) || Number(b.close) - Number(a.close) || Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
   const active = list.filter((p) => p.online);
   const toggleLabel = online ? t('Ver todos') : t('{n} online', { n: active.length });
   return <SideCard title={t('Contactos')} action={(online || active.length > 0) && (
@@ -128,12 +132,13 @@ function Contacts() {
     </Button>
   )}>
     {!data && <RowsSkeleton />}
-    <div {...stylex.props(s.list)}>{(online ? active : list).slice(0, 14).map((p) => <button key={p.id} type="button" aria-label={p.online ? t('Falar com {name}, que está por cá', { name: p.name }) : t('Falar com {name}', { name: p.name })} aria-description={p.note?.text ?? (!p.online && p.lastSeen ? ago(p.lastSeen) : undefined)} onClick={() => void chat(p.id)} {...stylex.props(s.contact)}><Avatar who={p} size={40} presence /><span {...stylex.props(s.grow)}>{p.name}{p.note ? <span {...stylex.props(s.sub, s.small, s.one)}>{p.note.text}</span> : !p.online && p.lastSeen && <span {...stylex.props(s.sub, s.small)}>{ago(p.lastSeen)}</span>}</span></button>)}</div>
+    <div {...stylex.props(s.list)}>{(online ? active : list).slice(0, 14).map((p) => { const urgent = news(p), fresh = urgent ?? (p.note || !stories.has(p.id) ? undefined : t('história nova')); return <button key={p.id} type="button" aria-label={p.online ? t('Falar com {name}, que está por cá', { name: p.name }) : t('Falar com {name}', { name: p.name })} aria-description={fresh ?? p.note?.text ?? (!p.online && p.lastSeen ? ago(p.lastSeen) : undefined)} onClick={() => void chat(p.id)} {...stylex.props(s.contact)}><Avatar who={p} size={40} presence /><span {...stylex.props(s.grow)}>{p.name}{fresh ? <span {...stylex.props(s.sub, s.small, s.one, !!urgent && s.here)}>{fresh}</span> : p.note ? <span {...stylex.props(s.sub, s.small, s.one)}>{p.note.text}</span> : !p.online && p.lastSeen && <span {...stylex.props(s.sub, s.small)}>{ago(p.lastSeen)}</span>}</span></button>; })}</div>
     {data && online && !active.length && <p role="status" {...stylex.props(s.small)}>{t('Neste momento não está ninguém online.')}</p>}
     {data && !online && !list.length && <p {...stylex.props(s.small)}>{t('Assim que tiveres amigos, aparecem aqui.')}</p>}
   </SideCard>;
 }
-function Coming() { const { data } = useGet('getEvents', { when: 'futuros' }), list = data?.filter((e) => e.mine === 'vou' || e.mine === 'talvez' || e.friends.length || e.mine === 'convidado').slice(0, 3) ?? []; return list.length ? <SideCard title={t('Próximos encontros')} action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{list.map((e) => <div key={e.id}><Go to={`/eventos/${e.id}`} style={s.name}>{e.name}</Go><span {...stylex.props(s.sub, s.small)}>{fullDate(e.at)}</span></div>)}</SideCard> : null; }
+const left = (n: number) => n === 0 ? t('é hoje') : n === 1 ? t('é amanhã') : t('faltam {n} dias', { n });
+function Coming() { const { data } = useGet('getEvents', { when: 'futuros' }), list = data?.filter((e) => e.mine === 'vou' || e.mine === 'talvez' || e.friends.length || e.mine === 'convidado').slice(0, 3) ?? []; return list.length ? <SideCard title={t('Próximos encontros')} action={<GoButton small variant="text" to="/eventos">{t('Ver todos')}</GoButton>}>{list.map((e) => <div key={e.id}><Go to={`/eventos/${e.id}`} style={s.name}>{e.name}</Go><span {...stylex.props(s.sub, s.small)}>{fullDate(e.at)}{!e.days && <strong style={{ display: 'block' }}>{left(daysTo(e.at))}</strong>}</span><With who={e.friends} say={t(e.friends.length === 1 ? 'vai' : 'vão')} /></div>)}</SideCard> : null; }
 function Trends() { const { data } = useGet('getTrends'); return data?.length ? <SideCard title={t('Assuntos do momento')} action={<GoButton small variant="text" to="/explorar">{t('Explorar')}</GoButton>}><Trending trends={data} /></SideCard> : null; }
 function Discover() { const { data } = useGet('getGroups'), list = data?.filter((g) => !g.joined && g.state !== 'banido').slice(0, 3) ?? []; return list.length ? <SideCard title={t('Comunidades a descobrir')} action={<GoButton small variant="text" to="/grupos">{t('Ver todas')}</GoButton>}>{list.map((g) => <div key={g.id} {...stylex.props(s.request)}><Avatar who={g} size={48} square /><div {...stylex.props(s.requestBody)}><div><Go to={`/grupos/${g.id}`} style={s.name}>{g.name}</Go><span {...stylex.props(s.sub, s.small)}>{g.about}</span></div><div {...stylex.props(s.actions)}><JoinButton group={g} small /></div></div></div>)}</SideCard> : null; }
 function Time() { const me = useMe(), { data } = useGet('getUsage'), { used } = spent.use(), today = Math.max(used, data?.week.at(-1)?.secs ?? 0); return <SideCard title={t('O teu tempo hoje')} action={<GoButton small variant="text" to="/definicoes/bem-estar">{t('Definir limite')}</GoButton>}><Line gap={8}>{me.settings.limite > 0 && <Ring value={today / (me.settings.limite * 60)} label={t('Tempo usado hoje')} />}<p>{minutes(Math.round(today / 60))}</p></Line></SideCard>; }

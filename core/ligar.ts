@@ -1,9 +1,10 @@
 // Ajuda cada pessoa a fazer as primeiras ligações e a retomar as que já tem. Sugere uma coisa de cada vez, diz porquê
 // e cala-se quando lho pedem: aqui não há sequências de dias, pontos nem prémios.
-import { blocked, changed, friendIds, friends, memberOf, minor, need, person, read, seesPost, shows, write, type Ctx } from './ctx';
+import { blocked, changed, friendIds, friends, groupAssociationVisible, memberOf, minor, muted, need, person, read, seesPost, shows, write, type Ctx } from './ctx';
 import { showsBirthday } from './birthdays';
 import { endOf, seesEvent } from './events';
-import { likesOf, people } from './people';
+import { pageOf } from './paginas';
+import { likesOf, people, shownFriends, tellsNews } from './people';
 import { canComment, listed, rate, showComment, topicsOf } from './posts';
 import { id, int, list, none, obj, one, opt } from './schema';
 import { clip, DAY, fold, HOUR } from './text';
@@ -78,6 +79,19 @@ export const ligar = {
     return { ...(away && { from }), missed: away ? missed(x, from).slice(0, 6) : [], open: pending(x) };
   }),
   leaveTalk: write('posts', obj({ id }), (x, i) => { x.db.hides.put({ id: `${x.me}:fio:${i.id}`, user: x.me, target: i.id, at: x.now }); }, true),
+  /** O que os meus amigos andaram a fazer esta semana. Sai do que já está guardado e só diz o que eu podia ver por mim: a lista de amigos dos dois, o perfil e comunidades que também vejo. */
+  getHappenings: read('people', none, (x) => {
+    const d = x.db, from = x.now - 7 * DAY, tells = (u: T.UserRow | undefined): u is T.UserRow => tellsNews(x, u) && !blocked(x, x.me, u.id) && !muted(x, u.id), out: T.Happening[] = [];
+    for (const u of friendIds(x, x.me).map((f) => d.users.get(f)).filter(tells)) {
+      const shown = new Set(shownFriends(x, u.id));
+      // Uma amizade é dos dois: só se conta quando nenhum deles a esconde, e uma vez, mesmo que ambos sejam meus amigos.
+      for (const e of d.edges.by('from', `amigo:${u.id}`)) { const id = [u.id, e.to].sort().join('+'); if (e.at > from && e.to !== x.me && shown.has(e.to) && friends(x, e.to, u.id) && tells(d.users.get(e.to)) && !out.some((k) => k.id === id)) out.push({ kind: 'amizade', id, who: person(x, u), other: person(x, e.to), at: e.at }); }
+      const pic = u.changes?.findLast((c) => c.what === 'photo'); if (pic && pic.at > from && u.photo) out.push({ kind: 'fotografia', id: `foto+${u.id}`, who: person(x, u), at: pic.at });
+      for (const m of d.members.by('user', `membro:${u.id}`)) { const g = d.groups.get(m.group); if (m.at > from && m.role === 'membro' && g && !g.circle && !pageOf(g) && groupAssociationVisible(x, g, u.id)) out.push({ kind: 'comunidade', id: m.id, who: person(x, u), group: { id: g.id, name: g.name, tone: g.tone, ...(g.photo && { photo: g.photo }) }, at: m.at }); }
+    }
+    // No máximo duas por pessoa, para quem andou muito ativo não encher o cartão.
+    const had = new Map<string, number>(); return out.sort((a, b) => b.at - a.at).filter((k) => { const n = had.get(k.who.id) ?? 0; had.set(k.who.id, n + 1); return n < 2; }).slice(0, 8);
+  }),
   /** Quem faz anos de amizade comigo, a partir do primeiro ano. */
   getBonds: read('people', obj({ days: int(0, 60) }), (x, i) => friendIds(x, x.me).flatMap((f) => {
     const at = x.db.edges.get(`amigo:${x.me}>${f}`)?.at, u = x.db.users.get(f); if (!at || !u || u.memorial) return []; const now = new Date(x.now), a = new Date(at), today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12).getTime(); let next = new Date(now.getFullYear(), a.getMonth(), a.getDate(), 12).getTime(); if (next < today) next = new Date(now.getFullYear() + 1, a.getMonth(), a.getDate(), 12).getTime();

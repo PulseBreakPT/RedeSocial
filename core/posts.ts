@@ -5,14 +5,14 @@ import { bridge, bucket, control, launch, FEED_STUDY_ENABLED, decay, friction, h
 import { communityWords, shows, visibleCity } from './ctx';
 import { brake, gate } from './site';
 import { autoTag, caught, lately, refusal, watchOver } from './assistente';
-import { ANON, byline, frozenFor, hushed, isMine, ownerOf, active, age, allows, as, ban, changed, filtered, face, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
+import { ANON, groupAssociationVisible, muted, byline, frozenFor, hushed, isMine, ownerOf, active, age, allows, as, ban, changed, filtered, face, friendIds, friends, groupLog, has, isStaff, limit, memberOf, minor, need, notify, person, postRow, rank, read, seesPost, tooSoon, write, blocked, idFor, onceKey, type Ctx } from './ctx';
 import { askOf } from './ask';
 import { readers, saidIt } from './aovivo';
 import { endStory, fimOf, type Fim } from './fim';
 import { endOf, eventView, seesEvent } from './events';
 import { liveNote, screen } from './mod';
 import { challengeOver } from './juntos';
-import { dropNotices, erasePost, eyes, paused } from './people';
+import { dropNotices, erasePost, eyes, mutuals, paused } from './people';
 import { showsBirthday } from './birthdays';
 import { sore, tender } from './sinais';
 import { bool, Fault, id, int, list, none, obj, one, opt, text, url, type Infer } from './schema';
@@ -74,6 +74,17 @@ function thread(x: Ctx, p: T.PostRow) {
   const again = copied(p, top), w = (c: T.CommentRow) => (rank.get(c.id) ?? 0) + Number(!!c.pinned) * 1e6 + Number(p.answer === c.id) * 5e5 + Number(!!kids.get(c.id)?.some((k) => k.author === p.author && c.author !== p.author)) * 6 - Number(again.has(c.id) && c.author !== x.me) * 40 + x.db.reactions.count('target', c.id) * 3 + (kids.get(c.id)?.length ?? 0) * 2 + Number(friends(x, x.me, c.author)) * 4 + Number(c.author === x.me) * 5;
   return { kids, top, best: () => [...top].sort((a, b) => w(b) - w(a) || a.at - b.at) };
 }
+/** Quem comentou, com os amigos à frente. Quem respondeu sem nome e quem eu não posso ler ficam de fora. */
+function talkersOf(x: Ctx, p: T.PostRow): T.Post['talkers'] {
+  const ids = [...new Set(x.db.comments.by('post', p.id).filter((c) => !c.veil && c.author !== ANON && c.author !== p.author && c.author !== x.me && !c.hidden && showComment(x, p, c) && !muted(x, c.author)).map((c) => c.author))]; if (!ids.length) return;
+  const pals = ids.filter((u) => friends(x, x.me, u)), who = [...pals, ...ids.filter((u) => !pals.includes(u))].flatMap((u) => x.db.users.get(u) ?? []).slice(0, 4);
+  return { who: who.map((u) => face(x, u)), friends: pals.length };
+}
+/** O que tenho em comum com quem publicou e ainda não é meu amigo. Segue as mesmas regras do perfil: uma lista escondida não conta. */
+function knownOf(x: Ctx, p: T.PostRow): T.Post['known'] {
+  if (!x.db.users.has(x.me) || p.author === x.me || friends(x, x.me, p.author)) return; const n = mutuals(x, p.author).length; if (n) return { friends: n };
+  const g = x.db.members.by('user', `membro:${x.me}`).map((m) => x.db.groups.get(m.group)).find((k) => !!k && k.id !== p.group && !k.circle && !pageOf(k) && groupAssociationVisible(x, k, p.author)); return g && { friends: 0, group: { id: g.id, name: g.name } };
+}
 
 /** As continuações de um fio, por ordem. */
 /** Publicações que contam sozinhas: tudo menos as partes de um fio que ainda não saiu. */
@@ -117,6 +128,7 @@ export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string
   const inner = (pid?: string) => { const r = x.db.posts.get(pid); return !pid ? undefined : r && depth > 0 && seesPost(x, r) ? postView(x, r, { depth: depth - 1 }) : null; };
   const quote = inner(p.quote), repostOf = inner(p.repost), chain = p.chain?.id ?? p.id, parts = x.db.posts.count('chain', chain), duet = inner(p.duet), ev = p.event ? x.db.events.get(p.event) : undefined, note = liveNote(x, p.id), hide = (!!p.hideCounts && !mine) || hiddenLikes(x,p.author);
   const reposts = x.db.posts.by('repost', p.id), fim = depth > 0 ? fimOf(x, p) : undefined;
+  const pals = hide ? [] : reacts.filter((r) => friends(x, x.me, r.user) && !muted(x, r.user)), talkers = talkersOf(x, p), known = depth > 0 && !mine && !p.veil ? knownOf(x, p) : undefined;
   return {
     ...(fim && { fim }),
     ...(p.veil && { veiled: { ...(mine && { mine: true as const }), ...(!mine && (isStaff(x) || (!!p.group && rank(memberOf(x, p.group)) >= 1)) && { who: person(x, p.veil) }) } }),
@@ -124,7 +136,7 @@ export function postView(x: Ctx, p: T.PostRow, o: { depth?: number; why?: string
     ...(p.reviewBy && g && rank(memberOf(x,g.id))>=1 && {awaitingReview:true}),
     ...(p.slow && { slow: p.slow }), ...(p.every && (mine || (!!g && rank(memberOf(x, g.id)) >= 1)) && { every: p.every }), ...((mine || (!!p.group && rank(memberOf(x, p.group)) >= 1)) && { canSlow: true }), ...(!p.veil && autoTag(x, g, p.author) && { tag: autoTag(x, g, p.author)! }),
     survey: !mine && !minor(x,me!) && bucket(x.me + ':' + p.id) < 3 && x.db.views.get(p.id + ':' + x.me)?.worth === undefined,
-    question: !!p.question, short: !!p.short, reposts: reposts.length + x.db.posts.count('quote', p.id), reposted: reposts.some((r) => r.author === x.me), counts: hide ? {} : counts, likes: hide ? null : reacts.length, friendsWho: hide ? [] : reacts.filter((r) => friends(x, x.me, r.user)).slice(0, 4).map((r) => person(x, r.user)), saved: x.db.saves.has(`${x.me}:${p.id}`), commentCount: x.db.comments.count('post', p.id), top: t.best().slice(0, 2).map((c) => commentView(x, p, c, new Map())), canComment: canComment(x, p), ai: !!p.ai,
+    question: !!p.question, short: !!p.short, reposts: reposts.length + x.db.posts.count('quote', p.id), reposted: reposts.some((r) => r.author === x.me), counts: hide ? {} : counts, likes: hide ? null : reacts.length, friendsWho: pals.slice(0, 4).map((r) => person(x, r.user)), ...(pals.length > 0 && { friendsLiked: pals.length }), ...(talkers && { talkers }), ...(known && { known }), saved: x.db.saves.has(`${x.me}:${p.id}`), commentCount: x.db.comments.count('post', p.id), top: t.best().slice(0, 2).map((c) => commentView(x, p, c, new Map())), canComment: canComment(x, p), ai: !!p.ai,
     sensitive: !!p.sensitive && (!me?.settings.sensivel || minor(x,me)) && !mine, pinned: !!p.pinned || (me?.pinned.includes(p.id) ?? false) || (x.db.users.get(p.author)?.pinned.includes(p.id) ?? false), views: mine ? p.views : 0, why: o.why ?? [], ...(o.part && { part: o.part }), ...(o.same && { same: o.same }), ...(turned(x, p) && { turned: true }), ...(tender(p.text) && { tender: true }), ...(debut(x, p) && { debut: true }), canModerate: isStaff(x) || (!!p.group && rank(memberOf(x, p.group)) >= 1), coAsked: p.coAsked.includes(x.me), tagAsked: !!p.tagAsked?.includes(x.me), answered: !!p.answer && x.db.comments.has(p.answer), seen: !mine && x.db.views.has(`${p.id}:${x.me}`),
     ...(p.warn && { warn: p.warn }), ...(mine && p.but?.length && { but: p.but.map((k) => person(x, k)) }), ...(mine && p.tagged.length && { tagged: p.tagged.filter(k=>canSeePostTag(x,p,k)).map((k) => person(x, k)) }), ...(x.db.saves.get(`${x.me}:${p.id}`)?.note && { savedNote: x.db.saves.get(`${x.me}:${p.id}`)!.note }), ...(x.db.saves.get(`${x.me}:${p.id}`)?.remind && { remind: x.db.saves.get(`${x.me}:${p.id}`)!.remind }),
     ...(g && { group: { id: g.id, name: g.name } }), ...(p.challenge && x.db.challenges.has(p.challenge) && { challenge: { id: p.challenge, title: x.db.challenges.get(p.challenge)!.title } }), ...(p.poll && { poll: pollView(x, p.id, p.poll, ownerOf(p)) }), ...(p.link && { link: p.link }), ...(ev && seesEvent(x, ev) && { event: eventView(x, ev) }), ...(p.daily && { daily: p.daily }), ...(mine && p.pendingPlace && allowsPostPlace(x,p) && {pendingPlace:safePostPlace(p.pendingPlace)}), ...(visiblePostPlace(x,p) && { place: visiblePostPlace(x,p) }), ...(p.words && { words: p.words }), ...(p.music && { music: p.music }), ...(quote !== undefined && { quote }), ...(repostOf !== undefined && { repostOf }),

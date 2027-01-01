@@ -21,6 +21,7 @@ export const ESCOLHAS: Escolha[] = [
   e('privacidade', 'Mostrar quando estás por cá', 'online presenca ultima vez', yes((m) => m.settings.online)),
   e('privacidade', 'Confirmações de leitura', 'visto lido certos mensagens', yes((m) => m.settings.lidas)),
   e('privacidade', 'Esconder o número de reações', 'gostos likes contagem', yes((m) => m.settings.esconderGostos)),
+  e('privacidade', 'Contar as minhas novidades aos amigos', 'atividade amizade fotografia comunidade feed', yes((m) => !m.minor && (m.settings.novidades ?? m.settings.verAmigos !== 'ninguem'))),
   e('privacidade', 'Cidade', 'terra localidade onde moro', who((s) => s.campos?.cidade, 'todos', MINE)), e('privacidade', 'Trabalho', 'emprego profissao', who((s) => s.campos?.trabalho, 'todos', MINE)),
   e('privacidade', 'Quem segues e quem te segue', 'seguidores a seguir lista', who((s) => s.seguidores, 'todos', MINE)), e('privacidade', 'Ver a tua lista de amigos', 'amizades', who((s) => s.verAmigos)),
   e('privacidade', 'Escrever-te diretamente', 'mensagens desconhecidos quem pode mandar', who((s) => s.mensagens)),

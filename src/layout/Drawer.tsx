@@ -14,7 +14,7 @@ import { c, ease } from '../theme/tokens.stylex';
 import { Faces } from '../ui/Faces';
 import { Avatar, Go, Icon, IconButton } from '../ui/controls';
 import { still } from '../ui/motion';
-import { Account, navCountLabel, newsLabel, useCounts } from './Shell';
+import { Account, navCountLabel, useCounts } from './Shell';
 import './drawer.css';
 
 const slide = stylex.keyframes({ from: { transform: 'translateX(-100%)' } });
@@ -48,7 +48,7 @@ export function Drawer({ onClose, onSignOut }: { onClose: () => void; onSignOut:
       <div style={TONES} {...stylex.props(s.in)}>
         <div className="g-topo"><Go to={`/perfil/${me.handle}`} className="g-eu"><Avatar who={me} size={48} /><span><b>{me.name}</b><small>{own && own.counts.friends !== null ? <><i>{plural(own.counts.friends, 'amigo', 'amigos')}</i>{own.counts.followers !== null && <i>{plural(own.counts.followers, 'seguidor', 'seguidores')}</i>}</> : t('Ver o teu perfil')}</small></span></Go><Account onSignOut={onSignOut} slim /><IconButton label={t('Fechar menu')} icon={X} onClick={() => shut()} /></div>
         {near.length > 0 && <><h2 className="g-nome">{t('Estão por cá')}</h2><div className="g-corre">{near.map((p) => <Go key={p.id} to={`/perfil/${p.handle}`}><Avatar who={p} size={48} presence /><span>{firstName(p.name)}</span></Go>)}</div></>}
-        {mine.length > 0 && <><h2 className="g-nome">{t('As tuas comunidades')}</h2><div className="g-corre">{mine.map((g) => <Go key={g.id} to={`/grupos/${g.id}`} aria-label={newsLabel(g.name, !!g.fresh)}><Avatar who={g} size={48} square up px={14} gap={2} seal={!!g.fresh && <span className="g-novo" />} /><span>{g.name}</span></Go>)}</div></>}
+        {mine.length > 0 && <><h2 className="g-nome">{t('As tuas comunidades')}</h2><div className="g-corre">{mine.map((g) => <Go key={g.id} to={`/grupos/${g.id}`} aria-label={navCountLabel(`/grupos/${g.id}`, g.name, g.fresh)}><Avatar who={g} size={48} square up px={22} gap={2} seal={!!g.fresh && <span aria-hidden className="g-novo">{Math.min(g.fresh, 99)}</span>} /><span>{g.name}</span></Go>)}</div></>}
         <nav aria-label={t('Navegação principal')} className="g-lista">{places.map(([to, icon, name, n]) => <Go key={to} to={to} className="g-linha" aria-current={pathname === to ? 'page' : undefined} aria-label={navCountLabel(to, t(name), n)}><Icon as={icon} size={22} /><span>{t(name)}</span>{!!n && to === '/amigos' && <Faces who={people?.filter((p) => p.friendship === 'recebido').slice(0, 3) ?? []} size={24} on="deck" />}{!!n && <span aria-hidden className="g-conta">{Math.min(n, 99)}</span>}</Go>)}{flip && <button type="button" className="g-linha" aria-expanded={all} onClick={flip}><Icon as={all ? ChevronUp : ChevronDown} size={22} /><span>{all ? t('Menos') : t('Mais')}</span></button>}</nav>
         <div className="g-lista g-fim"><Go to="/definicoes" className="g-linha"><Icon as={Settings} size={22} /><span>{t('Definições')}</span></Go><Go to="/ajuda" className="g-linha"><Icon as={LifeBuoy} size={22} /><span>{t('Ajuda')}</span></Go><button type="button" className="g-linha" onClick={onSignOut}><Icon as={LogOut} size={22} /><span>{t('Sair')}</span></button></div>
         {DEMO && <p {...stylex.props(s.demo)}>{t('Demonstração: as pessoas são fictícias.')}</p>}

@@ -23,6 +23,7 @@ import { prefetch } from '../routes';
 import { useGlide } from '../ui/motion';
 import { deckTheme, night } from '../theme/themes';
 import { bp, c, ease, font } from '../theme/tokens.stylex';
+import { counting } from '../lib/titulo';
 import { calm } from '../lib/util';
 import { Guard } from '../ui/Guard';
 import { ModalHost } from '../ui/modal';
@@ -115,6 +116,7 @@ const s = stylex.create({
   tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
+  quietPill: { backgroundColor: c.hover, color: c.second }, tabCount: { position: 'absolute', top: -6, left: 15, minWidth: 18, height: 18, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 25px 3px, #0000 calc(100% - .5px), #000)' }, newsDot: { flexShrink: 0, width: 8, height: 8, marginRight: 7, borderRadius: '50%', backgroundColor: c.link }, newsRail: { position: 'absolute', right: 6, top: 8, marginRight: 0 }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
   fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
 });
@@ -122,7 +124,7 @@ const s = stylex.create({
 
 const KEYS: Record<string, string> = { '/': 'H', '/notificacoes': 'A', '/mensagens': 'M' };
 /** O nome acessível conserva o rótulo visível e informa a contagem real, sem o limite visual. */
-export const navCountLabel = (to: string, label: string, n = 0) => n ? `${label} (${n} ${t(to === '/mensagens' ? 'por ler' : to === '/amigos' ? n === 1 ? 'pedido de amizade' : 'pedidos de amizade' : 'por ver')})` : label;
+export const navCountLabel = (to: string, label: string, n = 0) => n ? `${label} (${n} ${t(to.startsWith('/grupos/') ? n === 1 ? 'publicação nova' : 'publicações novas' : to === '/mensagens' ? 'por ler' : to === '/amigos' ? n === 1 ? 'pedido de amizade' : 'pedidos de amizade' : 'por ver')})` : label;
 /** Carregar em Início já lá estando: sobe ao topo e, se já se está no topo, vai buscar o que há de novo. */
 function homeAgain(e: MouseEvent<HTMLAnchorElement>, here: boolean) {
   if (!here || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -137,13 +139,13 @@ export function useHomeNews(at: string) {
   return at !== '/' && waiting.some((k) => !known.current.has(k.post));
 }
 export const newsLabel = (label: string, news?: boolean) => news ? `${label} (${t('publicações novas')})` : label;
-function NavLink({ to, icon, label, count = 0, who, lead, rail, news }: { to: string; /** Quem está à espera de resposta. */ who?: Person | Chat | undefined; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
+function NavLink({ to, icon, label, count = 0, who, lead, rail, news, quiet }: { /** Conta publicações e não recados: o número fica discreto. */ quiet?: boolean; to: string; /** Quem está à espera de resposta. */ who?: Person | Chat | undefined; /** Um ponto, sem número: há coisas novas à espera. */ news?: boolean; icon?: LucideIcon; label: string; count?: number; lead?: React.ReactNode; rail?: boolean | undefined }) {
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || (pathname.startsWith(`${to}/`) && !(to === '/grupos' && pathname.length > 8));
   return (
     <Go data-nav data-ui-chrome={icon ? '' : undefined} to={to} {...(rail && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, current) })} style={[s.link, current && s.linkOn]}>
       {icon ? <Icon as={icon} size={22} /> : lead}<span {...stylex.props(s.linkText, s.fade, rail && s.faded)}>{label}</span>
       {!rail && count > 0 && who && <Avatar who={who} size={24} />}
-      {count > 0 && <span {...stylex.props(s.pill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span></span>}
+      {count > 0 && <span {...stylex.props(s.pill, quiet && s.quietPill, rail && s.railPill)}><span aria-hidden><Roll n={count} max={99} /></span></span>}
       {news && <span aria-hidden {...stylex.props(s.newsDot, rail && s.newsRail)} />}
     </Go>
   );
@@ -210,7 +212,7 @@ function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rai
       </div>
       {joinedGroups.length > 0 && <div {...stylex.props(s.group)}>
         <div data-ui-chrome {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('As tuas comunidades')}</div>
-        {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} news={!!g.fresh} rail={rail} />)}
+        {joinedGroups.map((g) => <NavLink key={g.id} to={`/grupos/${g.id}`} label={g.name} lead={<Avatar who={g} size={24} square />} count={g.fresh ?? 0} quiet rail={rail} />)}
       </div>}
       <div {...stylex.props(s.group)}>
         <div {...stylex.props(s.label, s.fade, rail && s.faded)}>{t('Tu')}</div>
@@ -228,9 +230,8 @@ function SideNav({ onSignOut, rail, news, onMore }: { onSignOut: () => void; rai
 const Fold = ({ rail }: { rail: boolean }) => <IconButton label={rail ? t('Alargar o menu') : t('Encolher o menu')} icon={rail ? PanelLeftOpen : PanelLeftClose} style={s.utilityItem} onClick={() => (motor.side ?? ((f) => f()))(() => setPrefs({ rail: !rail }))} />;
 
 function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {
-  const dot = count > 0 || !!news;
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
-  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, on) })} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={26} style={dot && s.tabCut} />{dot && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
+  return <Go to={to} aria-current={on ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, on) })} style={[s.tab, on && s.tabOn]}><span {...stylex.props(s.tabIcon)}><Icon as={icon} size={26} style={news && s.tabCut} />{count > 0 ? <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count} max={99} /></span> : news && <span {...stylex.props(s.tabDot)} />}</span><span data-rotulo>{label}</span></Go>;
 }
 
 /** Contas neste dispositivo: trocar, juntar outra e sair. */
@@ -278,7 +279,7 @@ function Workspace() {
   useEffect(() => { if (later) void import('../ui/life').then((m) => { if (!alive) { alive = true; m.startLife(); } }).catch(() => {}); }, [later]);
   useEffect(() => inside(prefs.rail ? 'estreita' : 'larga'), [prefs.rail]);
   const badge = count.messages + count.notices;
-  useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); }, [badge]);
+  useEffect(() => { void (badge ? navigator.setAppBadge?.(badge) : navigator.clearAppBadge?.())?.catch(() => {}); return counting(badge); }, [badge]);
 
   const strips = <Strips online={online} />, signOut = () => { setMenu(false); out.mutate({}); };
   return (
