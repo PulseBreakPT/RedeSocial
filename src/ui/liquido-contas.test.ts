@@ -25,3 +25,9 @@ describe('a etiqueta que sai do topo', () => {
   it('com ou sem ela, a forma continua a ser uma só e sem números partidos', () => { for (const y of [90, 600]) { const s = lugar({ x: 200, y, w: 0, h: 60 }, TEL, 320, 300, undefined, 28); for (let t = -3; t <= 30; t += 1.5) for (const c of [30, 190, 360]) { const d = comEtiqueta(s, s.a, s.b, 300, ...etiqueta(s.a, s.b, c, 70), t); expect(d).not.toMatch(/NaN|Infinity|e-/); expect(d.match(/M/g)).toHaveLength(1); } } });
   it('há sempre lugar para ela dentro do ecrã', () => { for (let y = 0; y < 800; y += 20) { const s = lugar({ x: 200, y, w: 0, h: 60 }, TEL, 320, 460, undefined, 28), topo = s.lado === 'baixo' ? s.linha : s.linha - Math.min(460, s.max); expect(topo).toBeGreaterThanOrEqual(28); } });
 });
+it('puxada para onde for, a película continua inteira, e sem nada a puxar fica a forma de sempre', () => {
+  for (const s of [lugar({ x: 338, y: 100, w: 44, h: 44 }, TEL, 264, 300), lugar({ x: 200, y: 300, w: 0, h: 60 }, TEL, 320, 300), lugar({ x: 300, y: 760, w: 74, h: 64 }, TEL, 320, 420, { x: 8, y: 760, w: 374, h: 64, lado: 'cima' }), lugar({ x: 8, y: 400, w: 64, h: 44 }, PC, 320, 300, { x: 0, y: 0, w: 80, h: 820, lado: 'direita' })]) {
+    expect(forma(s, s.a, s.b, 300, false, { l: 0, r: 0, t: 0, u: 90, v: 90 })).toBe(forma(s, s.a, s.b, 300));
+    for (const o of [-16, 9, 30]) for (const at of [-500, 0, 150, 2000]) for (const h of [0, 20, 300]) { const d = forma(s, s.a, s.b, h, false, { l: o, r: -o, t: o, u: at, v: at }); expect(d).not.toMatch(/NaN|Infinity|e-/); expect(d.match(/M/g)).toHaveLength(1); expect(d.endsWith('Z')).toBe(true); }
+  }
+});
