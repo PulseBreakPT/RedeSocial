@@ -61,8 +61,8 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 49 | O que se desdobra destapa-se, e o que está por baixo desce com ele | `ui/life.ts` `unroll` | Abre logo |
 | 50 | No telemóvel, a página nova entra por cima, da direita, e a anterior recua; entre os sítios da barra de baixo, uma sai por onde a outra entra | `motor.css`, `ui/motor/lock.ts` | Troca imediata |
 | 51 | Barras que enchem ao aparecer (sondagens, progresso) | `motor.css` `data-enche` | Cheias logo |
-| 52 | Todos os menus são uma só forma líquida: nasce do botão, da barra de baixo ou da tira do lado, ligada por ombros curvos, e muda de tamanho sem se partir ao trocar de nível. A página fica à vista, com um desfoque leve | `ui/Liquido.tsx`, `ui/liquido-contas.ts` | Abre no sítio |
-| 53 | Líquido nos gestos pequenos: a gota que entra no botão pelo lado do rato, o sublinhado que escorre, a geleia ao largar, o número que pinga, a página que entra com a borda curva | `ui/motor/liquido.ts`, `liquido.css` | Muda logo |
+| 52 | Todos os menus são uma só forma líquida: nasce do botão, da barra de baixo ou da tira do lado, ligada por ombros curvos, e muda de tamanho sem se partir ao trocar de nível ou de botão na barra. O nome da reação apontada derrete do topo; o que se escolhe acende-se em azul enquanto a peça se recolhe. A página fica à vista, com um desfoque leve | `ui/Liquido.tsx`, `ui/liquido-contas.ts` | Abre no sítio |
+| 53 | Líquido nos gestos pequenos: a marca dos separadores com cabeça, cauda e pescoço (`ui/motion.ts` `verte`), a dica que escorre para o botão, a gota que entra no botão pelo lado do rato, o sublinhado que escorre, a geleia ao largar, o número que pinga, a página que entra com a borda curva | `ui/motor/liquido.ts`, `liquido.css` | Muda logo |
 | 30 | Alternativas paradas | todos, com `still()` | |
 
 O motor carrega-se depois da página (`ui/life.ts`). Antes disso, ou se falhar, tudo funciona sem ele: `lib/motor.ts` só guarda ligações opcionais.

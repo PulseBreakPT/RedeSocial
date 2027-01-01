@@ -2,6 +2,7 @@
 .lm { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: #f4f6f9; color-scheme: dark; font-size: 16px; line-height: 1.3; text-align: left; white-space: normal; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .lm::backdrop { background: none; }
 /* A página continua à vista, só um pouco desfocada. */
 .lm-veu { position: absolute; inset: 0; background: #0f111729; backdrop-filter: blur(2px); animation: lm-vem .24s backwards; } .lm[data-sai] > :is(.lm-veu, .lm-sombra, .lm-fio) { opacity: 0; transition: opacity .2s; } .lm[data-sai] { pointer-events: none; }
+.lm[data-herda] > :is(.lm-veu, .lm-sombra) { animation: none; }
 .lm-sombra { position: absolute; border-radius: 24px; box-shadow: 0 24px 64px -8px #0f111780, 0 8px 24px -8px #0f111766; animation: lm-vem .34s .1s backwards; }
 .lm-corpo { position: absolute; inset: 0; background: #0f1117; }
 .lm-fio { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: #ffffff29; stroke-width: 2; }
@@ -10,12 +11,18 @@
 .lm-caixa { position: absolute; display: grid; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px; touch-action: none; } .lm-caixa[data-rola] { touch-action: pan-y; }
 .lm-nivel { position: relative; display: grid; align-content: start; }
 /* As linhas acendem-se atrás da forma, uma a seguir à outra. */
-.lm-nivel > * { animation: lm-chega .34s calc(40ms + var(--i, 0) * 18ms) cubic-bezier(.16,1,.3,1) backwards; } .lm[data-sai] .lm-caixa { opacity: 0; transition: opacity .14s; }
-.lm-realce { position: absolute; left: 0; top: 0; border-radius: 16px; background: #ffffff1f; opacity: 0; pointer-events: none; animation: none !important; }
+.lm-nivel > * { animation: lm-chega .34s calc(40ms + var(--i, 0) * 18ms) cubic-bezier(.16,1,.3,1) backwards; } .lm[data-sai] .lm-caixa { opacity: 0; transition: opacity .14s .06s; }
+/* Entrar e recuar têm lados: para dentro vem da direita, para trás vem da esquerda. */
+.lm-nivel[data-vem] > * { animation-name: lm-dentro; animation-delay: calc(20ms + var(--i, 0) * 12ms); } .lm-nivel[data-vem=fora] > * { animation-name: lm-fora; } .lm-nivel[data-vem=dentro] > .lm-volta { animation: none; } .lm-nivel[data-vai] { position: absolute; left: 8px; pointer-events: none; } .lm-nivel[data-vai] > * { animation: none; } .lm-nivel[data-vai] > .lm-realce { display: none; }
+.lm-caixa[data-abaixo] { mask-image: linear-gradient(#000 calc(100% - 40px), #0000); } .lm-caixa[data-acima] { mask-image: linear-gradient(#0000, #000 40px); } .lm-caixa[data-acima][data-abaixo] { mask-image: linear-gradient(#0000, #000 40px calc(100% - 40px), #0000); }
+/* O nome do que se aponta derrete para fora do topo. */
+.lm-etiqueta { position: absolute; padding: 0 12px; translate: -50% 0; line-height: 28px; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.lm-realce { position: absolute; left: 0; top: 0; border-radius: 16px; background: #ffffff1f; opacity: 0; pointer-events: none; animation: none !important; transition: background-color .14s; } .lm-realce[data-escolhi] { background: #2a5cea; }
 .lm-l { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 8px 12px; border: 0; border-radius: 16px; background: none; color: inherit; font-size: 16px; font-weight: 500; text-align: left; cursor: pointer; } .lm-l > svg, .lm-l > [data-cara] { flex: none; } .lm-l > svg { color: #c0c5d1; } .lm-l > svg:first-child { margin-inline: 2px; } .lm-l > span:not([data-cara]) { flex: 1; min-width: 0; } .lm-l small { display: block; color: #a9afbd; font-size: 13px; font-weight: 400; line-height: 1.35; }
 :is(.lm-l, .lm-q, .lm-aba):focus-visible { outline: 2px solid #7ea2ff; outline-offset: -2px; }
 .lm-l[data-on] { font-weight: 600; } .lm-l > svg.lm-certo { color: #7ea2ff; } .lm-l > svg.lm-mais { color: #8b91a0; } .lm-l[data-perigo], .lm-l[data-perigo] > svg { color: #ffb4ab; }
 .lm-l[data-corta]::before { content: ''; position: absolute; inset: -1px 12px auto; height: 1px; background: #ffffff1f; } .lm-l[data-corta] { margin-top: 1px; }
+.lm-l > em { flex: none; max-width: 45%; overflow: hidden; color: #a9afbd; font-size: 13px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; } [data-denso] > .lm-l { min-height: 44px; padding-block: 4px; }
 .lm-n { flex: none; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 13px; font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 .lm-l.lm-volta { color: #c0c5d1; font-weight: 600; }
 .lm-nome { padding: 8px 12px 4px; color: #a9afbd; font-size: 13px; font-weight: 600; }
@@ -25,5 +32,9 @@
 .lm-so { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* A barra junta-se à forma: a mesma cor, sem o fio à volta. */
 [data-abas][data-junta]::before { background: #0f1117 !important; box-shadow: none !important; }
-@keyframes lm-vem { from { opacity: 0; } } @keyframes lm-chega { from { opacity: 0; translate: 0 8px; } } @keyframes lm-roda { from { opacity: 0; rotate: -90deg; scale: .4; } }
+/* Quem está por cá, só as caras; os sítios, dois a dois. */
+.lm-grelha[data-gente] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-block: 4px 8px; } [data-gente] > .lm-q { background: none; padding: 4px 0; } [data-gente] > .lm-q > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.lm-grelha[data-pares] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; } [data-pares] > .lm-q { justify-items: start; align-content: space-between; gap: 8px; min-height: 76px; padding: 12px; font-size: 14px; } [data-pares] > .lm-q > .lm-n { position: absolute; top: 8px; right: 8px; } [data-pares] > .lm-q > svg { color: #c0c5d1; }
+.lm-q { transition: background-color .22s, scale .24s cubic-bezier(.16,1,.3,1); } .lm-q:active { scale: .97; }
+@keyframes lm-dentro { from { opacity: 0; translate: 32px 0; } } @keyframes lm-fora { from { opacity: 0; translate: -32px 0; } } @keyframes lm-vem { from { opacity: 0; } } @keyframes lm-chega { from { opacity: 0; translate: 0 8px; } } @keyframes lm-roda { from { opacity: 0; rotate: -90deg; scale: .4; } }
 @media (forced-colors: active) { .lm-fio { stroke: CanvasText; } }

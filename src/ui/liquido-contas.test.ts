@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forma, lugar } from './liquido-contas';
+import { comEtiqueta, etiqueta, forma, lugar } from './liquido-contas';
 
 const TEL = { w: 390, h: 844 }, PC = { w: 1366, h: 820 }, numeros = (d: string) => d.match(/-?[\d.]+/g)!.map(Number);
 describe('o sítio do menu líquido', () => {
@@ -19,4 +19,9 @@ describe('o desenho', () => {
     for (const s of sitios) for (let k = -.1; k <= 1.1; k += .05) { const d = forma(s, s.s0 + (s.a - s.s0) * k, s.s1 + (s.b - s.s1) * k, 300 * k); expect(d).not.toMatch(/NaN|Infinity|e-/); expect(d.match(/M/g)).toHaveLength(1); expect(d.endsWith('Z')).toBe(true); expect(Math.max(...numeros(d).map(Math.abs))).toBeLessThan(1500); }
   });
   it('o fio de luz não risca a aresta que já é da barra', () => { expect(forma(sitios[3]!, 50, 300, 200, true).endsWith('Z')).toBe(false); });
+});
+describe('a etiqueta que sai do topo', () => {
+  it('fica por cima do que se aponta e, junto às pontas, à face do painel', () => { expect(etiqueta(8, 328, 30, 60)).toEqual([8, 68]); expect(etiqueta(8, 328, 168, 60)).toEqual([138, 198]); expect(etiqueta(8, 328, 310, 90)).toEqual([238, 328]); });
+  it('com ou sem ela, a forma continua a ser uma só e sem números partidos', () => { for (const y of [90, 600]) { const s = lugar({ x: 200, y, w: 0, h: 60 }, TEL, 320, 300, undefined, 28); for (let t = -3; t <= 30; t += 1.5) for (const c of [30, 190, 360]) { const d = comEtiqueta(s, s.a, s.b, 300, ...etiqueta(s.a, s.b, c, 70), t); expect(d).not.toMatch(/NaN|Infinity|e-/); expect(d.match(/M/g)).toHaveLength(1); } } });
+  it('há sempre lugar para ela dentro do ecrã', () => { for (let y = 0; y < 800; y += 20) { const s = lugar({ x: 200, y, w: 0, h: 60 }, TEL, 320, 460, undefined, 28), topo = s.lado === 'baixo' ? s.linha : s.linha - Math.min(460, s.max); expect(topo).toBeGreaterThanOrEqual(28); } });
 });

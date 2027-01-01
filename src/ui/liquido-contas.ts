@@ -13,7 +13,7 @@ const MARGEM = 8, K = .5523;
 const entre = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
 /** Onde o painel se põe. `barra` é a barra de baixo ou a tira do lado, quando o botão está nela; `largo` é a largura pedida, `alto` a altura de que precisa. */
-export function lugar(at: Caixa, ecra: { w: number; h: number }, largo: number, alto: number, barra?: Caixa & { lado: 'cima' | 'direita' }): Sitio {
+export function lugar(at: Caixa, ecra: { w: number; h: number }, largo: number, alto: number, barra?: Caixa & { lado: 'cima' | 'direita' }, /** Lugar para a etiqueta que sai do topo. */ topo = 0): Sitio {
   if (barra?.lado === 'direita') {
     const c = at.y + at.h / 2, h = Math.min(alto, ecra.h - 2 * (OMBRO + MARGEM)), a = entre(c - h / 2, OMBRO + MARGEM, ecra.h - OMBRO - MARGEM - h);
     return { lado: 'direita', linha: barra.x + barra.w, tipo: 'barra', b0: 0, b1: ecra.h, rb: 0, t: 0, s0: at.y, s1: at.y + at.h, a, b: a + h, max: Math.min(largo, ecra.w - barra.x - barra.w - MARGEM) };
@@ -25,10 +25,12 @@ export function lugar(at: Caixa, ecra: { w: number; h: number }, largo: number, 
     const quer = entre(c - w / 2, b0, b1 - w), meio = b0 + folga <= b1 - folga - w ? [entre(quer, b0 + folga, b1 - folga - w)] : [], a = [b0, b1 - w, ...meio].reduce((m, k) => (Math.abs(k - quer) < Math.abs(m - quer) ? k : m));
     return { lado: 'cima', linha: barra.y, tipo: 'barra', b0, b1, rb, t: 0, s0: at.x, s1: at.x + at.w, a, b: a + w, max: barra.y - MARGEM };
   }
-  const solto = !at.w, w = Math.max(at.w, Math.min(largo, ecra.w - 2 * MARGEM)), baixo = ecra.h - at.y - at.h - MARGEM, cima = at.y - MARGEM, desce = baixo >= Math.min(alto, cima) || baixo >= cima;
+  const solto = !at.w, w = Math.max(at.w, Math.min(largo, ecra.w - 2 * MARGEM)), baixo = ecra.h - at.y - at.h - MARGEM - topo, cima = at.y - MARGEM - topo, desce = baixo >= Math.min(alto, cima) || baixo >= cima;
+  // Sem botão a que se prender, mais vale chegar-se para cima da mensagem do que esconder a última linha.
+  const cabe = desce ? baixo : cima, cede = solto ? Math.max(0, Math.min(alto - cabe, at.h)) : 0;
   const b0 = at.x, b1 = at.x + at.w, lo = solto ? MARGEM : Math.min(MARGEM, b0), hi = solto ? ecra.w - MARGEM : Math.max(ecra.w - MARGEM, b1); let a = entre(c - w / 2, lo, hi - w);
   if (!solto) { if (b0 - a < CANTO + 4) a = b0; if (a + w - b1 < CANTO + 4) a = Math.max(lo, b1 - w); }
-  return { lado: desce ? 'baixo' : 'cima', linha: desce ? at.y + at.h : at.y, tipo: solto ? 'solto' : 'aba', b0, b1, rb: Math.min(16, at.h / 2), t: at.h, s0: b0, s1: b1, a, b: a + w, max: desce ? baixo : cima };
+  return { lado: desce ? 'baixo' : 'cima', linha: desce ? at.y + at.h + topo - cede : at.y + cede, tipo: solto ? 'solto' : 'aba', b0, b1, rb: Math.min(16, at.h / 2), t: at.h, s0: b0, s1: b1, a, b: a + w, max: cabe + cede };
 }
 type P = readonly [u: number, v: number];
 /** O desenho da forma, com o painel entre `a` e `b` e a altura `h`. `aberto` deixa de fora a aresta que já é da barra, para o fio de luz não a riscar. */
@@ -39,7 +41,7 @@ export function forma(s: Sitio, a: number, b: number, h: number, aberto = false)
   const topo = () => { L([a, v - r]); C([a, v], [a + r, v]); L([b - r, v]); C([b, v], [b, v - r]); };
   if (s.tipo === 'solto') { M([a + r, 0]); C([a, 0], [a, r]); topo(); L([b, r]); C([b, 0], [b - r, 0]); return `${d}Z`; }
   if (s.tipo === 'aba') {
-    const e0 = Math.max(0, s.b0 - a), e1 = Math.max(0, b - s.b1), pe = (g: number) => { const k = Math.min(1, g / (CANTO + OMBRO)); return [Math.min(CANTO * k, v / 2), Math.min(OMBRO * k, s.t / 2)] as const; }, [c0, f0] = pe(e0), [c1, f1] = pe(e1), q = Math.min(s.rb, s.t / 2, (s.b1 - s.b0) / 2);
+    const e0 = Math.max(0, s.b0 - a), e1 = Math.max(0, b - s.b1), pe = (g: number) => { const k = 1 - (1 - Math.min(1, g / (CANTO + OMBRO))) * Math.min(1, s.t / 12); return [Math.min(CANTO * k, v / 2), Math.min(OMBRO * k, s.t / 2)] as const; }, [c0, f0] = pe(e0), [c1, f1] = pe(e1), q = Math.min(s.rb, s.t / 2, (s.b1 - s.b0) / 2);
     M([s.b0 + q, -s.t]); C([s.b0, -s.t], [s.b0, -s.t + q]); L([s.b0, -f0]); C([s.b0, 0], [s.b0 - f0, 0]); L([Math.min(a, s.b0) + c0, 0]); C([Math.min(a, s.b0), 0], [Math.min(a, s.b0), c0]); topo(); L([Math.max(b, s.b1), c1]); C([Math.max(b, s.b1), 0], [Math.max(b, s.b1) - c1, 0]); L([s.b1 + f1, 0]); C([s.b1, 0], [s.b1, -f1]); L([s.b1, -s.t + q]); C([s.b1, -s.t], [s.b1 - q, -s.t]); return `${d}Z`;
   }
   // Junto à ponta da barra, o lado do painel desce até à curva dela e segue-a por dentro, um nada sobreposto: assim não se vê a costura.
@@ -53,3 +55,10 @@ export function forma(s: Sitio, a: number, b: number, h: number, aberto = false)
   if (f.length) { if (aberto) L(f[0]!); else f.forEach(L); } else { L([b, fd]); C([b, 0], [b + fd, 0]); if (!aberto) L([b + fd, -1]); }
   return aberto ? d : `${d}Z`;
 }
+export const ETIQUETA = 28;
+/** O painel com uma etiqueta a sair do topo, por cima do que se aponta: a mesma conta do botão que faz parte da forma. Junto à ponta, a etiqueta fica à face. */
+export function comEtiqueta(s: Sitio, a: number, b: number, h: number, l: number, r: number, t: number): string {
+  if (t < .5) return forma(s, a, b, h); return forma({ ...s, lado: 'baixo', linha: s.lado === 'cima' ? s.linha - h : s.linha, tipo: 'aba', b0: Math.max(a, l), b1: Math.min(b, r), rb: 12, t }, a, b, h);
+}
+/** Onde fica a etiqueta com a largura `w` por cima do ponto `c`. */
+export function etiqueta(a: number, b: number, c: number, w: number): [number, number] { const l = c - w / 2; return l - a < CANTO ? [a, a + w] : b - l - w < CANTO ? [b - w, b] : [l, l + w]; }

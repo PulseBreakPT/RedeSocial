@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
-import { firstName, plural } from '../lib/util';
+import { firstName } from '../lib/util';
 import { Avatar } from '../ui/controls';
 import type { Item, Items, Seat } from '../ui/Menu';
 import { Liquido } from '../ui/Liquido';
@@ -19,14 +19,14 @@ export function Tudo({ at, onClose, onSignOut }: { at: Seat; onClose: () => void
   if (!conta) return null;
   const other = conta.filter((i): i is Item => !!i && !i.to);
   const items: Items = [
-    { label: t('O teu perfil'), to: `/perfil/${me.handle}`, note: `@${me.handle}`, rosto: <Avatar who={me} size={24} /> },
-    { label: t('Amigos'), icon: UserRoundPlus, n: count.requests, note: count.requests ? count.requests === 1 ? t('pedido de amizade') : t('pedidos de amizade') : near.length ? t('{n} por cá agora', { n: near.length }) : undefined, more: [go(t('Todos'), '/amigos?ver=todos'), go(t('Pedidos'), '/amigos?ver=pedidos'), go(t('Sugestões'), '/amigos?ver=sugestoes'), go(t('Aniversários'), '/aniversarios')] },
-    near.length > 0 && { label: t('Estão por cá'), rosto: <Avatar who={near[0]!} size={24} presence />, n: near.length, more: near.slice(0, 6).map((p) => ({ label: firstName(p.name), to: `/perfil/${p.handle}` })) },
-    go(t('Eventos'), '/eventos', CalendarDays),
-    { label: t('Comunidades'), icon: UsersRound, n: fresh, note: fresh ? fresh === 1 ? t('publicação nova') : t('publicações novas') : mine.length ? plural(mine.length, 'comunidade', 'comunidades') : undefined, more: [go(t('Ver todas'), '/grupos'), ...mine.slice(0, 4).map((g) => go(g.name.length > 18 ? `${g.name.slice(0, 17)}…` : g.name, `/grupos/${g.id}`))] },
-    go(t('Guardados'), '/guardados', Bookmark),
+    { label: me.name, to: `/perfil/${me.handle}`, note: t('Ver o teu perfil'), rosto: <Avatar who={me} size={40} /> },
+    // No computador já se veem ao lado, nos contactos.
+    ...(matchMedia('(max-width: 640px)').matches ? near : []).slice(0, 5).map((p): Item => ({ label: firstName(p.name), to: `/perfil/${p.handle}`, cara: true, rosto: <Avatar who={p} size={40} presence /> })),
+    { tile: true, label: t('Amigos'), icon: UserRoundPlus, n: count.requests, note: count.requests ? count.requests === 1 ? t('pedido de amizade') : t('pedidos de amizade') : undefined, more: [go(t('Todos'), '/amigos?ver=todos'), go(t('Pedidos'), '/amigos?ver=pedidos'), go(t('Sugestões'), '/amigos?ver=sugestoes'), go(t('Aniversários'), '/aniversarios')] },
+    { tile: true, label: t('Comunidades'), icon: UsersRound, n: fresh, note: fresh ? fresh === 1 ? t('publicação nova') : t('publicações novas') : undefined, more: [go(t('Ver todas'), '/grupos'), ...mine.slice(0, 4).map((g) => go(g.name.length > 26 ? `${g.name.slice(0, 25)}…` : g.name, `/grupos/${g.id}`))] },
+    { ...go(t('Eventos'), '/eventos', CalendarDays), tile: true }, { ...go(t('Guardados'), '/guardados', Bookmark), tile: true },
     { label: t('Definições'), icon: Settings, more: [go(t('Todas'), '/definicoes'), go(t('Aspeto'), '/definicoes/acessibilidade'), go(t('Privacidade'), '/definicoes/privacidade'), go(t('Notificações'), '/definicoes/avisos'), go(t('Ajuda'), '/ajuda'), ...(me.role === 'pessoa' ? [] : [go(t('Equipa'), '/moderacao')])] },
     { label: t('Conta'), icon: LogOut, note: t('Trocar ou sair'), more: other },
   ];
-  return <Liquido at={at} label={t('Menu')} items={items} onClose={onClose} />;
+  return <Liquido at={at} label={t('Menu')} items={items} pares onClose={onClose} />;
 }

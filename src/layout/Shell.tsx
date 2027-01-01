@@ -193,9 +193,9 @@ function SideNav({ news, menu, onMenu }: { news: boolean; menu: boolean; onMenu:
   );
 }
 
-/** A barra de baixo. Uma gota fica por trás do sítio onde estás e corre até ao seguinte. */
+/** A barra de baixo. Uma gota fica por trás do sítio onde estás e corre até ao seguinte, ou até ao botão do menu que está aberto. */
 function Tabs({ children, ...rest }: HTMLAttributes<HTMLElement>) {
-  const { box, pill } = useGlide<HTMLElement>(':scope > [aria-current]');
+  const { box, pill } = useGlide<HTMLElement>(':scope > [aria-current]', ':scope > [aria-expanded=true]');
   return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /></nav>;
 }
 function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {

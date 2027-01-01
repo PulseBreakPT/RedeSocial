@@ -34,20 +34,44 @@ export function pour(from: Box, to: Box): Keyframe[] {
     const [x, y, w, h] = side ? [a, c - t / 2, b - a, t] : [c - t / 2, a, t, b - a]; return { transform: `translate(${(x - to[0]).toFixed(1)}px, ${(y - to[1]).toFixed(1)}px) scale(${(w / to[2]).toFixed(3)}, ${(h / to[3]).toFixed(3)})` }; });
 }
 
-/** Indicador que desliza até à opção marcada com `selector`. A caixa tem de ter position: relative. `fit` acerta-o ao sítio onde ficou. */
-export function useGlide<T extends HTMLElement>(selector: string, fit?: (pill: HTMLElement, on: HTMLElement, box: HTMLElement) => void) {
+/** A caixa da gota a um dado ponto do caminho: as mesmas pontas de `pour`, sem a espessura. */
+function meio(from: Box, to: Box, k: number) {
+  const i = Math.abs(to[0] - from[0]) >= Math.abs(to[1] - from[1]) ? 0 : 1, o = 1 - i, on = to[i] >= from[i], lead = 1 - (1 - k) ** 4, tail = k * k * (3 - 2 * k), mix = (a: number, b: number, n: number) => a + (b - a) * n;
+  const a = mix(from[i], to[i], on ? tail : lead), b = mix(from[i] + from[i + 2]!, to[i] + to[i + 2]!, on ? lead : tail), t = mix(from[o + 2]!, to[o + 2]!, k), c = mix(from[o]! + from[o + 2]! / 2, to[o]! + to[o + 2]! / 2, lead); return { i, on, a, b, c, t, size: mix(from[i + 2]!, to[i + 2]!, k) };
+}
+/** O desenho da gota dentro da caixa `u`: uma cabeça à frente, uma cauda mais pequena atrás e um pescoço que as liga. Parada, é a marca de sempre, com os cantos `r`. */
+export function gota(from: Box, to: Box, k: number, r: number, u: Box): string {
+  const { i, on, a, b, c, t, size } = meio(from, to, k), s = Math.max(0, Math.min(1, (b - a) / size - 1)), head = t * (1 - .1 * s) * (1 - .06 * Math.sin(Math.max(0, k - .7) / .3 * Math.PI)), foot = t * (1 - .42 * s), ha = (on ? foot : head) / 2, hb = (on ? head : foot) / 2, waist = Math.min(ha, hb) * (1 - .42 * s);
+  const ra = Math.min(ha, (b - a) / 2, r + (ha - r) * s), rb = Math.min(hb, (b - a) / 2, r + (hb - r) * s), m = (a + ra + b - rb) / 2, l = b - rb - a - ra, q = .4477, P = (p: number, v: number) => (i ? [v - u[0], p - u[1]] : [p - u[0], v - u[1]]).map((n) => n.toFixed(1)).join(' ');
+  const side = (g: 1 | -1) => [P(a, c + g * (ha - ra * q)), P(a + ra * q, c + g * ha), P(a + ra, c + g * ha), P(a + ra + l * .25, c + g * ha), P(m - l * .2, c + g * waist), P(m, c + g * waist), P(m + l * .2, c + g * waist), P(b - rb - l * .25, c + g * hb), P(b - rb, c + g * hb), P(b - rb * q, c + g * hb), P(b, c + g * (hb - rb * q)), P(b, c + g * (hb - rb))];
+  const up = side(-1), down = [P(a, c + ha - ra), ...side(1)].reverse(), curves = (p: string[]) => { let d = ''; for (let n = 0; n < p.length; n += 3) d += `C${p[n]} ${p[n + 1]} ${p[n + 2]}`; return d; };
+  return `path('M${P(a, c - ha + ra)}${curves(up)}L${down[0]}${curves(down.slice(1))}Z')`;
+}
+const gotas = new WeakMap<HTMLElement, { from: Box; to: Box; run?: Animation | undefined }>();
+/** Leva a marca `p` até à caixa `to`. Se ainda vinha a caminho, parte de onde está. `snap` põe-na logo no sítio. */
+export function verte(p: HTMLElement, to: Box, snap = false) {
+  const old = gotas.get(p), run = old?.run, k = run ? Math.min(1, Number(run.currentTime ?? 0) / 460) : 1, g = old && meio(old.from, old.to, k), from: Box | undefined = old && g && (k < 1 ? g.i ? [g.c - g.t / 2, g.a, g.t, g.b - g.a] : [g.a, g.c - g.t / 2, g.b - g.a, g.t] : old.to);
+  const put = (b: Box) => Object.assign(p.style, { width: `${b[2]}px`, height: `${b[3]}px`, translate: `${b[0]}px ${b[1]}px`, transformOrigin: '0 0' }), now: { from: Box; to: Box; run?: Animation | undefined } = { from: from ?? to, to }; gotas.set(p, now); run?.cancel(); put(to);
+  if (snap || !from || !p.animate || still() || !to[2] || !to[3]) return;
+  // Num aparelho sem folga só se desloca e escala: corre fora da linha onde a página se refaz.
+  if (document.documentElement.dataset.leve !== undefined) { const a = p.animate(pour(from, to), 460); now.run = a; a.onfinish = () => { now.run = undefined; }; return; }
+  const x = Math.min(from[0], to[0]), y = Math.min(from[1], to[1]), u: Box = [x, y, Math.max(from[0] + from[2], to[0] + to[2]) - x, Math.max(from[1] + from[3], to[1] + to[3]) - y], look = getComputedStyle(p), r = Math.min(parseFloat(look.borderTopLeftRadius) || parseFloat(getComputedStyle(p, '::after').borderTopLeftRadius) || 0, to[3] / 2, to[2] / 2);
+  put(u); const a = p.animate(Array.from({ length: 21 }, (_, n) => ({ clipPath: gota(from, to, n / 20, r, u) })), 460); now.run = a; a.onfinish = () => { if (gotas.get(p) !== now) return; now.run = undefined; put(to); };
+}
+export const aCaminho = (p: HTMLElement) => !!gotas.get(p)?.run;
+
+/** Indicador que desliza até à opção marcada com `selector`. A caixa tem de ter position: relative. `antes`, se existir, ganha. `fit` acerta-o ao sítio onde ficou. */
+export function useGlide<T extends HTMLElement>(selector: string, antes?: string) {
   const box = useRef<T>(null), pill = useRef<HTMLSpanElement>(null);
   const place = useCallback((snap: boolean) => {
-    const p = pill.current, on = box.current?.querySelector<HTMLElement>(selector); if (!p) return;
+    const p = pill.current, on = antes && box.current?.querySelector<HTMLElement>(antes) || box.current?.querySelector<HTMLElement>(selector); if (!p) return;
     if (!on) { p.style.opacity = '0'; return; }
-    const jump = snap || p.style.opacity !== '1', x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight, goal = `${x} ${y} ${w} ${h}`; if (!jump && p.dataset.em === goal) return;
-    // A marca é uma gota: a frente chega primeiro, a traseira apanha-a, e esticada fica mais fina. Ao chegar, bate e assenta. Só se desloca e escala, para correr fora da linha onde a página se refaz.
-    const from = jump || still() ? undefined : p.getBoundingClientRect(), host = from && box.current!.getBoundingClientRect(), dx = from ? from.left - host!.left - box.current!.clientLeft + box.current!.scrollLeft : 0, dy = from ? from.top - host!.top - box.current!.clientTop + box.current!.scrollTop : 0; p.dataset.em = goal; p.style.transition = 'none';
-    Object.assign(p.style, { opacity: '1', width: `${w}px`, height: `${h}px`, translate: `${x}px ${y}px`, transformOrigin: '0 0' }); fit?.(p, on, box.current!);
-    p.getAnimations?.().forEach((k) => k.cancel()); if (!from || !p.animate || !w || !h) return; p.animate(pour([dx, dy, from.width, from.height], [x, y, w, h]), 460);
-  }, [selector, fit]);
+    const shown = p.style.opacity === '1', jump = !shown || snap && !aCaminho(p), x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight, goal = `${x} ${y} ${w} ${h}`; if (shown && p.dataset.em === goal) return;
+    // A marca é uma gota: a frente chega primeiro, a traseira apanha-a, e entre as duas fica um pescoço. Ao chegar, bate e assenta.
+    p.dataset.em = goal; p.style.transition = 'none'; p.style.opacity = '1'; verte(p, [x, y, w, h], jump);
+  }, [selector, antes]);
   useLayoutEffect(() => place(false));
-  // Ao mudar de tamanho acompanha logo, sem deslizar. A primeira chamada do observador é só o tamanho inicial.
+  // Ao mudar de tamanho acompanha logo, sem deslizar; mas a escolha também muda o tamanho da fila, e isso não pode cortar a gota a meio do caminho. A primeira chamada do observador é só o tamanho inicial.
   useEffect(() => { let first = true; const eye = new ResizeObserver(() => { if (!first) place(true); first = false; }); eye.observe(box.current!); void document.fonts?.ready.then(() => place(true)); return () => eye.disconnect(); }, [place]);
   return { box, pill };
 }

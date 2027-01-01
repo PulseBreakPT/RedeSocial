@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from 'vitest';
-import { pour } from '../motion';
+import { gota, pour } from '../motion';
 import { jelly, kindOf, reach } from './liquido';
 
 afterEach(() => { document.body.innerHTML = ''; });
@@ -19,4 +19,11 @@ it('só leva gota o que tem forma de botão; as ligações sublinhadas levam lin
   expect(kindOf(put('<button style="position:relative;border-radius:99px">a</button>'))).not.toBe('fio'); expect(kindOf(put('<button>a</button>'))).toBe('');
   expect(kindOf(put('<a href="#" style="text-decoration-line:underline;background-image:none">a</a>'))).toBe('fio');
   document.body.innerHTML = '<div data-abas><button style="position:relative;border-radius:8px">a</button></div>'; const in1 = document.querySelector('button')!; in1.getBoundingClientRect = () => box as DOMRect; expect(kindOf(in1)).toBe('');
+});
+it('a gota com pescoço tem sempre o mesmo desenho, para se poder animar, e nunca sai da caixa', () => {
+  for (const [a, b] of [[[0, 0, 80, 36], [200, 0, 60, 36]], [[200, 0, 80, 36], [0, 0, 80, 36]], [[0, 0, 240, 48], [0, 300, 240, 64]], [[0, 300, 240, 48], [0, 0, 240, 48]]] as const) {
+    const u = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0] + a[2], b[0] + b[2]), Math.max(a[1] + a[3], b[1] + b[3])] as const, feitio = new Set<string>();
+    for (let n = 0; n <= 20; n++) { const d = gota(a, b, n / 20, 12, u); expect(d).not.toMatch(/NaN|Infinity|e-/); feitio.add(d.replace(/-?[\d.]+/g, '')); const all = d.match(/-?[\d.]+/g)!.map(Number); for (let k = 0; k < all.length; k += 2) { expect(all[k]!).toBeGreaterThanOrEqual(-.2); expect(all[k]!).toBeLessThanOrEqual(u[2] + .2); expect(all[k + 1]!).toBeGreaterThanOrEqual(-.2); expect(all[k + 1]!).toBeLessThanOrEqual(u[3] + .2); } }
+    expect(feitio.size).toBe(1);
+  }
 });

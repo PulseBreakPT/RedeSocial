@@ -1,5 +1,6 @@
 // As dicas do site: um só balão para todos os elementos com `data-dica` (o nome) e, se houver, `data-tecla` (o atalho).
 // Uma dica diz o nome do que lá está e mais nada. O que é preciso saber para usar o site fica escrito na página.
+import { still } from './motion';
 import './tip.css';
 
 /** Abre ao fim de meio segundo; fecha um instante depois de o rato sair. De um ícone para o outro não se espera. */
@@ -30,9 +31,11 @@ function open(el: HTMLElement) {
   if (!box) { box = document.createElement('div'); box.className = 'dica'; box.setAttribute('aria-hidden', 'true'); box.setAttribute('popover', 'manual'); box.append(document.createElement('span'), document.createElement('kbd'), document.createElement('i')); document.body.append(box); }
   const [words, key] = box.children as unknown as [HTMLElement, HTMLElement], keys = el.dataset.tecla; words.textContent = text; key.textContent = keys ?? ''; key.style.display = keys ? '' : 'none';
   // Volta a entrar na camada de topo, para ficar por cima de uma janela que se tenha aberto entretanto.
-  box.toggleAttribute('data-nova', !on); box.hidePopover?.(); box.showPopover?.(); box.dataset.aberta = ''; on = el;
+  const was = on && box.getBoundingClientRect(); box.toggleAttribute('data-nova', !on); box.hidePopover?.(); box.showPopover?.(); box.dataset.aberta = ''; on = el;
   const p = place(el.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: document.documentElement.clientWidth, height: innerHeight }, el.dataset.lado as Side | undefined);
   box.dataset.lado = p.side; box.style.left = `${p.left}px`; box.style.top = `${p.top}px`; box.style.setProperty('--seta', `${p.arrow}px`);
+  // De um ícone para o outro é o mesmo balão que corre, sem sair e voltar a entrar.
+  if (was?.width && box.animate && !still()) box.animate([{ translate: `${was.left + was.width / 2 - p.left - box.offsetWidth / 2}px ${was.top - p.top}px` }, {}], { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' });
 }
 
 function over(e: PointerEvent) {
