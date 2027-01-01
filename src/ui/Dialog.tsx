@@ -13,7 +13,7 @@ const s = stylex.create({
   dialog: {
     width: { default: 'min(560px, calc(100vw - 32px))', [bp.phone]: 'calc(100vw - 16px)' }, maxWidth: 'none', maxHeight: { default: 'calc(100dvh - 48px)', [bp.phone]: 'calc(100dvh - 24px)' },
     marginBlock: { default: 'auto', [bp.phone]: 'auto max(8px, env(safe-area-inset-bottom))' }, marginInline: 'auto', padding: 0, borderWidth: 0,
-    borderRadius: 24, backgroundColor: '#0f1117', color: c.ink, boxShadow: '0 0 0 1px #ffffff29, 0 24px 64px -4px #0f111780', overflow: 'hidden',
+    borderRadius: 24, backgroundColor: '#0f1117', color: c.ink, boxShadow: '0 0 0 1px #ffffff40, 0 24px 64px -4px #0f111780', overflow: 'hidden',
   },
   wide: { width: { default: 'min(860px, calc(100vw - 32px))', [bp.phone]: 'calc(100vw - 16px)' } },
   foot: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingBlock: '12px max(12px, env(safe-area-inset-bottom))', paddingInline: 16, borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule, backgroundColor: c.paper },
