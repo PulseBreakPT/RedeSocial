@@ -4,7 +4,7 @@ header[data-entrada] {
   position: relative; margin-top: calc(-1 * var(--alto)); padding-top: var(--alto); overflow: clip;
 }
 [data-entrada] [data-cobre] { animation: none !important; }
-[data-entrada] [data-cobre]::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, light-dark(#fffffff2, #0b0d12e6) 8%, light-dark(#ffffffbf, #0b0d1226) 100%), linear-gradient(#0000 40%, light-dark(#ffffffd9, #0b0d12d9)); }
+[data-entrada] [data-cobre]::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, light-dark(#fffffff2, #050609e6) 8%, light-dark(#ffffffbf, #0b0d1226) 100%), linear-gradient(#0000 40%, light-dark(#ffffffd9, #050609d9)); }
 [data-entrada] [data-cobre]:has([data-capa])::before { background: linear-gradient(#0f1117b3, #0f111780 24%, #0f1117d9 52%, #0f1117f2 88%); }
 [data-entrada] :is([data-cabecalho], [data-vistas]) { position: relative; z-index: 2; }
 [data-entrada] [data-cabecalho] { color: var(--t); align-items: flex-end; gap: 16px; padding: 16px 0 24px; }

@@ -41,6 +41,7 @@ const Machine=lazy(()=>import('../features/admin/machine').then(m=>({default:m.M
 import type { ModerationSection } from './Moderation';
 const ModerationWorkspace=lazy(()=>import('./Moderation').then(m=>({default:m.ModerationWorkspace})));
 const Memorials=lazy(()=>import('./Moderation').then(m=>({default:m.Memorials})));
+const Ideias=lazy(()=>import('../features/admin/ideias').then(m=>({default:m.Ideias})));
 const AdminTrends=lazy(()=>import('../features/admin/trends').then(m=>({default:m.AdminTrends})));
 const Rules=lazy(()=>import('../features/admin/rules').then(m=>({default:m.Rules})));
 const ModerationQuality=lazy(()=>import('../features/admin/rules').then(m=>({default:m.ModerationQuality})));
@@ -82,6 +83,7 @@ function Workspace({ id }: { id: string }) {
   if (id === 'qualidade') return <ModerationQuality />;
   if (id === 'regras') return <Rules />;
   if (id === 'tendencias') return <AdminTrends />;
+  if (id === 'perguntas') return <Ideias />;
   if (id === 'contas') return <Accounts />;
   if(id === 'verificacoes' || id === 'contas-suspeitas' || id === 'menores') return <AccountCare section={id} />;
   if (id === 'comunidades') return <><Places />{hasStaffPermission(me,'casesRead')&&<ModerationWorkspace initial="comunidades-moderacao" />}</>;

@@ -293,7 +293,7 @@ describe('rede', () => {
     const result=await b.rpc('assist',{do:'resumir',chat});
     expect(result.ai).toBe(false);expect(result.text).toContain('Texto recebido');expect(result.text).not.toContain('MARCADOR');
     expect(await b.rpc('assist',{do:'responder',chat})).toMatchObject({ai:false});
-    expect(await a.rpc('assist',{do:'melhorar',text:'rascunho privado'})).toMatchObject({ai:false});
+    expect(await a.rpc('assist',{do:'responder',text:'rascunho privado'})).toMatchObject({ai:false});
     await expect(a.rpc('assist',{do:'traduzir',text:'segredo privado',lang:'en'})).rejects.toThrow();
     let post=await a.rpc('publish',{text:'Texto a traduzir',audience:'publico',media:[]});
     await expect(a.rpc('assist',{do:'traduzir',post:post.id,lang:'en'})).rejects.toThrow();

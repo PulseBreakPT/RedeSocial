@@ -3,7 +3,7 @@ import { PAGES } from '../paginas';
 import type { Ctx } from '../ctx';
 import { edgeId, DEFAULTS } from '../ctx';
 import { askOf } from '../ask';
-import { DAY, MIN } from '../text';
+import { DAY, day, HOUR, MIN } from '../text';
 import type * as T from '../types';
 
 const P: [string, string, string, string, string, number, boolean, number][] = [
@@ -106,6 +106,8 @@ function extras(x: Ctx) {
   page('maresia', 'Maresia', 'artista', 'Duas guitarras, uma bateria e concertos em salas pequenas.', 'rui', 4, 1840, ['ines', 'vasco', 'sofia']); page('casapequena', 'Casa Pequena', 'projeto', 'Como se desenha e constrói uma casa de 38 m², do primeiro risco à chave na mão.', 'ines', 1, 612, ['tomas', 'duarte']);
   put('ppag1', 'rui', 190, 'O disco novo está gravado. Falta misturar, e é aí que começam as discussões.', ['vasco', 'ines', 'sofia'], { group: 'maresia' }); put('ppag2', 'ines', 900, 'Diário de obra, semana seis: já há paredes e já há eco.', ['tomas', 'duarte'], { group: 'casapequena' });
   if (!d.challenges.has('dzjanela') && d.groups.has('horta')) d.challenges.put({ id: 'dzjanela', group: 'horta', by: 'amelia', title: 'O que cresce à tua janela', about: 'Um vaso, um canteiro ou uma erva teimosa. Uma fotografia e duas linhas chegam.', kind: 'fotografia', at: x.now - 2 * DAY, until: x.now + 9 * DAY });
+  if (!d.asks.has('pgrui') && d.users.has('rui')) { d.asks.put({ id: 'pgrui', scope: 'amigos', user: 'rui', text: 'Que música não te sai da cabeça esta semana?', at: x.now - 3 * HOUR, state: 'saiu' }); }
+  if (!d.asks.has('pghorta') && d.groups.has('horta')) d.asks.put({ id: 'pghorta', scope: 'g:horta', user: 'marta', text: 'O que estás a pensar semear este mês?', at: x.now - 5 * HOUR, state: 'saiu', day: day(x.now) });
   if (!d.challenges.has('dzruas') && d.groups.has('corrida')) d.challenges.put({ id: 'dzruas', group: 'corrida', by: 'duarte', title: 'Três ruas que não conheces', about: 'Corre, anda ou passeia o cão. Em cada uma, uma fotografia do que lá encontraste.', kind: 'desporto', at: x.now - DAY, until: x.now + 13 * DAY, steps: ['Uma rua com nome de flor', 'A mais inclinada da terra', 'Uma onde nunca tinhas passado'], mode: 'dois' });
   put('pdesafio2', 'duarte', 700, 'Rua das Camélias, feita. Não tinha camélias nenhumas.', ['beatriz', 'rui'], { group: 'corrida', challenge: 'dzruas', step: 0 });
   photo('pfoto1', 'leonor', 34, 'primeira pausa do dia, finalmente', ['ines', 'tomas', 'amelia', 'marta'], 'mdcafe', 600, 400, 'Uma chávena de café com leite num pires vermelho, em cima de uma mesa de madeira');

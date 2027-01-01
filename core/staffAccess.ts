@@ -65,7 +65,7 @@ const MAP: Record<string,Capability> = {
  getReports:'casesRead',decide:'casesWrite',setCase:'casesWrite',askReporter:'casesWrite',reviewCase:'casesWrite',restoreCase:'casesWrite',
  getAppeals:'appealsRead',answerAppeal:'appealsWrite',getMemorials:'casesRead',decideMemorial:'casesWrite',
  getClubs:'communityRead',freezeGroup:'communityWrite',getTeam:'staffRead',getStaffRoles:'staffRead',getLog:'auditRead',
- getSite:'siteRead',getSystem:'systemRead',getFeedHealth:'insights',getRetention:'insights',
+ getAskIdeas:'communityRead',pickAskIdea:'communityWrite',getSite:'siteRead',getSystem:'systemRead',getFeedHealth:'insights',getRetention:'insights',
  requestCaseReview:'casesWrite',getCaseMetrics:'casesRead',getAdminRules:'casesRead',getModerationQuality:'overview',getAccountReviews:'accountsRead',getAccountSignals:'accountsRead',openAccountReview:'accountsWrite',editAccountReview:'accountsWrite',createAccountCase:'accountsWrite',warnAccount:'accountsWrite'
 };
 // Every privileged RPC passes here before the operation runs. Custom roles fail closed on unmapped administration operations.

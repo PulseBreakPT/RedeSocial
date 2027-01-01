@@ -144,7 +144,7 @@ Um teste (`src/legal/registo.test.ts`) falha se aparecer uma tabela nova que nã
 |---|---|
 | 1. Conta e entrada | `users`, `creds`, `sessions`, `codes`, `passkeys`, `accountReviews` |
 | 2. Perfil e relações | `edges`, `lists`, `wishes`, `highlights` |
-| 3. Publicações, histórias, comunidades e encontros | `posts`, `comments`, `reactions`, `votes`, `stories`, `albums`, `capsules`, `challenges`, `media`, `groups`, `members`, `memberNotes`, `mentorships`, `events`, `rsvps`, `notes`, `boxes` |
+| 3. Publicações, histórias, comunidades e encontros | `posts`, `comments`, `reactions`, `votes`, `stories`, `albums`, `capsules`, `challenges`, `media`, `groups`, `members`, `memberNotes`, `mentorships`, `asks`, `events`, `rsvps`, `notes`, `boxes` |
 | 4. Mensagens e chamadas | `chats`, `chatMembers`, `messages`, `rooms`, `roomMembers`, `roomLines`, `callLinks`, `lives` |
 | 5. Ordem do Início, vistos e tempo de uso | `signals`, `feedStudy`, `views`, `storyViews`, `hides`, `saves`, `marks`, `usage` |
 | 6. Notificações | `notices`, `push` |

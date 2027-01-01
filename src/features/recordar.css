@@ -1,6 +1,6 @@
 /* Recordações em revista: cada momento é uma peça, do tamanho do que lá está. */
 .y-anos { display: grid; gap: 16px; } .y-anos > h2 { font: 700 76px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
-.y-revista { columns: 2 280px; column-gap: 8px; } .y-revista > li { position: relative; break-inside: avoid; margin-bottom: 8px; border-radius: 16px; overflow: hidden; background: light-dark(#f4f5f7, #20232c); }
+.y-revista { columns: 2 280px; column-gap: 8px; } .y-revista > li { position: relative; break-inside: avoid; margin-bottom: 8px; border-radius: 16px; overflow: hidden; background: light-dark(#f8f8fa, #13151b); }
 .y-revista > li[data-largo] { column-span: all; margin-bottom: 8px; }
 .y-revista > li > a { display: grid; color: inherit; } .y-revista a:focus-visible { outline: 3px solid var(--azul); outline-offset: -3px; }
 .y-revista > li[data-tipo=encontro], .y-revista > li[data-tipo=amizade] { background: var(--realce); color: var(--t); }

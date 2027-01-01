@@ -1,0 +1,5 @@
+/* Rever um texto: primeiro como fica, depois o que mudou. */
+.rv-texto { max-height: 32dvh; margin: 0; padding: 16px; overflow-y: auto; border-radius: 16px; background: var(--inset); color: var(--ink); font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rv-trocas { display: grid; gap: 4px; } .rv-trocas li { display: flex; align-items: center; gap: 8px; min-height: 48px; } .rv-trocas li + li { border-top: 1px solid var(--edge); }
+.rv-trocas li > span { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; } .rv-trocas del { color: var(--muted); } .rv-trocas b { color: var(--ink); font-weight: 600; }
+.rv-trocas li[data-fora] del { color: var(--ink); text-decoration: none; } .rv-trocas li[data-fora] b:not([data-todo]) { display: none; } .rv-trocas li[data-fora] b[data-todo] { color: var(--muted); font-weight: 400; }

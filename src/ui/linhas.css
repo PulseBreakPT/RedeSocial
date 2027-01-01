@@ -22,12 +22,12 @@
 /* Duas colunas que se enchem cada uma por si: um grupo curto não deixa um buraco ao lado de um comprido. */
 .ln-colunas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 24px 12px; } .ln-colunas > div { display: grid; gap: 24px; min-width: 0; } @media (max-width: 860px) { .ln-colunas { grid-template-columns: minmax(0, 1fr); } }
 /* Nos detalhes de uma conversa a folha já é branca: os cartões levam a cor de fundo. */
-.x-dados .ln-cartao { background: light-dark(#f4f6f9, #1d2029); } .x-dados[data-lado] .ln-cartao { background: var(--folha); }
+.x-dados .ln-cartao { background: light-dark(#f8f9fb, #111318); } .x-dados[data-lado] .ln-cartao { background: var(--folha); }
 /* Uma página só de linhas, com a mesma margem das Definições. */
 .ln-pagina { display: grid; gap: 24px; min-width: 0; padding: 8px 0 0; } @media (max-width: 640px) { .ln-pagina { padding: 12px 12px 0; } }
 /* Dentro de cada parte, escolher é uma linha: o que é à esquerda, o que está escolhido à direita. */
 .ln-cartao .flut:has([role=combobox]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .ln-cartao .flut:has([role=combobox]) > span:first-child { position: static; min-width: 0; color: light-dark(#0f1117, #fff); font-size: 16px; font-weight: 600; line-height: 1.35; white-space: normal; transform: none; }
-.ln-cartao .flut [role=combobox] { width: auto; max-width: 100%; min-height: 44px; padding: 8px 40px 8px 16px; border: 0; border-radius: 99px; background: light-dark(#eceef1, #2b2f3a); font-size: 14px; font-weight: 600; transition: background-color .22s; } .ln-cartao .flut [role=combobox]:hover { background: light-dark(#dfe3ea, #373c48); }
+.ln-cartao .flut [role=combobox] { width: auto; max-width: 100%; min-height: 44px; padding: 8px 40px 8px 16px; border: 0; border-radius: 99px; background: light-dark(#f2f3f5, #1d2027); font-size: 14px; font-weight: 600; transition: background-color .22s; } .ln-cartao .flut [role=combobox]:hover { background: light-dark(#e9ecf1, #292d36); }
 .ln-cartao .flut [role=combobox]:focus-visible { outline: 2px solid light-dark(#2a5cea, #a0b6f6); outline-offset: 2px; }
 .ln-cartao .flut:has([role=combobox]) > :nth-child(2) { flex: none; max-width: 60%; min-width: 0; }

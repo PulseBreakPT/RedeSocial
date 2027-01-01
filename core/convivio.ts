@@ -1,6 +1,6 @@
 // O que junta pessoas fora do feed: a pergunta que todos recebem no mesmo dia, quem vive na mesma terra e um aceno.
-import { askOf } from './ask';
-import { active, ban, blocked, changed, edgeId, friends, limit, minor, need, notify, person, read, shows, visibleCity, user, write } from './ctx';
+import { askFor } from './ask';
+import { active, ban, blocked, changed, edgeId, friendIds, friends, limit, minor, need, notify, person, read, shows, visibleCity, user, write } from './ctx';
 import { endOf, eventLocationVisible, eventView, seesEvent, tripOf, tripsTo } from './events';
 import { likesOf, mutuals } from './people';
 import { answered, listed, topicsOf } from './posts';
@@ -13,21 +13,24 @@ const same = (a: string | undefined, b: string) => !!a && (fold(a).trim() === b 
 /** Até onde se vai sem ser uma viagem. */
 const CLOSE = 35;
 
+/** E quando é a resposta a outro. */
+const BACK = { abraco: 'Também te manda um abraço.', saudades: 'Também já tem saudades tuas.', cafe: 'Vai um café?' } as const;
 /** O que um aceno pode querer dizer, para além de olá. */
 const WAVE = { abraco: 'Manda-te um abraço.', saudades: 'Tem saudades tuas.', cafe: 'Vai um café?' } as const;
 
 export const convivio = {
   getDaily: read('posts', none, (x) => {
-    const ask = askOf(x.now), posts = x.db.posts.all().filter((p) => p.daily?.day === ask.day && listed(x, p)), likes = likesOf(x), mine = answered(x, ask.day), pass = x.db.hides.has(`${x.me}:pergunta:${ask.day}`);
+    const { by, ...ask } = askFor(x, x.now), posts = x.db.posts.all().filter((p) => p.daily?.day === ask.day && listed(x, p)), likes = likesOf(x), mine = answered(x, ask.day), pass = x.db.hides.has(`${x.me}:pergunta:${ask.day}`);
     // Primeiro os amigos; depois, quem costuma falar em público do mesmo que eu: é com essas pessoas que a conversa pega.
     const common = new Map<string, string | undefined>(); for (const u of new Set(posts.map((p) => p.author))) if (u !== x.me) common.set(u, likes.size ? x.db.posts.by('author', u).filter((p) => p.author === u && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && listed(x, p)).flatMap((p) => topicsOf(p.text)).find((k) => likes.has(k)) : undefined);
     const who = [...common.keys()].sort((a, b) => Number(friends(x, x.me, b)) - Number(friends(x, x.me, a)) || Number(!!common.get(b)) - Number(!!common.get(a)));
     // Uma resposta por pessoa, os amigos primeiro, para se ler logo no cartão.
     const said = !mine ? [] : who.flatMap((u) => { const p = posts.filter((k) => k.author === u && k.text).sort((a, b) => b.at - a.at)[0]; return p ? [{ id: p.id, person: person(x, u), text: p.text.slice(0, 160), ...(!friends(x, x.me, u) && common.get(u) && { common: common.get(u) }) }] : []; }).slice(0, 2);
-    return { ...ask, count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), said, mine, /** Hoje disse que passava. */ pass, past: Array.from({ length: 28 }, (_, k) => askOf(x.now - (k + 1) * DAY).text) };
+    const from = by && x.db.users.get(by);
+    return { ...ask, /** Quem a propôs. */ ...(from && active(x, from) && !from.memorial && !minor(x, from) && !blocked(x, x.me, from.id) && { by: person(x, from.id) }), count: who.length, people: who.slice(0, 3).map((u) => person(x, u)), said, mine, /** Hoje disse que passava. */ pass, /** O que os amigos perguntaram hoje e ainda espera por mim. */ asks: friendIds(x, x.me).flatMap((u) => x.db.asks.by('user', u)).filter((q) => q.scope === 'amigos' && q.at > x.now - DAY && !x.db.posts.by('asked', q.id).some((p) => p.author === x.me)).sort((a, b) => b.at - a.at).slice(0, 2).map((q) => ({ id: q.id, text: q.text, by: person(x, q.user) })), past: Array.from({ length: 28 }, (_, k) => askFor(x, x.now - (k + 1) * DAY).text) };
   }),
   /** Hoje passo: o cartão recolhe-se até amanhã, sem se dizer nada a ninguém. */
-  passDaily: write('posts', obj({ on: bool }), (x, i) => { const d = askOf(x.now).day, k = `${x.me}:pergunta:${d}`; for (const h of x.db.hides.by('user', x.me)) if (h.id.startsWith(`${x.me}:pergunta:`) && h.id !== k) x.db.hides.del(h.id); if (i.on) x.db.hides.put({ id: k, user: x.me, target: d, at: x.now }); else x.db.hides.del(k); changed(x, [x.me], 'posts'); }, true),
+  passDaily: write('posts', obj({ on: bool }), (x, i) => { const d = askFor(x, x.now).day, k = `${x.me}:pergunta:${d}`; for (const h of x.db.hides.by('user', x.me)) if (h.id.startsWith(`${x.me}:pergunta:`) && h.id !== k) x.db.hides.del(h.id); if (i.on) x.db.hides.put({ id: k, user: x.me, target: d, at: x.now }); else x.db.hides.del(k); changed(x, [x.me], 'posts'); }, true),
   /** Pessoas e encontros de uma terra. Só usa a localidade que cada um escreveu no perfil. */
   getNear: read('people', obj({ city: opt(text(60)) }), (x, i) => {
     const city = i.city || x.db.users.get(x.me)?.city || '', key = fold(city).trim(), seen = x.db.users.all().filter((u) => u.id !== x.me && u.city && active(x, u) && !u.memorial && !blocked(x, x.me, u.id) && !minor(x, u) && shows(x,u,'cidade')), all = new Map<string, { name: string; n: number }>();
@@ -50,7 +53,8 @@ export const convivio = {
   wave: write('people', obj({ who: id, how: opt(one('abraco', 'saudades', 'cafe')) }), (x, i) => {
     const u = user(x, i.who); if (!friends(x, x.me, u.id)) ban('Só podes acenar a amigos.'); if (u.memorial) ban('Esta conta está em memória.'); limit(x, 'aceno', 40);
     const mine = x.db.edges.get(edgeId('aceno', x.me, u.id)), theirs = x.db.edges.get(edgeId('aceno', u.id, x.me)); if (mine && mine.at > x.now - 12 * HOUR && !(theirs && theirs.at > mine.at)) ban('Já acenaste. Agora é esperar que te respondam.');
+    const back = !!theirs && theirs.at > x.now - 7 * DAY && !(mine && mine.at > theirs.at);
     x.db.edges.put({ id: edgeId('aceno', x.me, u.id), kind: 'aceno', from: x.me, to: u.id, at: x.now });
-    notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me, ...(i.how && { text: WAVE[i.how] }) }); changed(x, [u.id], 'notices');
+    notify(x, u.id, 'aceno', { href: `/perfil/${need(x.db.users.get(x.me)).handle}`, key: x.me, ...((i.how || back) && { text: i.how ? (back ? BACK : WAVE)[i.how] : 'Acenou-te de volta.' }) }); changed(x, [u.id], 'notices');
   }),
 };

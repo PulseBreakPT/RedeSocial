@@ -247,7 +247,7 @@ export function rescueEvents(x: Ctx) {
     say(as(x, next ?? e.host), need(x.db.events.get(e.id)), 'posts');
   }
 }
-function later(at: number, every: T.Every) { const d = new Date(at), n = d.getDate(); if (every === 'mes') { d.setMonth(d.getMonth() + 1, 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } else d.setDate(n + (every === 'semana' ? 7 : 14)); return +d; }
+export function later(at: number, every: T.Every) { const d = new Date(at), n = d.getDate(); if (every === 'mes') { d.setMonth(d.getMonth() + 1, 1); d.setDate(Math.min(n, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } else d.setDate(n + (every === 'semana' ? 7 : 14)); return +d; }
 /** O encontro que se repete: o seguinte só nasce quando o anterior acaba, com a lista por preencher e quem costuma ir já convidado. */
 export function repeatEvents(x: Ctx) {
   for (const e of x.db.events.all()) {

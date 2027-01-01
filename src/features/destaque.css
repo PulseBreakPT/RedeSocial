@@ -1,7 +1,7 @@
 /* O destaque do Explorar: uma peça em grande e a fila das outras. */
 .ex-palco { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 300px; color: var(--t); }
 .ex-cena { display: grid; min-width: 0; } .ex-cena > li { display: grid; grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .34s, visibility .34s; } .ex-cena > li[data-on] { opacity: 1; visibility: visible; }
-.ex-cena a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; padding: 16px; overflow: hidden; color: #fff; } .ex-cena a:not([data-cor]) { background-color: #171a21; } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) { background-color: light-dark(#fff, #23262f); color: var(--t); } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) small { color: var(--t2); }
+.ex-cena a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; padding: 16px; overflow: hidden; color: #fff; } .ex-cena a:not([data-cor]) { background-color: #171a21; } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) { background-color: light-dark(#fff, #16181d); color: var(--t); } .ex-cena > :nth-child(even) > a:not([data-cor], [data-foto]) small { color: var(--t2); }
 .ex-cena a:focus-visible { outline: 3px solid #5b84ff; outline-offset: -3px; }
 .ex-foto { position: absolute; inset: 0; } .ex-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0f1117cc, #0f1117a6 18%, #0f111700 40%, #0f1117f2 88%); }
 .ex-quem, .ex-conta, .ex-cena strong { position: relative; }

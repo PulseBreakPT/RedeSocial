@@ -64,7 +64,7 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 [data-viva] { color: light-dark(#0f6a3b, #43cf89) !important; font-weight: 600; }
 .i-fim { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; min-width: 40px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; } .i-fim > :nth-child(2) { min-height: 22px; align-items: center; }
 .i-fim:not(:has(> :nth-child(2)))::after { content: ''; height: 22px; }
-.i-conta { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; } .i-conta[data-calada] { background: light-dark(#565b68, #3b3f4b); }
+.i-conta { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; } .i-conta[data-calada] { background: light-dark(#565b68, #2d303a); }
 /* Por ler: a frase inteira a preto e a hora a azul. */
 [data-nova-mensagem] .i-nome strong { font-weight: 700; } [data-nova-mensagem] .i-fala { color: var(--ink); font-weight: 600; } [data-nova-mensagem] .i-fim time { color: var(--link); font-weight: 700; }
 .i-corre > a[aria-current=page], .i-fixas a[aria-current=page] { background: #2a5cea; } .i-corre > a[aria-current=page] :is(span, time, svg, strong, em), .i-fixas a[aria-current=page] :is(strong, small) { color: #fff !important; } .i-corre > a[aria-current=page] em[data-deve] { background: #ffffff33; } a[aria-current=page] .i-conta { background: #fff; color: #1f49c8; }
@@ -110,4 +110,4 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 }
 /* Ao toque, a linha acende logo e apaga-se devagar. Se o dedo está num botão de dentro, só acende o botão. */
 @media (hover: none), (pointer: coarse) { .i-linha { transition: background-color .34s; } .i-linha:active:not(:has(button:active)) { background-color: var(--hover, #20232c); transition-duration: 0s; } }
-.i-fala em[data-perdida] { background: light-dark(#fbe3e5, #4a1f22); color: light-dark(#bc001d, #ffb09f); }
+.i-fala em[data-perdida] { background: light-dark(#fceced, #39181a); color: light-dark(#bc001d, #ffb09f); }

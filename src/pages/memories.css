@@ -8,8 +8,8 @@
 .q-ano b { font: 700 76px/.9 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.07em; } .q-ano span { color: var(--t2); font-size: 16px; font-weight: 600; }
 /* Com quem já há história: retratos em peças. */
 .x-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; padding: 0 16px 16px; }
-.x-amigos a { display: grid; justify-items: center; gap: 4px; height: 100%; padding: 16px 8px 12px; border-radius: 16px; background: light-dark(#f4f5f7, #20232c); text-align: center; transition: background-color .22s; }
-.x-amigos a:hover { background: light-dark(#eaecf1, #2a2f3a); }
+.x-amigos a { display: grid; justify-items: center; gap: 4px; height: 100%; padding: 16px 8px 12px; border-radius: 16px; background: light-dark(#f8f8fa, #13151b); text-align: center; transition: background-color .22s; }
+.x-amigos a:hover { background: light-dark(#f1f2f5, #1c2027); }
 .x-amigos b { margin-top: 8px; font-size: 16px; letter-spacing: -.02em; }
 .x-amigos small { color: light-dark(#595d65, #c0c5d1); font-size: 13px; }
 .x-amigos a:focus-visible { outline: 2px solid #2a5cea; outline-offset: 2px; }

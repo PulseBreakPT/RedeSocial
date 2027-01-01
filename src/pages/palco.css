@@ -3,7 +3,7 @@
 .q-fila > :is(ul, div) { padding: 12px var(--p); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--p); }
 .q-fila :is(a, button):focus-visible { outline: 2px solid var(--t); outline-offset: 2px; }
 /* Um cartão destacado no meio da folha: o que pede resposta primeiro. */
-[data-corpo] [data-peca~=preto] { --folha: light-dark(#ffffff, #1f2430); --linha: light-dark(#cfdaf3, #373c48); --apoio: var(--t2); background: var(--realce); color: var(--t); }
+[data-corpo] [data-peca~=preto] { --folha: light-dark(#ffffff, #13161e); --linha: light-dark(#cfdaf3, #292d36); --apoio: var(--t2); background: var(--realce); color: var(--t); }
 /* Peças de cor soltas na folha: do tamanho dos cartões, sem margem à volta. */
 [data-corpo] :is(.x-tempo, .x-pergunta) { margin: 0; border-radius: 16px; }
 [data-corpo] .x-tempo { padding: 24px 16px; }

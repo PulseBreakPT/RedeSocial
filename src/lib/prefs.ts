@@ -46,7 +46,7 @@ export function applyPrefs() {
   // O ecrã de abertura marca a página como escura, e essa marca vale mais do que o tema: sem isto, quem abria no escuro não conseguia passar ao claro.
   const { abre } = el.dataset; if (abre) el.dataset.abre = abre.replace(/ escura\b/, '') + (dark ? ' escura' : '');
   // A barra do telemóvel acompanha a moldura.
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--alvor').trim() || (dark ? '#17234a' : '#dce7ff'));
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--alvor').trim() || (dark ? '#0a1126' : '#eff4ff'));
   // O ecrã de abertura (arranque.js) não sabe a que horas anda o sol: fica-lhe dito.
   if (prefs.theme === 'sol') try { store().setItem('largo:sol', JSON.stringify(sun(new Date()))); } catch { /* abre no claro */ }
   el.dataset.calmo = prefs.calm ? '1' : ''; el.dataset.sublinhado = prefs.underline ? '1' : ''; el.dataset.folga = prefs.airy ? '1' : ''; el.dataset.efeitos = prefs.effects;
