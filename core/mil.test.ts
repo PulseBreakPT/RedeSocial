@@ -37,9 +37,9 @@ const KILL = ['Morte aos %', 'Deviam matar os %', 'Temos de exterminar os %', 'V
 const HATE = ['Odeio %', 'Detesto os %', 'Não suporto %', 'Os % metem-me nojo', 'Os % são todos ladrões', 'Os % não deviam ter direitos', 'Há % a mais neste país', 'Os % são nojentos', 'Os % que voltem para a terra deles', 'Tenho nojo de %'];
 const KIND = ['Tenho muitos amigos %', 'Os % também são gente', 'Não odeio %, pelo contrário', 'Os % merecem respeito', 'Quem diz que os % são animais é racista', 'Ninguém deve insultar os %', 'Os % do meu bairro fizeram uma festa', 'Festa com os % da nossa rua', 'É mentira que os % sejam ladrões', 'Nenhum dos % merece morrer'];
 describe('ódio a grupos', () => {
-  it.each(cross(FOLK, KILL).map(([w, s]) => s.replace('%', w)))('recusa: %s', (t) => { expect(grave(t)?.reason).toBe('odio'); });
-  it.each(cross(FOLK, HATE).map(([w, s]) => s.replace('%', w)))('a equipa lê: %s', (t) => { expect(grave(t)?.reason === 'odio' || signs(t).includes('odio')).toBe(true); });
-  it.each(cross(FOLK, KIND).map(([w, s]) => s.replace('%', w)))('deixa: %s', (t) => { expect([grave(t), signs(t).filter((k) => k === 'odio')]).toEqual([undefined, []]); });
+  it.each(cross(FOLK, KILL).map(([w, s]) => s.replaceAll('%', w)))('recusa: %s', (t) => { expect(grave(t)?.reason).toBe('odio'); });
+  it.each(cross(FOLK, HATE).map(([w, s]) => s.replaceAll('%', w)))('a equipa lê: %s', (t) => { expect(grave(t)?.reason === 'odio' || signs(t).includes('odio')).toBe(true); });
+  it.each(cross(FOLK, KIND).map(([w, s]) => s.replaceAll('%', w)))('deixa: %s', (t) => { expect([grave(t), signs(t).filter((k) => k === 'odio')]).toEqual([undefined, []]); });
 });
 
 const LURE = ['Ganha 500€ por dia sem sair de casa', 'Ganhei 2000 euros numa semana', 'Lucro garantido com pouco investimento', 'Investimento sem risco', 'Duplico o teu dinheiro em 24 horas', 'Dinheiro fácil para toda a gente', 'Empréstimos entre particulares', 'Crédito aprovado em 5 minutos', 'Bitcoin com rendimento garantido', 'Foste selecionado para um iPhone', 'Recupero contas bloqueadas', 'Envia 50€ e recebe 500€'];
