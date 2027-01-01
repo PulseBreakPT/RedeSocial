@@ -21,7 +21,7 @@ const SAFE = new Set(`acceptTerms report addToReport appeal requestCaseReview an
  deleteBox dropLostSaves manySaves save saveList hideMemory clearActivity hideSuggestion seenSuggestion notInterested tune resetFeed
  setInterests followTag unhideAll unhidePerson readNotices deleteNotices deleteNotice snoozeNotice
  seen viewStory readChannels readAll openOnce markRead manyChats manyMessages leaveChat setChat setChatList putKey
- cancelPlan declineCall leaveRoom closeRoom deleteRecord dropCallLink dropLive dropLine deleteWish
+ dropOption clearAlerts dropMemberNote setGroupNews cancelPlan declineCall leaveRoom closeRoom deleteRecord dropCallLink dropLive dropLine deleteWish
  ask assist askMemorial cancelMemorial contestMemorial orderPosts orderHighlights seeGroup agreeRules usage passDaily closeEnding dropCafe`.split(/\s+/));
 // Restringir também staff a operações administrativas conhecidas, sem uma exceção ampla
 // para futuras operações sociais. O motor valida as capacidades antes desta decisão.
@@ -50,6 +50,7 @@ export function permittedWithoutTerms(x:Ctx,name:string,data:unknown):boolean {
     case 'setStoryAudience':{const p=x.db.stories.get(String(i.id));return !!p&&p.author===x.me&&lower(p.audience,i.audience);}
     case 'tidyPosts':return i.do==='apagar'||i.do==='arquivar';
     case 'setPost':return ['arquivar','recolher','desafixar','soltarDoGrupo','recusar','encerrar'].includes(String(i.do));
+    case 'pauseGroup':return i.on===false;case 'linkPage':return i.on===false;case 'planPost':return i.drop===true;
     case 'setComment':return i.hidden===true&&i.pinned!==true&&i.best!==true;
     case 'manyComments':return i.do==='apagar'||i.do==='esconder';
     case 'setLink':return i.kind!=='proximo'||i.on===false;

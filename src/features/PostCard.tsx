@@ -1,6 +1,6 @@
 import './posts.css';
 import * as stylex from '@stylexjs/stylex';
-import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX, BookMarked, HatGlasses } from 'lucide-react';
+import { Bot, Ellipsis, ClipboardCopy, Settings2, Volume2, Archive, BadgeCheck, Ban, BellRing, Bookmark, BookmarkPlus, ChartNoAxesColumn, CircleCheck, Clapperboard, Clock, Columns2, Copy, EyeOff, Flag, Globe, Heart, Info, Lock, MessageCircle, MessageSquareWarning, Music, PenLine, Pin, PinOff, Plus, Quote, Repeat2, ScrollText, SendHorizontal, Star, ThumbsDown, Trash2, type LucideIcon, UserRound, UsersRound, VolumeX, X, BookMarked, HatGlasses } from 'lucide-react';
 import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Fim } from '../../core/fim';
 import type { Audience, Comment, Post, Reaction } from '../../core/types';
@@ -20,7 +20,7 @@ import { absolute, ago, clock, copy, count, firstName, fullDate, plural } from '
 import { openComposer } from '../layout/composer-state';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
-import { Avatar, Button, Card, Figure, Go, GoButton, Icon, reach } from '../ui/controls';
+import { Avatar, Button, Card, Figure, Go, GoButton, IconButton, Icon, reach } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { LiquidHeart } from '../ui/LiquidHeart';
 import { Line, Menu, Sr, Tag, Text, type Items } from '../ui/kit';
@@ -57,7 +57,7 @@ const s = stylex.create({
   // Frases curtas ganham corpo de título: num feed sem imagens é a escrita que marca o ritmo.
   mid: { fontFamily: font.big, fontSize: 20, fontWeight: 500, lineHeight: 1.42, letterSpacing: '-.02em' }, big: { fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.22, letterSpacing: '-.045em', textWrap: 'balance' },
   block: { paddingInline: PAD, paddingTop: 12 }, tags: { display: 'flex', flexWrap: 'wrap', gap: 8, paddingInline: PAD, paddingTop: 8 }, small: { minHeight: 32, fontSize: 14, fontWeight: 600, color: c.link, textAlign: 'left', ...focus, outlineOffset: 2 },
-  poll: { display: 'grid', gap: 8, paddingInline: PAD, paddingTop: 12 },
+  poll: { display: 'grid', gap: 8, paddingInline: PAD, paddingTop: 12 }, tagWord: { color: c.second, fontWeight: 600 }, added: { display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 4 },
   option: { position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44, paddingInline: 14, borderRadius: 12, borderWidth: 1, borderStyle: 'solid', borderColor: { default: c.edge, ':hover': c.field }, backgroundColor: c.paper, color: c.ink, fontSize: 16, fontWeight: 500, textAlign: 'left', ...focus, outlineOffset: 2 },
   mine: { borderColor: { default: c.link, ':hover': c.link }, fontWeight: 700 }, fillMine: { backgroundColor: c.soft },
   fill: (pct: string) => ({ position: 'absolute', inset: 0, translate: `calc(${pct} - 100%) 0`, backgroundColor: c.hover, transitionProperty: 'translate', transitionDuration: '440ms' }),
@@ -89,17 +89,19 @@ export const Verified = ({ on }: { on?: boolean }) => (on ? <span role="img" ari
 export const linkOf = (p: Post) => absolute(`/p/${p.id}`);
 
 export function Poll({ id, poll }: { id: string; poll: NonNullable<Post['poll']> }) {
-  const vote = useDo('vote', { also: ['chats'] }), [sel, setSel] = useState<string[]>([]), done = poll.mine.length > 0, shown = done || poll.closed;
+  const vote = useDo('vote', { also: ['chats'] }), add = useDo('addOption', { ok: t('A opção já lá está.') }), drop = useDo('dropOption'), [sel, setSel] = useState<string[]>([]), done = poll.mine.length > 0, shown = done || poll.closed;
   return (
     <div role="group" aria-label={t('Sondagem')} {...stylex.props(s.poll)}>
       {poll.options.map((o) => {
         const pct = `${poll.total ? Math.round((o.votes / poll.total) * 100) : 0}%`, mine = poll.mine.includes(o.id) || sel.includes(o.id);
-        return (
+        const row = (
           <button key={o.id} type="button" aria-pressed={mine} disabled={poll.closed} onClick={() => { if (poll.multi && !done) setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id]); else if (!poll.mine.includes(o.id)) vote.mutate({ id, options: poll.multi ? [...poll.mine, o.id] : [o.id] }); else if (poll.multi) vote.mutate({ id, options: poll.mine.filter((x) => x !== o.id) }); }} {...stylex.props(s.option, mine && s.mine)}>
             {shown && poll.total >= 10 && <span data-enche {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{poll.total < 10 ? o.votes : pct}</Figure>}
           </button>
         );
+        return o.drop ? <span key={o.id} {...stylex.props(s.added)}>{row}<IconButton label={t('Tirar a opção {name}', { name: o.label })} icon={X} size={18} disabled={drop.isPending} onClick={() => drop.mutate({ id, option: o.id })} /></span> : row;
       })}
+      {poll.grow && !poll.closed && poll.options.length < 12 && <span><Button small variant="text" icon={Plus} disabled={add.isPending} onClick={async () => { const label = await ask({ title: t('Juntar uma opção'), text: t('Toda a gente a vê, sem o teu nome.'), field: { label: t('Opção'), min: 1, max: 60 }, yes: t('Juntar') }); if (label) add.mutate({ id, label }); }}>{t('Juntar opção')}</Button></span>}
       {poll.multi && !done && !poll.closed && <Button small variant="primary" disabled={!sel.length} onClick={() => vote.mutate({ id, options: sel })}>{t('Votar')}</Button>}
       <Text kind="small">{poll.open && shown && poll.total > 0 ? <button type="button" onClick={() => more((m) => m.openVoters(id))} {...stylex.props(s.small)}>{plural(poll.total, 'voto', 'votos')}</button> : plural(poll.total, 'voto', 'votos')}{`, ${poll.open ? t('vê-se quem votou') : t('votos anónimos')}`}{poll.closed ? `, ${t('terminada')}` : <>{poll.extra && `, ${t('empatou e ganhou mais uma hora')}`}{done ? `, ${t('podes mudar o teu')}` : `, ${poll.multi ? t('podes escolher várias') : t('vota para ver o resultado')}`}{poll.until && `, ${t('até {when}', { when: fullDate(poll.until) })}`}</>}</Text>
     </div>
@@ -171,6 +173,7 @@ export function usePostMenu(p: Post): () => Items {
     !mine && !veil && { label: t('Silenciar {name}', { name: firstName(p.author.name) }), note: t('Deixas de ver o que publica, sem que saiba'), icon: VolumeX, run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true }, { onSuccess: () => toast(t('Já não vês. Se mudares de ideias, está nas definições.'), { action: { label: t('Só por 7 dias'), run: () => bond.mutate({ who: p.author.id, kind: 'silencia', on: true, days: 7 }) } }) }) },
     !mine && (p.co.some((x) => x.id === me.id) || p.media.some((m) => m.people?.some((x) => x.person.id === me.id))) && { label: t('Tirar o meu nome'), icon: UserRound, run: () => untag.mutate({ id: p.id }) },
     p.group && p.canModerate && (p.pinned ? { label: t('Soltar do topo da comunidade'), icon: PinOff, ...act('soltarDoGrupo', t('Já não está no topo.')) } : { label: t('Fixar no topo da comunidade'), icon: Pin, ...act('fixarNoGrupo', t('Fixada no topo.')) }),
+    !mine && p.canSlow && p.status === 'publicado' && { label: t('Abrandar os comentários'), icon: Clock, on: !!p.slow, run: () => void import('./comunidade/Equipa').then((m) => m.openPace(p.id, p.slow), offline) },
     p.group && p.canModerate && p.status === 'publicado' && { label: t('Guardar num guia'), note: t('Para a comunidade a voltar a encontrar'), icon: BookMarked, run: () => void import('./comunidade/Guias').then((m) => m.openGuides(p), offline) },
     { label: t('Outras opções'), note: t('Copiar texto, ver quem republicou…'), icon: Ellipsis, more: [
     !!p.text && { label: t('Copiar texto'), icon: ClipboardCopy, run: () => void copy(p.text).then((ok) => toast(ok ? t('Texto copiado.') : t('Não deu para copiar.'))) }, p.saved && { label: p.savedNote ? t('Mudar a tua nota') : t('Escrever uma nota para ti'), note: t('Só tu a lês'), icon: PenLine, run: () => more((m) => m.openMine(p)) },
@@ -263,7 +266,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
         {hint && <button type="button" data-dica={t('Porque vejo isto?')} onClick={() => more((m) => m.openWhy(p))} {...stylex.props(s.lead, s.reason)}><Icon as={Info} size={15} />{t(hint)}</button>}
         {p.pinned && !outer.repostOf && <div {...stylex.props(s.lead)}><Icon as={Pin} size={15} />{t('Fixada')}</div>}
         {p.veiled?.mine && <div {...stylex.props(s.lead)}><Icon as={HatGlasses} size={15} />{t('Publicaste sem nome')}</div>}{who && <div {...stylex.props(s.lead)}><Icon as={HatGlasses} size={15} /><span>{t('Só a equipa vê quem foi:')} <Go to={`/perfil/${who.handle}`} style={s.link}>{who.name}</Go></span></div>}
-        {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && `, ${p.reason}`}</div>}
+        {p.status !== 'publicado' && <div {...stylex.props(s.lead)}><Icon as={p.status === 'agendado' ? Clock : Archive} size={15} />{p.status === 'agendado' ? t('Sai {when}', { when: fullDate(p.at) }) + (p.every ? `, ${t('e repete-se')}` : '') : t({ rascunho: 'Rascunho', arquivado: 'Arquivada', pendente: 'À espera de aprovação', removido: 'Removida pela moderação', publicado: '' }[p.status])}{p.reason && `, ${p.reason}`}</div>}
         {p.status === 'pendente' && p.canModerate && <Line gap={8} style={s.lead}>{p.awaitingReview?<Text kind="small">Segunda opinião pedida</Text>:<Button small onClick={()=>fire('requestPeerReview',{id:p.id})}>Segunda opinião</Button>}<Button small variant="yes" onClick={() => fire('setPost', { id: p.id, do: 'aprovar' })}>{t('Aprovar')}</Button><Button variant="no" small onClick={async()=>{const reason=await ask({title:'Recusar publicação',field:{label:'Razão a enviar ao autor',min:4,max:300}});if(reason) fire('setPost',{id:p.id,do:'recusar',reason});}}>{t('Recusar')}</Button></Line>}
         <header {...stylex.props(s.head, (!!outer.repostOf || p.pinned || !!hint || !!who || !!p.veiled?.mine) && s.headIn)}>
           <Go to={`/perfil/${p.author.handle}`} aria-label={t('Perfil de {name}', { name: p.author.name })} style={s.face}><Avatar who={p.author} size={full ? 48 : 40} presence /></Go>
@@ -273,7 +276,7 @@ export const PostCard = memo(function PostCard({ post: outer, full, chained }: {
               {full && !p.place && !p.group && !p.veiled && <span>@{p.author.handle} · </span>}<span data-abrir><Go to={`/p/${p.id}`} data-dica={fullDate(p.at)} style={[s.plainLink, reach]}>{ago(p.at)}</Go></span>
               {p.edited && <>{'\u2002'}<button type="button" onClick={() => more((m) => m.openEdits(p))} {...stylex.props(s.plainLink)}>{t('editada')}</button></>}
               {'\u2002'}{p.group && !location.pathname.endsWith(`/grupos/${p.group.id}`) ? <Go to={`/grupos/${p.group.id}`} style={[s.link, reach]}>{p.group.name}</Go> : <span role="img" aria-label={t(label)} data-dica={t(label)} {...stylex.props(s.aud, reach)}><Icon as={Aud} size={13} /></span>}
-              {p.place && <>{'\u2002'}<span>{p.place}</span></>}{p.chain && chained !== undefined && <>{'\u2002'}<span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
+              {p.tag && <>{'\u2002'}<span {...stylex.props(s.tagWord)}>{t(p.tag === 'novo' ? 'novo por cá' : 'dos mais ativos')}</span></>}{p.place && <>{'\u2002'}<span>{p.place}</span></>}{p.chain && chained !== undefined && <>{'\u2002'}<span>{t('{n} de {total}', { n: p.chain.n + 1, total: p.chain.total })}</span></>}
             </span>
           </div>
           <span {...stylex.props(s.end)}><Menu label={t('Mais opções')} items={menu} /></span>

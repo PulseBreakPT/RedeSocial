@@ -1,4 +1,4 @@
-import { active, blocked, memberOf, protectedProfile, validGroupInvite, seesPost, seesStory, tooSoon, type Ctx } from './ctx';
+import { active, blocked, memberOf, sealedFor, protectedProfile, validGroupInvite, seesPost, seesStory, tooSoon, type Ctx } from './ctx';
 import { seat, visible } from './chats';
 import { showComment } from './posts';
 import { eventPhotoVisible, seesEvent } from './events';
@@ -53,6 +53,6 @@ export function canReadMedia(context: Ctx, id: string): boolean {
     return !!opened && m.opened.includes(x.me) && opened + 60_000 > x.now;
   })) return true;
   if (db.events.by('media', id).some(e => allowedGroup(e.group) && author(e.host) && seesEvent(x, e) && (e.cover === id || e.photos?.some(p => p.media.id === id && eventPhotoVisible(x,e,p.by))))) return true;
-  if (db.albums.by('media', id).some(a => allowedGroup(a.group) && author(a.user) && (a.user === x.me || a.with.includes(x.me) || !!a.group && !!memberOf(x, a.group)) && a.photos.some(p => p.media.id === id && author(p.by)))) return true;
+  if (db.albums.by('media', id).some(a => allowedGroup(a.group) && author(a.user) && (a.user === x.me || a.with.includes(x.me) || !!a.group && !!memberOf(x, a.group) && a.at >= sealedFor(x, db.groups.get(a.group))) && a.photos.some(p => p.media.id === id && author(p.by)))) return true;
   return capsules.some(c => c.open <= x.now && (c.user === x.me || c.with.includes(x.me)) && c.parts.some(p => author(p.by) && p.media.some(m => m.id === id)));
 }

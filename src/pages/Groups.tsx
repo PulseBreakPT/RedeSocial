@@ -58,7 +58,7 @@ function Casas({ list, make }: { list: Group[]; make: () => void }) {
 function News({ list, all }: { list: Group[]; /** Todas, para propor as que ainda não são minhas. */ all: Group[] }) {
   const asks = list.filter((g) => g.state === 'convidado'), mine = useMine(list);
   return <>{asks.length > 0 && <Card><Pad><Heading>{t('Convites à tua espera')}</Heading></Pad><Clubs>{asks.map((g) => <Club key={g.id} group={g} />)}</Clubs></Card>}
-    <Write list={mine.filter((g) => !g.frozen)} />
+    <Write list={mine.filter((g) => !g.frozen || (g.pause && g.role !== 'membro'))} />
     <Feed scope="grupos" between={{ 3: <Slot><Ideas list={all} /></Slot> }} /></>;
 }
 /** Artistas, clubes e projetos: segue-se, e quem publica é a equipa de cada um. */

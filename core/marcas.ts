@@ -15,7 +15,7 @@ export const marksOf = (x: Ctx, kind: T.MarkKind, who = x.me) => x.db.marks.by('
 function behind(x: Ctx, kind: T.MarkKind, target: string): { name: string; href: string } | undefined {
   const d = x.db;
   if (kind === 'evento' || kind === 'lembraEvento') { const e = d.events.get(target); return e && seesEvent(x, e) ? { name: e.name, href: `/eventos/${e.id}` } : undefined; }
-  if (kind === 'grupo' || kind === 'verGrupo' || kind === 'semGrupo' || kind === 'calaGrupo') { const g = d.groups.get(target); return g && (g.privacy !== 'secreto' || canSeeGroup(x, g)) ? { name: g.name, href: `/grupos/${g.id}` } : undefined; }
+  if (kind === 'grupo' || kind === 'verGrupo' || kind === 'semGrupo' || kind === 'calaGrupo' || kind === 'tudoGrupo') { const g = d.groups.get(target); return g && (g.privacy !== 'secreto' || canSeeGroup(x, g)) ? { name: g.name, href: `/grupos/${g.id}` } : undefined; }
   if (kind === 'canal') { const c = d.chats.get(target); return c?.group && seat(x, c) ? { name: c.name ?? 'canal', href: `/grupos/${c.group}/canais/${c.id}` } : undefined; }
   if (kind === 'pessoa' || kind === 'lembraAnos') { const u = d.users.get(target); return active(x, u) && !blocked(x, x.me, u.id) ? { name: u.name, href: `/perfil/${u.handle}` } : undefined; }
   if (kind === 'som') { const p = d.posts.get(target); return p?.short && seesPost(x, p) ? { name: d.users.get(p.author)?.name ?? '', href: `/som/${p.id}` } : undefined; }

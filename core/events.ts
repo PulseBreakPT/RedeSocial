@@ -2,7 +2,7 @@ import { termsPending } from './termsGate';
 // Encontros: marcar, escolher o dia em conjunto, lugares, quem leva o quê, conversa, álbum, repetição e a ida à terra.
 import { chatIds, sit, system } from './chats';
 import { answerCafe, company, dropQuietly, isCafe } from './cafe';
-import { active, age, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
+import { active, age, as, ban, blocked, canInvitePerson, canSeeGroup, changed, friendIds, friends, guardOf, limit, minor, memberOf, need, notify, own, person, rank, sealedFor, read, write, idFor, onceKey, visibleCity, type Ctx } from './ctx';
 import { memberIds } from './groups';
 import { bool, Fault, id, int, list, obj, one, opt, text, url } from './schema';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
@@ -17,7 +17,7 @@ export const endOf = (e: T.EventRow) => (e.days ? Math.max(...e.days.map((d) => 
 function groupEventAccess(x:Ctx,e:T.EventRow){
  if(!e.group)return true;
  const g=x.db.groups.get(e.group);
- return !!g && x.db.members.get(g.id+':'+x.me)?.state!=='banido' && (g.privacy==='publico'||!!memberOf(x,g.id));
+ return !!g && e.made>=sealedFor(x,g) && x.db.members.get(g.id+':'+x.me)?.state!=='banido' && (g.privacy==='publico'||!!memberOf(x,g.id));
 }
 // Convites antigos não conservam autorização. O RSVP não guarda o autor do convite,
 // pelo que a autorização atual do organizador é também necessária.

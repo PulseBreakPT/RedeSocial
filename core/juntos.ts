@@ -1,5 +1,5 @@
 // O que se faz a várias mãos: álbuns, cápsulas do tempo e desafios de comunidade.
-import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, read, write, canSeeGroup, type Ctx } from './ctx';
+import { as, ban, blocked, changed, friends, limit, memberOf, need, notify, own, person, rank, sealedFor, read, write, canSeeGroup, type Ctx } from './ctx';
 import { Fault, id, int, list, none, obj, one, opt, text } from './schema';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { DAY, HOUR, newId } from './text';
@@ -12,7 +12,7 @@ const looks = (media: { kind: string }[]) => { if (media.some((m) => m.kind !== 
 
 // ---------- álbuns ----------
 const crew = (a: T.AlbumRow) => [a.user, ...a.with];
-const inAlbum = (x: Ctx, a: T.AlbumRow) => crew(a).includes(x.me) || (!!a.group && !!memberOf(x, a.group));
+const inAlbum = (x: Ctx, a: T.AlbumRow) => crew(a).includes(x.me) || (!!a.group && !!memberOf(x, a.group) && a.at >= sealedFor(x, x.db.groups.get(a.group)));
 const albumRow = (x: Ctx, aid: string) => { const a = x.db.albums.get(aid); if (!a || !inAlbum(x, a) || blocked(x, x.me, a.user)) throw new Fault('Este álbum já não existe ou não é para ti.', 'nada'); return a; };
 const runs = (x: Ctx, a: T.AlbumRow) => a.user === x.me || (!!a.group && rank(memberOf(x, a.group)) >= 1);
 const shots = (x: Ctx, a: T.AlbumRow) => a.photos.filter((p) => !blocked(x, x.me, p.by));
@@ -58,7 +58,7 @@ function challengeView(x: Ctx, c: T.ChallengeRow) {
 }
 
 export const juntos = {
-  getAlbums: read('albums', obj({ group: opt(id) }), (x, i) => (i.group ? (memberOf(x, i.group) ? x.db.albums.by('group', i.group) : []) : [...new Map([...x.db.albums.by('user', x.me), ...x.db.members.by('user', `membro:${x.me}`).flatMap((m) => x.db.albums.by('group', m.group))].map((a) => [a.id, a])).values()]).filter((a) => !blocked(x, x.me, a.user)).sort((a, b) => b.last - a.last).map((a) => albumView(x, a))),
+  getAlbums: read('albums', obj({ group: opt(id) }), (x, i) => (i.group ? (memberOf(x, i.group) ? x.db.albums.by('group', i.group).filter((a) => inAlbum(x, a)) : []) : [...new Map([...x.db.albums.by('user', x.me), ...x.db.members.by('user', `membro:${x.me}`).flatMap((m) => x.db.albums.by('group', m.group)).filter((a) => inAlbum(x, a))].map((a) => [a.id, a])).values()]).filter((a) => !blocked(x, x.me, a.user)).sort((a, b) => b.last - a.last).map((a) => albumView(x, a))),
   getAlbum: read('albums', obj({ id }), (x, i) => { const a = albumRow(x, i.id); return { ...albumView(x, a), canAdd: a.photos.length < MAX, member: crew(a).includes(x.me), photos: shots(x, a).map((p) => ({ media: withoutMediaTags(p.media), by: person(x, p.by), at: p.at, canDrop: p.by === x.me || runs(x, a) })).reverse() }; }),
   saveAlbum: write('albums', obj({ id: opt(id), name: text(60, 1), about: opt(text(200)), with: opt(list(id, 50)), group: opt(id), cover: opt(id) }), (x, i) => {
     const old = i.id ? albumRow(x, i.id) : undefined; if (old && !runs(x, old)) ban('Só quem criou o álbum o pode mudar.'); if (!old) limit(x, 'novoalbum', 10, DAY); const group = old ? old.group : i.group; if (group && !memberOf(x, group)) ban('Só quem é da comunidade junta álbuns.');

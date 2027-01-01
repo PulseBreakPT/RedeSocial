@@ -1,5 +1,5 @@
 // O que só interessa a quem publicou, e o histórico do que se escondeu. Vem quando se pede.
-import { Check, ChartNoAxesColumn, CopyPlus, Eye, EyeOff, MessageCircle, UserRoundPlus } from 'lucide-react';
+import { Check, ChartNoAxesColumn, Clock, CopyPlus, Eye, EyeOff, MessageCircle, UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { Audience, Post } from '../../core/types';
 import type { Out } from '../api/backend';
@@ -8,6 +8,7 @@ import { t } from '../lib/i18n';
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { toast } from '../ui/toast';
 import { ago, firstName } from '../lib/util';
+import { wait } from './comunidade/ritmo';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Empty, Heading, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
@@ -37,6 +38,7 @@ function Adjust({ post, epoch, onClose }: { post: Post; epoch: number; onClose: 
   if (who) return <Dialog title={t('Quem pode comentar')} onClose={onClose}><fieldset disabled={comment.isPending} aria-busy={comment.isPending} style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { if (epoch !== sessionDraftEpoch() || commentSaves.has(key)) return; commentSaves.add(key); void comment.mutateAsync({ id: post.id, comments: v }).then(() => { if (epoch === sessionDraftEpoch()) { toast(t('Guardado.')); onClose(); } }, () => { if (epoch === sessionDraftEpoch()) toast(t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')); }).finally(() => commentSaves.delete(key)); }} />)}</ul></fieldset>{comment.isPending && <p role="status">{t('A guardar…')}</p>}{comment.isError && <Wrong>{t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')}</Wrong>}</Dialog>;
   return <Dialog title={t('Ajustes da publicação')} onClose={onClose}><ul>
     <Row flat lead={<Icon as={MessageCircle} />} title={t('Quem pode comentar')} sub={post.canComment ? undefined : t('Agora está fechado')} onClick={() => setWho(true)} />
+    {post.canSlow && <Row flat lead={<Icon as={Clock} />} title={t('Abrandar os comentários')} sub={post.slow ? t('Cada pessoa espera {n} entre comentários', { n: wait(post.slow) }) : undefined} onClick={go(() => void import('./comunidade/Equipa').then((m) => m.openPace(post.id, post.slow)))} />}
     <Row flat lead={<Icon as={ChartNoAxesColumn} />} title={post.likes === null ? t('Mostrar quantas reações tem') : t('Esconder o número de reações')} onClick={() => { edit.mutate({ id: post.id, hideCounts: post.likes !== null }); onClose(); }} />
     {!post.group && !post.chain?.n && <Row flat lead={<Icon as={EyeOff} />} title={t('Esconder de…')} sub={post.but && t('Não veem: {names}', { names: post.but.map((x) => firstName(x.name)).join(', ') })} onClick={go(() => hideFrom(post))} />}
     {!post.veiled && <Row flat lead={<Icon as={UserRoundPlus} />} title={t('Marcar pessoas')} sub={post.tagged?.map((x) => firstName(x.name)).join(', ')} onClick={go(() => retag(post))} />}

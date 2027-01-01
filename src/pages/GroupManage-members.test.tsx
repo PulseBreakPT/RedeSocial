@@ -16,7 +16,7 @@ async function draw(response:()=>Promise<GroupMember[]>,tab='pedidos',details?: 
  vi.stubGlobal('matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));vi.stubGlobal('ResizeObserver',class{observe(){}disconnect(){}});vi.stubGlobal('scrollTo',vi.fn());
  HTMLDialogElement.prototype.showModal=function(){this.open=true;};HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new Event('close'));};
  queryClient.setQueryData(q('getMe').queryKey,me);
- rpc.mockImplementation((op)=>op==='getGroup'?Promise.resolve(group):op==='getMembers'?response():op==='getGroupReports'||op==='getGroupLog'?details?.(op)??(op==='getGroupReports'?Promise.resolve([{id:'sinal-ficticio',what:'publicacao',href:'/p/ficticia'}]):Promise.resolve([])):Promise.resolve([]));
+ rpc.mockImplementation((op)=>op==='getGroup'?Promise.resolve(group):op==='getMembers'?response():op==='getGroupReports'||op==='getGroupLog'?details?.(op)??(op==='getGroupReports'?Promise.resolve([{id:'sinal-ficticio',what:'publicacao',href:'/p/ficticia'}]):Promise.resolve([])):op==='getArrivals'?Promise.resolve({people:[],quiet:0,text:''}):Promise.resolve([]));
  const {GroupManage}=await import('./GroupPage');render(<QueryClientProvider client={queryClient}><MemoryRouter initialEntries={['/grupos/grupo-ficticio/gestao?ver='+tab]}><Routes><Route path="/grupos/:id/gestao" element={<GroupManage/>}/></Routes><ModalHost/></MemoryRouter></QueryClientProvider>);
 }
 afterEach(()=>{closeAll();cleanup();queryClient.clear();vi.clearAllMocks();vi.unstubAllGlobals();});
