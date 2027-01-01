@@ -28,7 +28,7 @@ import { docks, openChat } from './dock-state';
 import { Verified } from './PostCard';
 
 const s = stylex.create({
-  row: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 8px', paddingBlock: 12, paddingInline: { default: 16, [bp.phone]: 16 }, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule },
+  row: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px', paddingBlock: 12, paddingInline: { default: 16, [bp.phone]: 16 }, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule },
   rest: { flexGrow: 1, flexBasis: 0, minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 8px' }, info: { flexGrow: 1, flexBasis: { default: 180, [bp.phone]: 120 }, lineHeight: 1.4 }, name: { fontWeight: 700, fontSize: 16, textDecorationLine: { default: 'none', ':hover': 'underline' } }, sub: { display: 'block', color: c.muted, fontSize: 14 }, actions: { display: 'flex', flexWrap: 'wrap', gap: 8 },
   legal: { display: 'flex', flexWrap: 'wrap', gap: '0 12px', paddingInline: 12, paddingBottom: 16 }, law: { display: 'inline-flex', alignItems: 'center', minHeight: 28, fontSize: 13, color: { default: c.muted, ':hover': c.ink } },
   aside: { display: { default: 'grid', [bp.huge]: 'contents' }, alignContent: 'start' }, card: { breakInside: 'avoid', display: 'grid', gap: 8, marginBottom: 8, padding: 16 }, list: { display: 'grid', gap: 2, marginInline: -8 },
@@ -38,7 +38,7 @@ const s = stylex.create({
   rail: { display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', paddingInline: { default: 16, [bp.phone]: 16 }, scrollPaddingInline: { default: 16, [bp.phone]: 16 } },
   idea: { position: 'relative', flexShrink: 0, scrollSnapAlign: 'start', width: 164, display: 'grid', justifyItems: 'center', alignContent: 'space-between', gap: 8, padding: '0 12px 8px', overflow: 'hidden', borderRadius: 16, backgroundColor: c.inset, color: c.ink, textAlign: 'center' }, ideaFace: { position: 'relative', marginTop: 16, zoom: .75 }, ideaWho: { position: 'relative', display: 'grid', justifyItems: 'center', gap: 8, width: '100%', lineHeight: 1.35 }, ideaDrop: { position: 'absolute', top: 2, right: 2, color: c.muted }, one: { width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, ideaText: { width: '100%', minWidth: 0 }, ideaActs: { display: 'grid', gap: 8, width: '100%' }, here: { color: c.live, fontWeight: 600 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '4px 16px', paddingInline: { default: 16, [bp.phone]: 16 }, paddingBottom: 12 }, wide: { gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' }, inGrid: { width: 'auto' },
-  grow: { flexGrow: 1, minWidth: 0 }, with: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13, color: c.muted },
+  grow: { flexGrow: 1, minWidth: 0 }, with: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, fontSize: 13, color: c.muted },
 });
 
 /** Abre a conversa com alguém: ao lado em ecrã largo, em página inteira no telemóvel. */

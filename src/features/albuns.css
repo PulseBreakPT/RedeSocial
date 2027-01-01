@@ -18,7 +18,7 @@
 .y-equipa { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; } /* Os três pontos ficam por cima, e as palavras param antes deles. */ .y-abre > .y-equipa { padding-right: 56px; }
 
 @media (max-width: 640px) {
-  .y-albuns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 12px 12px; } .y-titulo b { font-size: 16px; } .y-album > .y-titulo { padding: 8px; }
-  .y-abre { min-height: 184px; padding: 12px; } .y-abre h2 { font-size: 39px; }
+  .y-albuns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 16px 16px; } .y-titulo b { font-size: 16px; } .y-album > .y-titulo { padding: 8px; }
+  .y-abre { min-height: 184px; } .y-abre h2 { font-size: 39px; }
 }
 @media (prefers-reduced-motion: reduce) { .y-album > .y-capa:not([data-vazia]) > span > * { transition: none; } }

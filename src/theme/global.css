@@ -36,7 +36,7 @@
 .flut { position: relative; display: block; }
 .flut > span:first-child { position: absolute; z-index: 1; left: 14px; right: 14px; top: 7px; font-size: .75rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; transform-origin: 0 0; transition: transform 320ms cubic-bezier(.3,.3,.1,1); }
 .flut:has(> :placeholder-shown:not(:focus)) > span:first-child { transform: translateY(8px) scale(1.25); right: 25%; }
-.flut input, .flut [aria-haspopup], .flut textarea { min-height: 56px; padding-block: 23px 7px; }
+.flut input, .flut [aria-haspopup], .flut textarea { min-height: 56px; padding-block: 24px 8px; }
 .flut textarea { min-height: 84px; }
 .flut :not(:focus)::placeholder { color: transparent; }
 
@@ -95,11 +95,13 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
   --marca: #2a5cea;
   --vez: 12px;
   --vao: 8px;
+  /* A grelha: uma só margem de cada lado, onde começam a barra, o título, os separadores e os cartões. Dentro de um cartão, mais 16. */
+  --margem: 24px;
   --toque: 140ms;
   --mudar: 240ms;
   --abrir: 340ms;
 }
-@media (max-width: 640px) { :root { --vao: 4px; } }
+@media (max-width: 640px) { :root { --vao: 4px; --margem: 16px; } }
 
 /* Cada secção, cada publicação e cada cartão do lado é uma folha à parte, pousada numa mesa um tom abaixo. */
 html { --mesa: light-dark(#f5f7fc, #000000); scrollbar-color: light-dark(#c3c9d5, #2d303a) #0000; }

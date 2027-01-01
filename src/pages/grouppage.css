@@ -14,3 +14,5 @@
 @media (max-width: 640px) { .x-vem li:only-child { flex-basis: 100%; } }
 /* Perguntas à entrada, lidas por quem aceita. */
 .g-respostas { display: grid; gap: 8px; padding: 0 16px 12px 64px; } .g-respostas dt { color: var(--muted); font-size: 13px; } .g-respostas dd { color: var(--ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+/* A ordem está solta na mesa: começa onde começam os cartões. */
+.x-ordena { padding: 8px 0; } @media (max-width: 640px) { .x-ordena { padding-inline: 16px; } }

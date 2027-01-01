@@ -24,7 +24,7 @@
 /* Nos detalhes de uma conversa a folha já é branca: os cartões levam a cor de fundo. */
 .x-dados .ln-cartao { background: light-dark(#f8f9fb, #111318); } .x-dados[data-lado] .ln-cartao { background: var(--folha); }
 /* Uma página só de linhas, com a mesma margem das Definições. */
-.ln-pagina { display: grid; gap: 24px; min-width: 0; padding: 8px 0 0; } @media (max-width: 640px) { .ln-pagina { padding: 12px 12px 0; } }
+.ln-pagina { display: grid; gap: 24px; min-width: 0; padding: 8px 0 0; } @media (max-width: 640px) { .ln-pagina { padding: 12px var(--margem) 0; } }
 /* Dentro de cada parte, escolher é uma linha: o que é à esquerda, o que está escolhido à direita. */
 .ln-cartao .flut:has([role=combobox]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .ln-cartao .flut:has([role=combobox]) > span:first-child { position: static; min-width: 0; color: light-dark(#0f1117, #fff); font-size: 16px; font-weight: 600; line-height: 1.35; white-space: normal; transform: none; }

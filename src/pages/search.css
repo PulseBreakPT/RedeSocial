@@ -3,7 +3,7 @@
 .q-perguntar input { height: 64px; padding-left: 64px !important; border-radius: 16px !important; background: light-dark(#fff, #16181d) !important; color: light-dark(#0f1117, #fff) !important; font-size: 20px !important; font-weight: 600; letter-spacing: -.02em; }
 .q-perguntar input::placeholder { color: light-dark(#595d65, #c0c5d1); opacity: 1; }
 .q-perguntar svg { top: 20px !important; left: 20px !important; width: 24px; height: 24px; color: light-dark(#0f1117, #fff) !important; }
-.q-perto .d-perto { padding-block: 0 8px; } @media (max-width: 640px) { [data-area=pesquisa] .q-perto > :is(ul, div) { padding-bottom: 0; } } .q-perto ul { flex-wrap: nowrap; justify-content: flex-start; } .q-perto li { flex: none; }
+.q-perto .d-perto { padding-block: 0 8px; } @media (max-width: 640px) { [data-area=pesquisa] .q-perto > :is(ul, div) { padding-bottom: 0; } } .q-perto ul { flex-wrap: nowrap; justify-content: flex-start; margin-left: -8px; } .q-perto li { flex: none; }
 .q-perto button:hover { background: var(--veu2); } .q-perto button { color: var(--t); }
 /* Por onde começar: atalhos numa fila, para o que está em alta aparecer logo. */
 [data-area=pesquisa] ~ div .m-portas { display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; scroll-snap-type: x proximity; scrollbar-width: none; }

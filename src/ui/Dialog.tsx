@@ -20,7 +20,7 @@ const s = stylex.create({
   frame: { display: 'flex', flexDirection: 'column', maxHeight: 'inherit' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 64, paddingBlock: 8, paddingInline: '16px 12px' }, turned: { paddingInline: 12 }, middle: { flexGrow: 1, minWidth: 0 },
   title: { minWidth: 0, fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.25, letterSpacing: '-.03em', overflowWrap: 'anywhere' },
-  body: { flexGrow: 1, overflowY: 'auto', paddingInline: 16, paddingTop: 4, paddingBottom: { default: 16, [bp.phone]: 'max(20px, env(safe-area-inset-bottom))' } },
+  body: { flexGrow: 1, overflowY: 'auto', paddingInline: 16, paddingTop: 4, paddingBottom: { default: 16, [bp.phone]: 'max(16px, env(safe-area-inset-bottom))' } },
 });
 
 const TINTA = { '--ink': c.ink, '--second': c.second, '--muted': c.muted, '--paper': c.paper, '--inset': c.inset, '--hover': c.hover, '--edge': c.edge, '--rule': c.rule, '--field': c.field, '--link': c.link, '--soft': c.soft } as CSSProperties;

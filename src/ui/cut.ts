@@ -11,7 +11,7 @@ export const spot = (o: Seal): CSSProperties => { const c = middle(o), h = o.px 
 const made = new Map<string, string>();
 /** O recorte da cara. Onde a curva do selo encontra a borda, o bico é arredondado. */
 export function bite(o: Seal) {
-  const { size, px, gap = 3, square, up } = o, key = `${size} ${px} ${gap} ${square ? 1 : 0}${up ? 1 : 0}`, had = made.get(key); if (had) return had;
+  const { size, px, gap = 4, square, up } = o, key = `${size} ${px} ${gap} ${square ? 1 : 0}${up ? 1 : 0}`, had = made.get(key); if (had) return had;
   const r = size / 2, b = middle(o), R = px / 2 + gap, f = Math.min(6, R * 0.3), side = up ? 0 : 1, n = (x: number) => +x.toFixed(2);
   const at = (x: number, y: number) => `${n(x)} ${n(up ? size - y : y)}`, arc = (k: number, turn: number, x: number, y: number, long = 0) => `A${n(k)} ${n(k)} 0 ${long} ${turn ? side : 1 - side} ${at(x, y)}`;
   // O centro da curva pequena toca por dentro na borda e por fora no círculo do selo; do outro lado da diagonal é igual, com x e y trocados.

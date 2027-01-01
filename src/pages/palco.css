@@ -1,5 +1,5 @@
 /* O que cada página tem de mais seu sobe para o topo, entre o título e os separadores. */
-.q-fila { --p: clamp(16px, 4.6vw - 4px, 40px); margin-inline: calc(-1 * var(--p)); }
+.q-fila { --p: var(--margem); margin-inline: calc(-1 * var(--p)); }
 .q-fila > :is(ul, div) { padding: 12px var(--p); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--p); }
 .q-fila :is(a, button):focus-visible { outline: 2px solid var(--t); outline-offset: 2px; }
 /* Um cartão destacado no meio da folha: o que pede resposta primeiro. */

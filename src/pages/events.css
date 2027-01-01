@@ -42,7 +42,7 @@
 .x-vao small { color: var(--muted); font-size: 12px; }
 @media (max-width: 640px) { .x-vao { padding-inline: 8px; } }
 /* Os encontros por alturas. */
-.e-altura { display: grid; gap: 8px; } .e-altura > h2 { padding: 12px 4px 0; font-size: 20px; line-height: 1.2; letter-spacing: -.035em; }
+.e-altura { display: grid; gap: 8px; } .e-altura > h2 { padding: 12px 0 0; font-size: 20px; line-height: 1.2; letter-spacing: -.035em; }
 /* Quanto falta, em grande. */
 .e-falta .x-falta { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; margin: 0; padding: 16px 0; border: 0; } .e-falta .x-falta > span { display: grid; justify-items: center; gap: 4px; } .e-falta .x-falta > span:where(:not(:first-of-type)) { box-shadow: inset 1px 0 #2b2f3a; } .e-falta .x-falta b { color: var(--t); font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; } .e-falta .x-falta small { color: var(--t2); font-size: 14px; font-weight: 600; }
 /* O que é preciso saber, em blocos. */

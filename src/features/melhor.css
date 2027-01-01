@@ -7,4 +7,4 @@
 .pz-melhor h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--t); font: 700 39px/1.05 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .pz-melhor > p { max-width: 60ch; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; } .pz-nota { color: var(--t2); font-size: 14px; } .pz-nota:empty { display: none; }
 .pz-melhor > div { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 640px) { .pz-melhor { padding: 12px; } .pz-melhor > a { gap: 12px; } .pz-melhor > a > :first-child { zoom: .75; } .pz-melhor h2 { font-size: 31px; } .pz-melhor > div > * { flex: 1; } }
+@media (max-width: 640px) { .pz-melhor > a { gap: 12px; } .pz-melhor > a > :first-child { zoom: .75; } .pz-melhor h2 { font-size: 31px; } .pz-melhor > div > * { flex: 1; } }

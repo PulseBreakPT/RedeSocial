@@ -16,7 +16,7 @@ import { Rail, Suggestions } from './people';
 import { Slot } from './PostList';
 
 const s = stylex.create({
-  open: { paddingTop: 12, paddingBottom: 4 }, all: { marginRight: -10 }, bare: { borderTopWidth: 0 }, clips: { borderTopWidth: 0, paddingBottom: 12 },
+  open: { paddingTop: 12, paddingBottom: 4 }, all: { marginRight: -12 }, bare: { borderTopWidth: 0 }, clips: { borderTopWidth: 0, paddingBottom: 12 },
   item: { flexShrink: 0, scrollSnapAlign: 'start' }, clip: { position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: 148, height: 236, padding: 16, borderRadius: 16, color: '#ffffff', outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineOffset: 2 }, photo: { position: 'absolute', inset: 0, '::after': { content: '""', position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(#11111166, #11111133 40%, #111111b3)' } },
   say: { position: 'relative', fontFamily: font.big, fontSize: 20, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', overflowWrap: 'anywhere' }, by: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 },
 });
@@ -35,7 +35,7 @@ function Opening({ part, again, go }: { part: Part; again: boolean; go: (scope: 
 /** Os vídeos curtos em fila, para não encherem um ecrã cada um. */
 function Clips() {
   const list = usePages('getShorts', {}).data?.pages[0]?.items.slice(0, 8);
-  return !!list?.length && <Card label={t('Vídeos curtos')} style={s.clips}><Pad style={s.open}><Heading action={<GoButton small variant="text" style={s.all} to="/videos">{t('Ver todos')}</GoButton>}>{t('Vídeos curtos')}</Heading></Pad><div style={{ paddingTop: 10 }}><Rail>{list.map((p) => {
+  return !!list?.length && <Card label={t('Vídeos curtos')} style={s.clips}><Pad style={s.open}><Heading action={<GoButton small variant="text" style={s.all} to="/videos">{t('Ver todos')}</GoButton>}>{t('Vídeos curtos')}</Heading></Pad><div style={{ paddingTop: 8 }}><Rail>{list.map((p) => {
     const photo = p.media.find((m) => m.kind === 'foto'), tone = p.words?.tone ?? p.author.tone, text = p.words?.lines[0] || p.text;
     return <li key={p.id} {...stylex.props(s.item)}><Go to={`/videos?v=${p.id}`} aria-label={`${clip(text, 60)} ${p.author.name}`.trim()} style={[PAPERS[tone] ?? PAPERS[0], s.clip]}>{photo && <span {...stylex.props(s.photo)}><Photo id={photo.id} filter={photo.filter} /></span>}<span {...stylex.props(s.say)}>{clip(text, 60)}</span><span {...stylex.props(s.by)}><Avatar who={p.author} size={24} />{firstName(p.author.name)}</span></Go></li>;
   })}</Rail></div></Card>;

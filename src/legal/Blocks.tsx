@@ -7,8 +7,8 @@ import type { Block } from './textos';
 
 const s = stylex.create({
   rows: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { display: 'grid', gridTemplateColumns: { default: '236px minmax(0, 1fr)', [bp.phone]: 'minmax(0, 1fr)' }, gap: { default: 16, [bp.phone]: 4 }, paddingBlock: 12, borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge }, term: { fontWeight: 700, lineHeight: 1.5 }, detail: { color: c.second, overflowWrap: 'anywhere' },
-  a: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, missing: { paddingInline: 6, borderRadius: 6, backgroundColor: c.soft, color: c.link, fontWeight: 600 },
-  list: { display: 'grid', gap: 8, paddingLeft: 18, listStyle: 'disc' },
+  a: { color: c.link, fontWeight: 600, textDecorationLine: 'underline', textUnderlineOffset: 3 }, missing: { paddingInline: 8, borderRadius: 6, backgroundColor: c.soft, color: c.link, fontWeight: 600 },
+  list: { display: 'grid', gap: 8, paddingLeft: 16, listStyle: 'disc' },
 });
 const TOKEN = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)|⟦(.+?)⟧/g;
 /** Negrito, ligações e o que falta preencher. Os textos são nossos: não passa por aqui nada escrito por outros. */

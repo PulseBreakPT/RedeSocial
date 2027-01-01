@@ -24,7 +24,7 @@ import { Procuraram } from '../features/montra/conta';
 interface Met { who: Person; last: Notice; fresh: number }
 /** Quem te chamou esta semana, com o desenho do que fez. Tocar numa cara mostra só o que é dessa pessoa. */
 function Called({ list, at, pick }: { list: Met[]; at: string; pick: (id: string) => void }) {
-  return <div className="q-fila q-chamou"><ul aria-label={t('Quem te chamou esta semana')}>{list.map(({ who, last, fresh }) => <li key={who.id}><button type="button" aria-pressed={at === who.id} onClick={() => pick(at === who.id ? '' : who.id)}><Avatar who={who} size={48} px={26} gap={3} seal={<Seal n={last} size={14} />} /><b>{firstName(who.name)}</b><small>{fresh > 0 ? <><i aria-hidden />{plural(fresh, 'nova', 'novas')}</> : ago(last.at)}</small></button></li>)}</ul></div>;
+  return <div className="q-fila q-chamou"><ul aria-label={t('Quem te chamou esta semana')}>{list.map(({ who, last, fresh }) => <li key={who.id}><button type="button" aria-pressed={at === who.id} onClick={() => pick(at === who.id ? '' : who.id)}><Avatar who={who} size={48} px={26} gap={4} seal={<Seal n={last} size={14} />} /><b>{firstName(who.name)}</b><small>{fresh > 0 ? <><i aria-hidden />{plural(fresh, 'nova', 'novas')}</> : ago(last.at)}</small></button></li>)}</ul></div>;
 }
 type View = 'todas' | 'novas' | 'responder' | 'mencoes';
 export default function Notices() {

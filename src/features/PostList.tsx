@@ -19,7 +19,7 @@ import { PostCard } from './PostCard';
 
 const s = stylex.create({
   columns: { display: 'grid', gridTemplateColumns: { default: 'minmax(0, 1fr) 348px', [bp.medium]: 'minmax(0, 1fr)', [bp.huge]: 'minmax(0, 1fr) 684px' }, alignItems: 'start', flexGrow: 1 }, whole: { gridTemplateColumns: 'minmax(0, 1fr)' },
-  feed: { display: 'grid', gap: 'var(--vao)', width: '100%' }, single: { maxWidth: 780 }, side: { position: 'sticky', columnCount: { default: null, [bp.huge]: 2 }, columnGap: 8, paddingBlock: 0, paddingLeft: 16, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 40, paddingInline: 16, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
+  feed: { display: 'grid', gap: 'var(--vao)', width: '100%' }, side: { position: 'sticky', columnCount: { default: null, [bp.huge]: 2 }, columnGap: 8, paddingBlock: 0, paddingLeft: 8, display: { default: 'block', [bp.medium]: 'none' } }, end: { paddingBlock: 40, paddingInline: 16, textAlign: 'center', color: c.muted, fontSize: 14 }, endBig: { display: 'block', marginBottom: 4, color: c.ink, fontFamily: font.big, fontSize: 20, fontWeight: 700, letterSpacing: '-.035em' },
   slot: { display: { default: 'grid', ':empty': 'none' }, gap: 'var(--vao)' },
   fresh: { position: 'sticky', zIndex: 6, top: 76, justifySelf: 'center', boxShadow: c.float, borderRadius: 99 },
 });
@@ -28,7 +28,7 @@ const follow = (el: HTMLElement | null) => { if (!el) return; const set = () => 
 /** Um bloco no meio das publicações, com o mesmo cartão que elas. O que não tiver nada para mostrar não deixa espaço. */
 export const Slot = ({ children }: { children: ReactNode }) => <div data-intervalo {...stylex.props(s.slot)}>{children}</div>;
 /** Duas colunas em ecrã largo; só o feed nos outros. */
-export const Columns = ({ children, side, wide }: { children: ReactNode; side?: ReactNode; /** Páginas de imagens e cartões: ocupam a largura toda. */ wide?: boolean }) => side || wide ? <div data-colunas {...stylex.props(s.columns, wide && s.whole)}><div data-fluxo {...stylex.props(s.feed)}>{children}</div>{side && <div data-sugestoes ref={follow} {...stylex.props(s.side)}>{side}</div>}</div> : <div {...stylex.props(s.feed, s.single)}>{children}</div>;
+export const Columns = ({ children, side, wide }: { children: ReactNode; side?: ReactNode; /** Páginas de imagens e cartões: ocupam a largura toda. */ wide?: boolean }) => side || wide ? <div data-colunas {...stylex.props(s.columns, wide && s.whole)}><div data-fluxo {...stylex.props(s.feed)}>{children}</div>{side && <div data-sugestoes ref={follow} {...stylex.props(s.side)}>{side}</div>}</div> : <div {...stylex.props(s.feed)}>{children}</div>;
 export const Failed = ({ error, retry, busy }: { error: Error; retry?: () => void; busy?: boolean }) => <Card><Empty icon={TriangleAlert} title={t('Não deu para carregar')} action={retry && <Button onClick={retry} disabled={busy}>{t('Tentar outra vez')}</Button>}><span role="alert">{error.message}</span></Empty></Card>;
 
 /** Blocos entre as publicações: o número diz depois de qual aparecem. Se a lista for curta, vão para o fim. */
@@ -54,7 +54,7 @@ const Endless = ({ q, empty, end, extra: more, draw, since }: { q: ReturnType<ty
   useEffect(() => { const id = back.to?.post; if (id && list && !list.some((p) => p.id === id) && q.hasNextPage && !q.error && !q.isFetchingNextPage && list.length < 240) void q.fetchNextPage(); }, [posts?.length, q.hasNextPage, q.isFetchingNextPage, q.error]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = (el: HTMLParagraphElement | null) => { top.current = el; };
   let extra = typeof more === 'function' ? list && more(list, !q.hasNextPage && !q.error) : more; for (const p of list ?? []) if (!before.has(p.id)) before.set(p.id, (p.repostOf ?? p).seen);
-  const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p ref={mine} {...stylex.props(s.end)} style={{ paddingBlock: 20 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };
+  const cut = since ? list?.findIndex((p) => before.get(p.id)) ?? -1 : -1; if (cut > 0) extra = { ...extra, [cut]: <>{extra?.[cut]}<p ref={mine} {...stylex.props(s.end)} style={{ paddingBlock: 16 }}><strong>{t('Daqui para baixo já viste')}</strong></p></> };
   // Retomar onde se ficou: desce até à marca, pedindo as páginas que faltarem.
   const page = q.data?.pages.length ?? 0;
   useEffect(() => { if (!seek || q.isFetchingNextPage) return; if (q.error) { setSeek(false); return; } if (cut > 0) { setSeek(false); top.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); } else if (q.hasNextPage && page < 12) void q.fetchNextPage(); else setSeek(false); }, [seek, cut, page, q.isFetchingNextPage, q.hasNextPage, q.error]); // eslint-disable-line react-hooks/exhaustive-deps

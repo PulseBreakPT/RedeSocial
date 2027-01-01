@@ -1,8 +1,8 @@
 /* Uma notificação: quem foi, o que fez, quando, e o que pede. A mesma linha na página e no painel do sino. */
-.r-avisos { container-type: inline-size; display: grid; gap: 4px; padding: 0 12px 12px; }
+.r-avisos { container-type: inline-size; display: grid; gap: 4px; padding: 0 8px 8px; }
 .r-aviso { position: relative; border-radius: 16px; }
 .r-corre { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-width: 0; border-radius: 16px; transition: background-color .22s; }
-.r-corre > a { flex: 1 1 280px; min-width: 0; display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 6px 48px 8px 12px; border-radius: 16px; color: var(--second); font-size: 16px; line-height: 1.4; }
+.r-corre > a { flex: 1 1 280px; min-width: 0; display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 4px 48px 8px 8px; border-radius: 16px; color: var(--second); font-size: 16px; line-height: 1.4; }
 .r-corre > a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .r-corre strong { color: var(--ink); font-weight: 700; }
 .r-diz { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
@@ -57,7 +57,7 @@
 .r-corre { touch-action: pan-y; }
 .r-aviso[data-puxa] { overflow: hidden; background: #127a44; } .r-aviso[data-puxa=esquerda] { background: #c5203e; }
 .r-aviso[data-puxa]:not([data-novo]) > .r-corre { background: var(--paper); }
-.r-atras { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 20px; color: #fff; } [data-puxa=esquerda] > .r-atras { justify-content: flex-end; }
+.r-atras { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 16px; color: #fff; } [data-puxa=esquerda] > .r-atras { justify-content: flex-end; }
 
 /* À espera de uma resposta: cada pedido é um cartão, com a cara em grande e a resposta à largura toda. */
 .r-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; padding: 0 16px 16px; }
@@ -74,7 +74,7 @@
 .r-calma button:hover { background: var(--veu2); } .r-calma button:focus-visible { outline: 2px solid var(--t); outline-offset: -2px; }
 
 @media (max-width: 640px) {
-  .r-avisos { padding: 0 8px 8px; } .r-corre > a { gap: 8px; padding: 6px 44px 6px 8px; min-height: 60px; } .r-gestos { padding-left: 64px; } .r-gestos > * { padding-inline: 12px; }
+  .r-corre > a { padding: 4px 44px 4px 8px; min-height: 60px; } .r-gestos { padding-left: 68px; } .r-gestos > * { padding-inline: 12px; }
   /* Uma fila que desliza: os pedidos não empurram o resto para fora do ecrã. */
   .r-fila:not([data-todos]) { display: flex; gap: 8px; padding: 0 16px 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
   .r-fila:not([data-todos]) > li { flex: 0 0 88%; scroll-snap-align: start; } .r-fila > li:only-child { flex-basis: 100% !important; }

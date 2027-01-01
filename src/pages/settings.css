@@ -6,7 +6,7 @@
 .q-eu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 0 16px; color: var(--t); }
 .q-eu strong { font-size: 25px; line-height: 1.05; }
 @media (min-width: 641px) { .q-eu [data-cara] { zoom: .75; } }
-.q-secao { display: grid; gap: 24px; min-width: 0; } @media (max-width: 640px) { .q-secao { padding: 12px 12px 0; } .q-secao > section:not(.ln-secao) { border-radius: 16px; } }
+.q-secao { display: grid; gap: 24px; min-width: 0; } @media (max-width: 640px) { .q-secao { padding: 12px var(--margem) 0; } .q-secao > section:not(.ln-secao) { border-radius: 16px; } }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) { display: flex; align-items: center; }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) > svg { top: auto; }
 [data-area=definicoes] ~ div [data-corpo] label:has(> [type=search]) input { height: 56px; border-radius: 16px; background: var(--folha); box-shadow: var(--pousa); }

@@ -1,4 +1,4 @@
-.q-vai { display: flex; gap: 8px; animation: q-entra .34s cubic-bezier(.3,.3,.1,1); } .q-vai[data-resposta-a] { padding-left: 50px; }
+.q-vai { display: flex; gap: 8px; animation: q-entra .34s cubic-bezier(.3,.3,.1,1); } .q-vai[data-resposta-a] { padding-left: 48px; }
 .q-vai small { display: block; padding: 4px 12px; color: light-dark(#565b68, #c0c5d1); font-size: 13px; }
 .q-balao { width: fit-content; max-width: 100%; padding: 8px 12px; border-radius: 16px; background: light-dark(#f0f4fe, #171e32); color: light-dark(#14171f, #f8f9fc); font-size: 16px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; } .q-balao strong { font-size: 13px; font-weight: 700; } .q-balao span { display: block; width: 120px; height: 120px; margin-top: 8px; overflow: hidden; border-radius: 12px; }
 @keyframes q-entra { from { opacity: 0; translate: 0 12px; } }

@@ -24,6 +24,21 @@ test('as distâncias entre elementos seguem a escala', () => {
   }
   expect(odd).toEqual([]);
 });
+/** Margens e enchimentos na mesma escala, para tudo cair na mesma grelha: 4, 8, 12, 16, 24, 32 e, daí para cima, de quatro em quatro. 1 a 3 são riscos e acertos óticos. */
+test('margens e enchimentos seguem a escala', () => {
+  const odd: string[] = [], ok = (n: number) => n <= 4 || [8, 12, 16, 24, 32].includes(n) || (n > 32 && n % 4 === 0);
+  for (const f of readdirSync('src', { recursive: true }) as string[]) {
+    if (!/\.(tsx|css)$/.test(f) || /\.test\.|story\/|filmstrip/.test(f)) continue;
+    const css = f.endsWith('.css');
+    for (const m of readFileSync(`src/${f}`, 'utf8').matchAll(css ? /(?<![\w-])(?:padding|margin)[a-z-]*:\s*([^;{}]+)/g : /(?<![\w.])(?:padding|margin)[A-Za-z]*: (\{ [^{}]*\}|-?\d+(?![\w.])|'[^']*')/g))
+      for (const n of m[1]!.replace(/'[:@][^']*':/g, '').matchAll(css || m[1]!.startsWith("'") ? /(?<![\w.#])-?(\d+)px/g : /(?<![\w.#])-?(\d+)(?:px)?(?![\w.%])/g)) if (!ok(+n[1]!)) odd.push(`${f}: ${m[0].slice(0, 90)}`);
+  }
+  expect(odd).toEqual([]);
+});
+test('a margem da página diz-se num só sítio', () => {
+  const css = readFileSync('src/theme/global.css', 'utf8'); expect(css.match(/--margem: \d+px/g)).toEqual(['--margem: 24px', '--margem: 16px']);
+  for (const f of ['layout/Page.tsx', 'layout/Shell.tsx', 'ui/motor/motor.css', 'pages/palco.css']) expect(readFileSync(`src/${f}`, 'utf8'), f).toContain('var(--margem)');
+});
 /** A letra cresce sempre na mesma proporção (×1,25 a partir de 16); 14, 13 e 12 são para o secundário. */
 const SIZES = new Set([12, 13, 14, 16, 20, 25, 31, 39, 49, 61, 76, 95]), WEIGHTS = new Set([400, 500, 600, 700]);
 test('a letra segue a escala e tem quatro pesos', () => {

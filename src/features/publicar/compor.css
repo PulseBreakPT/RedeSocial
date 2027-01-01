@@ -10,18 +10,18 @@
 .cp-lugar:active { cursor: grabbing; } .cp-lugar::after, .cp-redondo::after { content: ''; position: absolute; inset: -6px; }
 .cp-redondo { position: relative; display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #14171fd9; color: #fff; transition: background-color .22s; } .cp-redondo[data-alto] { position: absolute; top: 8px; right: 8px; }
 .cp-baixo { container-type: inline-size; position: absolute; inset: auto 8px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.cp-diz { display: inline-flex; align-items: center; gap: 4px; min-width: 0; min-height: 34px; padding: 0 12px 0 10px; overflow: hidden; border-radius: 99px; background: #14171fd9; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; } .cp-diz[data-feito] { background: #fff; color: #14171f; }
+.cp-diz { display: inline-flex; align-items: center; gap: 4px; min-width: 0; min-height: 34px; padding: 0 12px 0 12px; overflow: hidden; border-radius: 99px; background: #14171fd9; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; } .cp-diz[data-feito] { background: #fff; color: #14171f; }
 :is(.cp-lugar, .cp-redondo, .cp-diz, .cp-mais button, .cp-rail button, .cp-grande button, .cp-descrever li button):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .cp-vai { display: grid; align-content: center; height: 100%; padding: 12px; } .cp-falhou { display: grid; align-content: center; justify-items: center; gap: 8px; height: 100%; padding: 12px; color: var(--ink); font-size: 14px; text-align: center; }
 .cp-fotos > .cp-mais { width: 96px; background: none; } .cp-mais button { display: grid; place-content: center; justify-items: center; gap: 4px; width: 100%; height: 100%; border: 2px dashed var(--edge); border-radius: 16px; color: var(--second); font-size: 13px; font-weight: 600; transition: background-color .22s; } .cp-mais button:hover { background: var(--inset); }
 
 /* Numa fotografia ao alto não cabe tudo: primeiro sai o símbolo e, nas mais estreitas, fica só ele. */
-@container (max-width: 150px) { .cp-diz { padding: 0 10px; } .cp-diz svg { display: none; } }
+@container (max-width: 150px) { .cp-diz { padding: 0 12px; } .cp-diz svg { display: none; } }
 @container (max-width: 122px) { .cp-diz { width: 34px; padding: 0; justify-content: center; font-size: 0; gap: 0; } .cp-diz svg { display: block; } }
 
 /* A fila das ferramentas acompanha a escrita; o «Mais» fica sempre no fim, à vista. */
 .cp-rail { flex: 1 0 100%; display: flex; gap: 8px; min-width: 0; margin: 0 -16px 8px; padding: 0 40px 0 16px; max-width: calc(100% + 40px); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 20px calc(100% - 40px), transparent); } .cp-rail::-webkit-scrollbar { display: none; }
-.cp-rail button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 12px; border-radius: 99px; background: var(--inset); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color .22s; } .cp-rail button:hover { background: var(--hover); } .cp-rail button[aria-pressed=true] { background: var(--soft); color: var(--link); }
+.cp-rail button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 99px; background: var(--inset); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color .22s; } .cp-rail button:hover { background: var(--hover); } .cp-rail button[aria-pressed=true] { background: var(--soft); color: var(--link); }
 .cp-quando { display: flex; flex-wrap: wrap; gap: 8px; } .cp-hora { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 99px; color: var(--ink); font-size: 14px; font-weight: 600; } .cp-hora[data-marcada] { border-color: transparent; background: var(--soft); color: var(--link); }
 .cp-ideia { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--inset); color: var(--second); font-size: 14px; }
 

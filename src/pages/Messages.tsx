@@ -33,7 +33,7 @@ const SORTS: [Sort, string][] = [['recentes', 'Mais recentes primeiro'], ['antig
 /** `l:nome` é uma lista feita pela pessoa. */
 type View = 'todas' | 'porler' | 'mencoes' | 'responder' | 'grupos' | 'pedidos' | 'arquivo' | 'trancadas' | `l:${string}`;
 const s = stylex.create({
-  inner: { minHeight: 0, display: 'flex', flexDirection: 'column', paddingInline: 0, paddingBottom: 0 }, innerThread: { paddingTop: { default: 12, [bp.compact]: 0 }, paddingBottom: 0 },
+  inner: { minHeight: 0, display: 'flex', flexDirection: 'column', paddingInline: { default: 8, [bp.compact]: 0 }, paddingBottom: 0 }, innerThread: { paddingTop: { default: 12, [bp.compact]: 0 }, paddingBottom: 0 },
   frame: { flexGrow: 1, flexBasis: 0, minHeight: 0, display: 'grid', gridTemplateColumns: { default: 'clamp(300px, 34%, 420px) minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, gridTemplateRows: 'minmax(0, 1fr)', overflow: 'hidden' }, list: { display: 'flex', flexDirection: 'column', minHeight: 0, color: c.ink }, thread: { minHeight: 0 }, offCompact: { display: { default: null, [bp.compact]: 'none' } },
   flat: { borderRadius: { default: 16, [bp.phone]: 0 } }, wideOnly: { display: { default: null, [bp.compact]: 'none' } },
 });

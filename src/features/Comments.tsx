@@ -39,15 +39,15 @@ import './comments.css';
 
 const PAD = 16;
 const s = stylex.create({
-  box: { display: 'grid', gap: 12, paddingInline: PAD, paddingBlock: '12px 18px', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
+  box: { display: 'grid', gap: 12, paddingInline: PAD, paddingBlock: '12px 16px', borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.rule },
   face: { flexShrink: 0, alignSelf: 'start' }, comment: { display: 'flex', gap: 8 }, body: { flexGrow: 1, minWidth: 0 },
   name: { fontSize: 14, fontWeight: 700 }, meta: { position: 'relative', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 12px', color: c.muted, fontSize: 13 },
   small: { display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: { default: 28, '@media (pointer: coarse)': 40 }, fontWeight: 600, color: { default: c.muted, ':hover': c.ink } }, to: { display: 'flex' }, on: { color: { default: c.like, ':hover': c.like } },
   // O fio que sai da cara de quem comentou e curva até cada resposta.
   side: { flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' },
-  branch: { position: 'relative', paddingTop: 8, paddingLeft: 50, '::before': { content: '""', position: 'absolute', left: 19, top: 0, width: 25, height: 29, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 19, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },
-  media: { width: 'min(320px, 100%)', marginTop: 6, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#14171fd9', ':hover': '#14171f' }, color: '#ffffff' },
-  form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 24, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 10 }, formAvatar: { marginRight: 6, alignSelf: 'start' },
+  branch: { position: 'relative', paddingTop: 8, paddingLeft: 48, '::before': { content: '""', position: 'absolute', left: 19, top: 0, width: 25, height: 29, borderWidth: 0, borderLeftWidth: 2, borderBottomWidth: 2, borderStyle: 'solid', borderColor: c.edge, borderBottomLeftRadius: 12 } }, goes: { '::after': { content: '""', position: 'absolute', left: 19, top: 0, bottom: 0, width: 2, backgroundColor: c.edge } },
+  media: { width: 'min(320px, 100%)', marginTop: 4, borderRadius: 12, overflow: 'hidden' }, thumb: { position: 'relative', width: 96, height: 96, borderRadius: 12, overflow: 'hidden' }, drop: { position: 'absolute', top: 4, right: 4, width: 28, height: 28, backgroundColor: { default: '#14171fd9', ':hover': '#14171f' }, color: '#ffffff' },
+  form: { display: 'flex', alignItems: 'end', gap: 4 }, input: { borderRadius: 24, minHeight: 44, backgroundColor: c.inset, borderColor: { default: 'transparent', ':hover': c.field, ':focus-visible': c.link }, paddingBlock: 8 }, formAvatar: { marginRight: 8, alignSelf: 'start' },
 });
 
 const Media = ({ m }: { m: MediaUse }) => <div {...stylex.props(s.media)}>{m.kind === 'audio' ? <Audio m={m} /> : m.kind === 'video' ? <Video m={m} /> : <Photo id={m.id} alt={m.alt} tap />}</div>;
