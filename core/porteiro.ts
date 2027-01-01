@@ -10,7 +10,7 @@ import type { MediaRow } from './types';
 const OPEN = new Set(['posts', 'reels', 'groups', 'events', 'albums', 'rooms', 'people']);
 export const aberto = (name: string, op: Op) => !!op.write && (OPEN.has(op.topic) || name === 'updateProfile');
 /** Só campos de texto corrido. As listas de palavras a evitar, os sinais das chamadas e os identificadores não se mexem. */
-const WORDY = new Set(['text', 'name', 'title', 'about', 'bio', 'work', 'city', 'place', 'topic', 'label', 'options', 'lines', 'alias', 'warn', 'alt', 'note', 'rules', 'welcome', 'question', 'questions', 'what', 'bring', 'access', 'rain', 'tribute', 'pronouns', 'hooks', 'badge']);
+const WORDY = new Set(['text', 'name', 'title', 'about', 'bio', 'work', 'city', 'place', 'topic', 'label', 'options', 'lines', 'alias', 'warn', 'alt', 'note', 'rules', 'welcome', 'question', 'questions', 'what', 'bring', 'access', 'rain', 'tribute', 'pronouns', 'hooks', 'badge', 'steps', 'thanks']);
 const LINKS = new Set(['url', 'link', 'source']);
 const PORN = 'Aqui não se partilham ligações para sites de pornografia.';
 
