@@ -31,7 +31,7 @@ import { stories } from './stories';
 import { termsOps } from './terms';
 import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
-/** O que qualquer pessoa usa logo. O resto está em `tarde.ts`: o servidor junta tudo, a demonstração só quando é preciso. */
+/** O que qualquer pessoa usa logo. O resto está em `raro.ts` e `tarde.ts`: o servidor junta tudo, a demonstração só quando é preciso. */
 export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...discover, ...notices, ...birthdays, ...convivio, ...games, ...calls, ...ligar, ...pulso, ...juntos, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminTrendOps, ...adminConfigOps };
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
 const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);

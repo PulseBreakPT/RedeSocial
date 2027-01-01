@@ -62,6 +62,8 @@ export default defineConfig({
       { name: 'arranque', tags: ['$initial'], test: /^(?!.*(index\.html|\/src\/main\.tsx))/, priority: 3 },
       // As peças de cada página ficam com elas: a folha da montra não pode pesar em quem não as abre.
       { name: 'comum', test: /^(?!.*features\/montra\/).*(\/(src|core)\/|lucide-react)/, minShareCount: 24, priority: 2 },
+      // Na demonstração o motor corre sempre aqui: os bocados pequenos que várias partes dele partilham vêm num pedido só.
+      ...(process.env.VITE_API ? [] : [{ name: 'motor', test: /\/core\/(ctx|mentoria|staffAccess|storyBackgrounds|termsVersion|visita|vizinhas)\.ts$/, priority: 1 }]),
       { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 3, priority: 1 },
     ] } } },
   },

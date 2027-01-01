@@ -1,9 +1,11 @@
 import { addOps, early } from './motor';
+import { rare } from './raro';
 import { late } from './tarde';
 import './weather';
 
-addOps(late);
-export const ops = { ...early, ...late };
+const rest = { ...rare, ...late };
+addOps(rest);
+export const ops = { ...early, ...rest };
 export type Ops = typeof ops;
 export type OpName = keyof Ops;
 export type In<K extends OpName> = Parameters<Ops[K]['run']>[1];
