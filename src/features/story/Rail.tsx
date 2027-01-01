@@ -19,7 +19,7 @@ export function Stories({ here, showContacts, onChange }: { here: Person[]; show
   const contacts = showContacts ?? local, setContacts = onChange ?? setLocal;
   const online = contacts && here.length > 0;
   useEffect(() => { if (contacts && !online) setContacts(false); }, [contacts, online, setContacts]);
-  const me = useMe(), { data: reels, isError, refetch } = useGet('getReels', {}), mine = reels?.some((r) => r.author.id === me.id), row = useRef<HTMLDivElement>(null);
+  const me = useMe(), { data: reels, isError, refetch } = useGet('getReels', {}), mine = reels?.some((r) => r.author.id === me.id), unseen = reels?.filter((r) => r.author.id !== me.id).reduce((n, r) => n + r.stories.filter((k) => !k.seen).length, 0) ?? 0, tally = unseen > 0 && <> <b aria-label={t('{n} por ver', { n: unseen })}>{unseen}</b></>, row = useRef<HTMLDivElement>(null);
   const saveData = saving(usePrefs());
   const empty = !online && (reels?.length === 0 || (!reels && isError));
   // As setas só existem para quem usa rato, e só do lado para onde há mais pessoas.
@@ -31,9 +31,9 @@ export function Stories({ here, showContacts, onChange }: { here: Person[]; show
     <div className="j-largo" data-leve={saveData || undefined} data-so={empty || undefined} data-historias={!online || undefined}>
       <div className="j-topo">
         {here.length ? <div data-ui-chrome role="group" aria-label={t('Histórias e amigos online')}>
-          <button type="button" aria-pressed={!online} onClick={() => setContacts(false)}>{t('Histórias')}</button>
+          <button type="button" aria-pressed={!online} onClick={() => setContacts(false)}>{t('Histórias')}{tally}</button>
           <button type="button" aria-pressed={online} onClick={() => setContacts(true)}>{t('Online')} <b>{here.length}</b></button>
-        </div> : <strong data-ui-chrome>{t('Histórias')}</strong>}
+        </div> : <strong data-ui-chrome>{t('Histórias')}{tally}</strong>}
         <WeatherNow />
       </div>
       <div key={online ? 'online' : empty ? 'vazia' : reels ? 'com' : 'sem'} ref={box} role="group" aria-label={online ? t('Amigos online') : t('Histórias')} className="j-fila">

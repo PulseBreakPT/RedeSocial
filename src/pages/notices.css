@@ -8,5 +8,4 @@
 .q-chamou small i { width: 8px; height: 8px; border-radius: 50%; background: #8fabff; } .q-chamou [aria-pressed=true] small i { background: #fff; }
 .q-chamou ul { padding-block: 8px 8px; margin-left: -16px; } .q-chamou .r-selo:not([data-tom=gosto], .r-reagiu) { background: #fff; color: #0f1117; }
 .n-so { display: flex; flex-wrap: wrap; gap: 8px; } .n-so :is(a, button) { background: var(--folha); }
-.n-conta { color: light-dark(#2a5cea, #a0b6f6); font-size: 14px; font-weight: 700; }
 @media (max-width: 640px) { .q-chamou button { width: 84px; padding: 8px 4px; } .q-chamou ul { padding-block: 4px 8px; margin-left: -8px; } .n-so { padding: 0 12px; } [data-area=notificacoes] ~ div .r-calma { margin: 0 12px; } }

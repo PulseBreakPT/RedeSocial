@@ -1,31 +1,33 @@
-// O dia numa fila: quem te respondeu, o que tens por ver e por responder. Sem nada para contar, não aparece.
-import { Cake, CalendarDays, CircleHelp, CirclePlay, Eye, MapPin, UserRoundPlus, UsersRound, type LucideIcon } from 'lucide-react';
-import { isValidElement, type ReactNode } from 'react';
-import { useGet, useMe } from '../api/queries';
+// O que espera por ti, no cimo do Início. Só entra o que pede resposta ou o que não se vê noutro sítio do mesmo ecrã:
+// as histórias contam-se na fila delas, os anos no cartão de hoje e, com o menu aberto ao lado, as comunidades já lá têm o número.
+import { CalendarDays } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useGet } from '../api/queries';
 import { t } from '../lib/i18n';
-import { plural } from '../lib/util';
-import { Go, Icon } from '../ui/controls';
+import { firstName, plural } from '../lib/util';
+import { useWide } from '../lib/view';
+import { Avatar, Go, Icon } from '../ui/controls';
 import { Faces } from '../ui/Faces';
 import { INK } from './ink';
+import { named } from './named';
 import './pulso.css';
-import { openReels, openStoriesOf } from './Stories';
 
+const Item = ({ to, lead, name, say }: { to: string; lead: ReactNode; name: string; say: string }) => <li><Go to={to}>{lead}<span><b>{name}</b><small>{say}</small></span></Go></li>;
+const usePulso = () => ({ pulse: useGet('getPulse'), groups: useGet('getGroups'), events: useGet('getEvents', { when: 'futuros' }) });
+/** As publicações só aparecem depois de se saber se há fila: assim ela nunca empurra o que já se está a ler. Numa rede lenta não se espera mais do que isto. */
+export function usePulsoReady(rest: boolean) {
+  const { pulse, groups, events } = usePulso(), [late, setLate] = useState(false), ready = rest && [pulse, groups, events].every((q) => !q.isPending);
+  useEffect(() => { const wait = setTimeout(() => setLate(true), 1500); return () => clearTimeout(wait); }, []);
+  return ready || late;
+}
 export function Pulso() {
-  const me = useMe(), { data: p } = useGet('getPulse'), { data: reels } = useGet('getReels', {}), { data: groups } = useGet('getGroups'), { data: events } = useGet('getEvents', { when: 'futuros' }), { data: births } = useGet('getBirthdays');
-  // Espera por tudo, para a fila não ir crescendo à frente de quem lê.
-  if (!p || !reels || !groups || !events || !births) return null;
-  const waiting = reels.filter((r) => r.author.id !== me.id && !r.seen), stories = waiting.reduce((n, r) => n + r.stories.filter((s) => !s.seen).length, 0), clubs = groups.filter((g) => g.joined && !!g.fresh), asks = events.filter((e) => e.mine === 'convidado' && !e.cancelled).length, today = births.filter((b) => b.days === 0 && !b.wished);
-  const list: [string, LucideIcon | ReactNode, string, string | (() => void)][] = [];
-  const add = (key: string, mark: LucideIcon | ReactNode, text: string, to: string | (() => void)) => list.push([key, mark, text, to]);
-  if (p.replied) add('respostas', <Faces who={p.replied.who} />, plural(p.replied.n, 'pessoa respondeu-te hoje', 'pessoas responderam-te hoje'), '/notificacoes');
-  if (asks) add('convites', CalendarDays, plural(asks, 'convite por responder', 'convites por responder'), '/eventos?ver=convites');
-  if (today.length) add('anos', Cake, plural(today.length, 'amigo faz anos hoje', 'amigos fazem anos hoje'), '/aniversarios');
-  if (stories) add('historias', CirclePlay, plural(stories, 'história por ver', 'histórias por ver'), () => openReels(waiting));
-  if (clubs.length) add('comunidades', UsersRound, plural(clubs.length, 'comunidade com novidades', 'comunidades com novidades'), clubs.length === 1 ? `/grupos/${clubs[0]!.id}` : '/grupos');
-  if (p.daily) add('pergunta', CircleHelp, plural(p.daily.n, 'amigo teu respondeu à pergunta do dia', 'amigos teus responderam à pergunta do dia'), '/pergunta');
-  if (p.story) add('minha', Eye, [plural(p.story.views, 'pessoa viu a tua história', 'pessoas viram a tua história'), p.story.reactions > 0 && plural(p.story.reactions, 'reação', 'reações')].filter(Boolean).join(' · '), () => openStoriesOf(me.id));
-  if (p.came) add('chegadas', UserRoundPlus, plural(p.came.n, 'amigo teu chegou esta semana', 'amigos teus chegaram esta semana'), '/amigos');
-  if (p.local) add('terra', MapPin, t('{n} pessoas falam de #{tag} em {city}', { n: p.local.n, tag: p.local.tag, city: p.local.city }), `/etiqueta/${encodeURIComponent(p.local.tag)}`);
-  if (!list.length) return null;
-  return <ul className="u-fila" style={INK} aria-label={t('O teu dia no Lusorae')}>{list.map(([key, mark, text, to]) => { const inner = <>{isValidElement(mark) ? mark : <Icon as={mark as LucideIcon} size={18} />}{text}</>; return <li key={key}>{typeof to === 'string' ? <Go to={to}>{inner}</Go> : <button type="button" onClick={to}>{inner}</button>}</li>; })}</ul>;
+  const beside = useWide(761), { pulse: { data: p }, groups: { data: groups }, events: { data: events } } = usePulso();
+  if (!p || !groups || !events) return null;
+  const clubs = beside ? [] : groups.filter((g) => g.joined && !!g.fresh), asks = events.filter((e) => e.mine === 'convidado' && !e.cancelled), [ask] = asks, [club] = clubs, r = p.replied;
+  if (!r && !ask && !club) return null;
+  return <ul className="u-fila" style={INK} aria-label={t('À tua espera')}>
+    {r && <Item to={r.href} lead={<Faces who={r.who.slice(0, 2)} size={40} />} name={t(r.n === 1 ? '{names} respondeu-te' : '{names} responderam-te', { names: named(r.who, r.n) })} say={r.href.startsWith('/p/') ? t('Ver a conversa') : t('Ver nas notificações')} />}
+    {ask && <Item to={asks.length === 1 ? `/eventos/${ask.id}` : '/eventos?ver=convites'} lead={<i><Icon as={CalendarDays} size={20} /></i>} name={asks.length === 1 ? ask.name : plural(asks.length, 'convite por responder', 'convites por responder')} say={asks.length === 1 ? t('{name} espera a tua resposta', { name: firstName(ask.host.name) }) : asks.map((e) => e.name).join(', ')} />}
+    {club && <Item to={clubs.length === 1 ? `/grupos/${club.id}` : '/grupos'} lead={<Avatar who={club} size={40} square />} name={clubs.length === 1 ? club.name : plural(clubs.length, 'comunidade com novidades', 'comunidades com novidades')} say={clubs.length === 1 ? plural(club.fresh!, 'publicação nova', 'publicações novas') : clubs.map((g) => g.name).join(', ')} />}
+  </ul>;
 }

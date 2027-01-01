@@ -75,6 +75,6 @@
 }
 /* No telemóvel o nome de utilizador já está na barra, e a nota pousa em cima da cara sem a tapar. */
 @media (max-width: 640px) {
-  [data-area=perfil] .p-quem > [data-so], [data-area=perfil] .p-quem:not(:has(> :not([data-so]))) { display: none; }
+  [data-area=perfil] .p-quem [data-arroba], [data-area=perfil] .p-quem > [data-so], [data-area=perfil] .p-quem:not(:has(> :not([data-so]))) { display: none; }
   [data-area=perfil] [data-lead] { margin-top: 12px; } [data-area=perfil] .x-frase { margin-top: 8px; } [data-area=perfil] [data-lead] > :nth-child(2) { top: -20px; }
 }

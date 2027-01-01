@@ -105,7 +105,6 @@
 .x-tempo > [data-tile] { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: #ffffff24; box-shadow: none; }
 .x-tempo span, .x-tempo span * { color: #fff; }
 .x-faixa { display: grid; align-items: center; justify-items: end; padding-right: 16px; color: #fff; }
-.x-faixa b { font-size: 20px; letter-spacing: -.03em; }
 .x-claro span { color: #fff; }
 /* Atalhos, frases prontas e o caminho entre definições. */
 .x-frases { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 8px; }

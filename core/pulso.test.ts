@@ -61,6 +61,9 @@ describe('o resumo do dia', () => {
     const k = world(), p = await k.publish('ana'); await k.say('rui', p.id); await k.say('rui', p.id, 'outra vez'); await k.say('eva', p.id);
     expect((await k.as('ana', 'getPulse', undefined)).replied?.n).toBe(2); expect((await k.as('rui', 'getPulse', undefined)).replied).toBeUndefined();
     await k.as('ana', 'block', { who: 'eva', on: true }); expect((await k.as('ana', 'getPulse', undefined)).replied?.who.map((u) => u.id)).toEqual(['rui']);
+    expect((await k.as('ana', 'getPulse', undefined)).replied?.href).toBe(`/p/${p.id}`);
+    await k.as('ana', 'readNotices', {}); expect((await k.as('ana', 'getPulse', undefined)).replied).toBeUndefined(); // já o vi nos avisos
+    const mine = await k.say('ana', (await k.publish('gil')).id); k.w.now += MIN; await k.say('rui', k.db.comments.get(mine.id)!.post, 'respondo-te', mine.id); expect((await k.as('ana', 'getPulse', undefined)).replied?.n).toBe(1);
     k.w.now += DAY; expect((await k.as('ana', 'getPulse', undefined)).replied).toBeUndefined();
   });
   it('o assunto da terra precisa de três pessoas que mostrem de onde são', async () => {

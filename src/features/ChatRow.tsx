@@ -46,7 +46,7 @@ export function ChatRow({ chat, on, pick }: { chat: Chat; on: boolean; /** Está
         <Go to={`/mensagens/${chat.id}`} {...(pick && { onClick: (e: MouseEvent) => { e.preventDefault(); pick.flip(); } })} aria-current={on ? 'page' : undefined} style={s.focus}>
           {reel ? <StoryFace chat={chat} reel={reel} /> : chat.stories ? <GroupRing seen={chat.stories.seen}><ChatFace chat={chat} size={40} /></GroupRing> : <ChatFace chat={chat} size={48} presence />}
           <span className="i-diz"><span className="i-nome"><strong>{chat.name}</strong><Marks chat={chat} /></span>
-            <span className="i-fala" data-viva={writing || undefined}>{writing ? (chat.isGroup ? chatStatus(chat, now) : t('A escrever…')) : draft ? <><Pencil size={14} aria-hidden /><em>{t('Rascunho:')}</em> {draft}</> : <>{(news || chat.owed) && <em data-deve>{news || t('Por responder')}</em>}<LastIcon chat={chat} />{lastLine(chat)}</>}</span></span>
+            <span className="i-fala" data-viva={writing || undefined}>{writing ? (chat.isGroup ? chatStatus(chat, now) : t('A escrever…')) : draft ? <><Pencil size={14} aria-hidden /><em>{t('Rascunho:')}</em> {draft}</> : <>{(news || chat.owed) && <em data-deve data-perdida={!!chat.missed || undefined}>{news || t('Por responder')}</em>}<LastIcon chat={chat} />{lastLine(chat)}</>}</span></span>
           <span className="i-fim">{chat.last && <time dateTime={new Date(chat.last.at).toISOString()} data-dica={ago(chat.last.at)}>{stamp(chat.last.at)}</time>}{unread(chat) ?? (!writing && !draft ? <LastState chat={chat} /> : null)}</span>
         </Go>
         {!pick && reel && <StoryOpen reel={reel} />}{!pick && !reel && chat.stories && <GroupOpen chat={chat} />}

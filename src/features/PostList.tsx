@@ -35,8 +35,8 @@ export const Failed = ({ error, retry, busy }: { error: Error; retry?: () => voi
 type Between = Record<number, ReactNode>;
 export function PostList({ posts, error, empty, full, extra }: { posts?: Post[]; error?: Error | null; empty: ReactNode; full?: boolean; extra?: Between }) {
   if (error) return <Failed error={error} />; if (!posts) return <PostSkeleton />;
-  const last = posts.length, at = (n: number) => Object.entries(extra ?? {}).map(([k, block]) => Math.min(Number(k), last) === n && <Fragment key={k}>{block}</Fragment>);
-  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card>{empty}</Card></>;
+  /* A ligação a uma pessoa diz-se na primeira publicação dela, não em todas. */ const met = new Set<string>(), again = posts.map((p) => { const k = (p.repostOf ?? p).author?.id ?? p.id, was = met.has(k); met.add(k); return was; }), last = posts.length, at = (n: number) => Object.entries(extra ?? {}).map(([k, block]) => Math.min(Number(k), last) === n && <Fragment key={k}>{block}</Fragment>);
+  return last ? <>{at(0)}{posts.map((p, i) => <Fragment key={p.id}><PostCard post={p} full={full} again={again[i]} />{at(i + 1)}</Fragment>)}</> : <>{at(0)}<Card>{empty}</Card></>;
 }
 /** Outra forma de mostrar as publicações, em vez da lista. */
 type Draw = ((posts: Post[]) => ReactNode) | undefined;

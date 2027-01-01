@@ -1,8 +1,8 @@
-import { Star } from 'lucide-react';
+import { Eye, Star } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Reel, Story } from '../../../core/types';
 import { t } from '../../lib/i18n';
-import { ago, firstName } from '../../lib/util';
+import { ago, firstName, plural } from '../../lib/util';
 import * as stylex from '@stylexjs/stylex';
 import { Avatar, Icon, PAPERS } from '../../ui/controls';
 import { Sr } from '../../ui/kit';
@@ -19,13 +19,13 @@ export function halo(stories: Story[]) {
 export function StoryButton({ reel, onClick, label, time, children }: {
   reel: Reel; onClick: () => void; label?: string; time?: number; children?: ReactNode;
 }) {
-  const { author, stories } = reel, big = time !== undefined, name = author.friendship === 'eu' ? t('A tua') : firstName(author.name);
+  const { author, stories } = reel, big = time !== undefined, own = author.friendship === 'eu', views = own ? Math.max(0, ...stories.map((k) => k.views ?? 0)) : 0, name = own ? t('A tua') : firstName(author.name);
   const status = reel.seen ? t('História de {name}, já vista', { name: author.name }) : t('História de {name}, por ver', { name: author.name });
   const description = [status, reel.close && t('Amigos chegados')].filter(Boolean).join(' · ');
   return (
     <button type="button" className={`j-janela ${big ? '' : stylex.props(PAPERS[author.tone] ?? PAPERS[0]).className}`} data-janela={big ? undefined : author.id} data-visto={reel.seen || undefined} data-grande={big || undefined} aria-label={label ?? (big ? description : undefined)} onClick={onClick}>
       <span className="j-aro" aria-hidden={!big || undefined} data-ouro={stories.some((x) => !x.seen && x.audience === 'proximos') || undefined} style={{ '--aro': halo(stories) } as CSSProperties}><Avatar who={author} size={big ? 48 : 40} /></span>
-      <span className="j-nome" aria-hidden={!big && author.friendship !== 'eu' || undefined}><b>{name}</b>{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(time)}</small>}</span>
+      <span className="j-nome" aria-hidden={!big && author.friendship !== 'eu' || undefined}><b>{name}</b>{!big && views > 0 && <small role="img" aria-label={plural(views, 'pessoa viu', 'pessoas viram')}><Icon as={Eye} size={12} />{views}</small>}{reel.close && <Icon as={Star} size={12} filled />}{big && <small>{ago(time)}</small>}</span>
       {!big && <Sr>{description}</Sr>}
       {children}
     </button>

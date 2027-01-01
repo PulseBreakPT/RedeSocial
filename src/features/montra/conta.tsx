@@ -1,8 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
 import { AtSign, Cake, Eye, MapPin, MessageCircle } from 'lucide-react';
-import type { Birthday, Me, Notice, NoticeGroup, Person } from '../../../core/types';
+import type { Birthday, Me, Notice, NoticeGroup } from '../../../core/types';
 import { locale, t } from '../../lib/i18n';
-import { firstName, plural } from '../../lib/util';
+import { plural } from '../../lib/util';
 import { Card, Go, Heading, Icon } from '../../ui/controls';
 import { Faces } from '../../ui/Faces';
 import { Pad, Text } from '../../ui/kit';
@@ -25,11 +25,11 @@ export function Ano({ data, on, pick }: { data: Birthday[]; on: string; pick: (m
   const by = Array.from({ length: 12 }, (_, i) => { const m = String(i + 1).padStart(2, '0'), who = data.filter((b) => b.date.startsWith(m)).map((b) => b.person); return { m, who, n: who.length }; }), now = new Date().getMonth(), long = (m: string) => new Date(`2024-${m}-15T12:00`).toLocaleDateString(locale, { month: 'long' });
   return <Card data-peca="preto" label={t('O ano dos teus amigos')}><Pad><Heading>{t('O ano dos teus amigos')}</Heading><Text kind="muted">{on ? t('Só {month}. Toca outra vez para ver o ano todo.', { month: long(on) }) : t('Toca num mês para ver só esse.')}</Text></Pad><div className="y-ano" role="group" aria-label={t('Mês')}>{by.map(({ m, n, who }, i) => <button key={m} type="button" disabled={!n} data-agora={i === now || undefined} aria-pressed={on === m} aria-label={`${long(m)}, ${plural(n, 'aniversário', 'aniversários')}`} onClick={() => pick(on === m ? '' : m)}><b>{long(m).slice(0, 3).replace(/^./, (k) => k.toUpperCase())}</b><Faces who={who} size={28} on="deck" /></button>)}</div></Card>;
 }
-/** Quem te procurou e de que se trata, tudo somado. Tocar num assunto mostra só esse. */
+/** De que se trata o que chegou esta semana, tudo somado. Quem te procurou já está no cimo. Tocar num assunto mostra só esse. */
 export function Procuraram({ list, group, names, pick }: { list: Notice[]; group: (n: Notice) => NoticeGroup; names: Record<string, string>; pick: (k: NoticeGroup) => void }) {
-  const week = list.filter((n) => n.at > Date.now() - 7 * 864e5), kinds = new Map<NoticeGroup, number>(), met = new Map<string, { p: Person; n: number }>();
-  for (const n of week) { kinds.set(group(n), (kinds.get(group(n)) ?? 0) + 1); for (const p of n.who) { const k = met.get(p.id); if (k) k.n++; else met.set(p.id, { p, n: 1 }); } }
-  const parts = [...kinds].sort((a, b) => b[1] - a[1]), who = [...met.values()].sort((a, b) => b.n - a.n).slice(0, 3);
+  const week = list.filter((n) => n.at > Date.now() - 7 * 864e5), kinds = new Map<NoticeGroup, number>();
+  for (const n of week) { kinds.set(group(n), (kinds.get(group(n)) ?? 0) + 1); }
+  const parts = [...kinds].sort((a, b) => b[1] - a[1]);
   if (parts.length < 2) return null;
-  return <Board title={t('A tua semana em resumo')} hint={who.length ? t('Quem mais te procurou: {names}.', { names: who.map((k) => firstName(k.p.name)).join(', ') }) : undefined}><div className="m-temas">{parts.map(([k, n]) => <button key={k} type="button" onClick={() => pick(k)}><b>{n}</b><span>{t(names[k]!)}</span><i aria-hidden><i style={{ width: `${Math.max(8, (n / parts[0]![1]) * 100)}%` }} /></i></button>)}</div></Board>;
+  return <Board title={t('A tua semana em resumo')}><div className="m-temas">{parts.map(([k, n]) => <button key={k} type="button" onClick={() => pick(k)}><b>{n}</b><span>{t(names[k]!)}</span><i aria-hidden><i style={{ width: `${Math.max(8, (n / parts[0]![1]) * 100)}%` }} /></i></button>)}</div></Board>;
 }

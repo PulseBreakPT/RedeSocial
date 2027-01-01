@@ -1,6 +1,5 @@
 // O que se passa à volta: sinais numa publicação, o resumo do dia, o que duas pessoas têm em comum e a vida de uma comunidade.
 // Conta-se só o que já está guardado e quem pergunta já podia ver. O que não tem nada para dizer não vai na resposta.
-import { askOf } from './ask';
 import { active, blocked, face, friendIds, friends, groupAssociationVisible, isMine, memberOf, minor, muted, need, ownerOf, person, protectedProfile, read, seesPost, visibleCity, type Ctx } from './ctx';
 import { trending } from './discover';
 import { eventAssociationVisible } from './events';
@@ -41,21 +40,20 @@ export function groupLife(x: Ctx, g: T.GroupRow) {
 
 export const pulso = {
   /** O resumo do dia, para o cimo do Início. Cada parte só vai quando tem alguém. */
-  getPulse: read('posts', none, (x): T.Pulse => {
-    const d = x.db, me = need(d.users.get(x.me)), date = today(x.now), pals = friendIds(x, x.me).filter((f) => !muted(x, f) && !blocked(x, x.me, f)), said = new Set<string>();
-    const take = (p: T.PostRow | undefined, c: T.CommentRow) => { if (p && c.at > x.now - DAY && today(c.at) === date && !c.veil && !isMine(x, c) && !muted(x, c.author) && p.status === 'publicado' && seesPost(x, p) && !c.hidden && showComment(x, p, c)) said.add(c.author); };
+  getPulse: read('notices', none, (x): T.Pulse => {
+    const d = x.db, me = need(d.users.get(x.me)), date = today(x.now), /* O que já se viu nos avisos não volta a pedir atenção aqui. */ unread = d.notices.by('user', x.me).filter((n) => !n.read && (n.kind === 'resposta' || n.kind === 'comentario')), keys = new Set(unread.map((n) => n.key.replace(/^\w+:/, ''))), where = new Set<string>(), pals = friendIds(x, x.me).filter((f) => !muted(x, f) && !blocked(x, x.me, f)), said = new Set<string>();
+    const take = (p: T.PostRow | undefined, c: T.CommentRow) => { if (p && (keys.has(p.id) || keys.has(c.reply ?? c.parent ?? '')) && c.at > x.now - DAY && today(c.at) === date && !c.veil && !isMine(x, c) && !muted(x, c.author) && p.status === 'publicado' && seesPost(x, p) && !c.hidden && showComment(x, p, c)) { said.add(c.author); where.add(p.id); } };
     for (const p of d.posts.by('author', x.me)) for (const c of d.comments.by('post', p.id)) take(p, c);
     for (const mine of d.comments.by('author', x.me)) for (const c of d.comments.by('post', mine.post)) if (c.parent === mine.id || c.reply === mine.id) take(d.posts.get(c.post), c);
-    const ask = askOf(x.now).day, daily = pals.filter((f) => d.posts.by('author', f).some((p) => p.daily?.day === ask && p.status === 'publicado' && !p.veil && seesPost(x, p))), came = pals.filter((f) => { const u = d.users.get(f); return active(x, u) && !u.memorial && u.at > x.now - 7 * DAY; });
+    const came = pals.filter((f) => { const u = d.users.get(f); return active(x, u) && !u.memorial && u.at > x.now - 7 * DAY; });
     // O assunto de que mais se fala na minha terra. Conta pessoas, e só as que mostram de onde são.
     const town = me.city && fold(me.city).trim(), local = town && !minor(x, me) ? trending(x).map(({ tag }) => ({ tag, n: new Set(d.posts.all().filter((p) => p.at > x.now - 3 * DAY && p.status === 'publicado' && p.audience === 'publico' && !p.veil && !p.repost && seesPost(x, p) && hashtags(p.text).includes(tag) && fold(visibleCity(x, p.author) ?? '').trim() === town).map((p) => p.author)).size })).sort((a, b) => b.n - a.n)[0] : undefined;
-    const views = d.stories.by('author', x.me).filter((s) => s.until > x.now && !s.removed).flatMap((s) => d.storyViews.by('story', s.id).filter((v) => v.user !== x.me && !blocked(x, x.me, v.user)));
-    return { ...(said.size && { replied: few(x, [...said]) }), ...(daily.length && { daily: few(x, daily) }), ...(came.length && { came: few(x, came) }), ...(local && local.n > 2 && { local: { ...local, city: me.city! } }), ...(views.length && { story: { views: new Set(views.map((v) => v.user)).size, reactions: views.filter((v) => v.reaction).length } }) };
+    return { ...(said.size && { replied: { ...few(x, [...said]), href: where.size === 1 ? `/p/${[...where][0]}` : '/notificacoes' } }), ...(came.length && { came: few(x, came) }), ...(local && local.n > 2 && { local: { ...local, city: me.city! } }) };
   }),
   /** O que tenho em comum com uma pessoa, para o perfil dela. Cada linha segue a regra de onde vem: nada se mostra aqui que não se visse lá. */
   getCommon: read('people', obj({ who: id }), (x, i): T.Common => {
     const d = x.db, u = d.users.get(i.who); if (!active(x, u) || u.id === x.me || u.memorial || blocked(x, x.me, u.id) || protectedProfile(x, u)) return {};
-    const posts = d.posts.by('author', u.id).filter((p) => p.author === u.id && !p.veil && !p.repost && !p.chain && p.status === 'publicado' && seesPost(x, p)), groups = clubs(x, u.id), follow = followersIKnow(x, u.id), pal = friends(x, x.me, u.id), likes = likesOf(x), me = d.users.get(x.me)!;
+    const posts = d.posts.by('author', u.id).filter((p) => p.author === u.id && !p.veil && !p.repost && !p.chain && p.status === 'publicado' && seesPost(x, p)), groups = clubs(x, u.id), /* Quem também é amigo dessa pessoa já aparece nos amigos em comum. */ follow = followersIKnow(x, u.id).filter((f) => !friends(x, f, u.id)), pal = friends(x, x.me, u.id), likes = likesOf(x), me = d.users.get(x.me)!;
     // Só assuntos de que a pessoa fala à vista de todos. O que escolheu para si, nas definições, fica com ela.
     const topics = [...new Set(posts.filter((p) => p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY).flatMap((p) => topicsOf(p.text)))].filter((k) => likes.has(k)).slice(0, 6);
     const met = d.rsvps.by('user', x.me).map((r) => d.events.get(r.event)).filter((e): e is T.EventRow => !!e && !e.cancelled && e.at < x.now && !!e.here?.includes(x.me) && e.here.includes(u.id) && eventAssociationVisible(x, e, u.id)).sort((a, b) => b.at - a.at)[0];

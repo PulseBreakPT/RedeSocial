@@ -1,5 +1,5 @@
 // O que se vive na comunidade, antes das publicações: quem está a falar agora, o que ficou por ler, o próximo encontro e o desafio. A quem ainda não entrou, como é a casa.
-import { Activity, AudioLines, CalendarDays, Camera, ChevronDown, DoorOpen, ListChecks, MessageCircle, UserRoundCheck, type LucideIcon } from 'lucide-react';
+import { AudioLines, CalendarDays, Camera, ChevronDown, DoorOpen, ListChecks, MessageCircle, UserRoundCheck, type LucideIcon } from 'lucide-react';
 import { pageOf } from '../../../core/paginas';
 import type { EventView, Group } from '../../../core/types';
 import { useGet, useGetIf } from '../../api/queries';
@@ -19,12 +19,10 @@ const Item = ({ icon, name, say, live, to, run }: { icon: LucideIcon; name: stri
 export function Vida({ g, open }: { g: Group; open: (v: 'canais' | 'desafios') => void }) {
   const { data: events } = useGet('getEvents', { group: g.id }), { data: dares } = useGet('getChallenges', { group: g.id }), { data: rooms } = useGetIf(g.joined && !pageOf(g), 'getChannels', { group: g.id });
   const e = events?.filter((k) => !k.cancelled && k.end > Date.now()).sort((a, b) => a.at - b.at)[0], d = dares?.find((k) => !k.over), talking = rooms?.filter((k) => k.kind === 'voz' && k.room) ?? [], unread = rooms?.filter((k) => k.unread > 0 && !k.muted) ?? [], n = unread.reduce((s, k) => s + k.unread, 0), one = unread.length === 1 ? unread[0]! : undefined;
-  const moves = [!!g.talks && plural(g.talks, 'conversa ativa hoje', 'conversas ativas hoje'), !!g.joinedWeek && plural(g.joinedWeek, 'pessoa entrou esta semana', 'pessoas entraram esta semana')].filter((k): k is string => !!k);
-  if (!e && !d && !talking.length && !n && !moves.length) return null;
+  if (!e && !d && !talking.length && !n) return null;
   return <ul className="g-vida" style={INK} aria-label={t('O que se passa por cá')}>
     {talking.map((k) => <Item key={k.id} live icon={AudioLines} name={k.name} say={t('Há gente a falar agora. Entra.')} run={() => call({ kind: 'voz', chat: k.id })} />)}
     {n > 0 && <Item icon={MessageCircle} name={plural(n, 'mensagem por ler', 'mensagens por ler')} say={one ? t('No canal {name}', { name: one.name }) : t('Em {n} canais', { n: unread.length })} {...(one ? { to: `/grupos/${g.id}/canais/${one.id}` } : { run: () => open('canais') })} />}
-    {moves.length > 0 && <li><div><i><Icon as={Activity} size={20} /></i><span><b>{moves[0]}</b>{moves[1] && <small>{moves[1]}</small>}</span></div></li>}
     {e && <Item icon={CalendarDays} live={!e.days && e.at < Date.now()} name={e.name} say={[!e.days && (e.at < Date.now() ? t('A acontecer agora') : fullDate(e.at)), standing(e) || plural(e.going, 'pessoa vai', 'pessoas vão')].filter(Boolean).join(', ')} to={`/eventos/${e.id}`} />}
     {d && <Item icon={Camera} name={d.title} say={d.mine ? t('Já entraste neste desafio') : t('Desafio até {when}', { when: fullDate(d.until) })} run={() => open('desafios')} />}
   </ul>;
