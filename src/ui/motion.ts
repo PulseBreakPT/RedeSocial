@@ -47,16 +47,16 @@ export function gota(from: Box, to: Box, k: number, r: number, u: Box): string {
   const up = side(-1), down = [P(a, c + ha - ra), ...side(1)].reverse(), curves = (p: string[]) => { let d = ''; for (let n = 0; n < p.length; n += 3) d += `C${p[n]} ${p[n + 1]} ${p[n + 2]}`; return d; };
   return `path('M${P(a, c - ha + ra)}${curves(up)}L${down[0]}${curves(down.slice(1))}Z')`;
 }
-const gotas = new WeakMap<HTMLElement, { from: Box; to: Box; run?: Animation | undefined }>();
+const gotas = new WeakMap<HTMLElement, { from: Box; to: Box; ms?: number; run?: Animation | undefined }>();
 /** Leva a marca `p` até à caixa `to`. Se ainda vinha a caminho, parte de onde está. `snap` põe-na logo no sítio. */
-export function verte(p: HTMLElement, to: Box, snap = false) {
-  const old = gotas.get(p), run = old?.run, k = run ? Math.min(1, Number(run.currentTime ?? 0) / 460) : 1, g = old && meio(old.from, old.to, k), from: Box | undefined = old && g && (k < 1 ? g.i ? [g.c - g.t / 2, g.a, g.t, g.b - g.a] : [g.a, g.c - g.t / 2, g.b - g.a, g.t] : old.to);
-  const put = (b: Box) => Object.assign(p.style, { width: `${b[2]}px`, height: `${b[3]}px`, translate: `${b[0]}px ${b[1]}px`, transformOrigin: '0 0' }), now: { from: Box; to: Box; run?: Animation | undefined } = { from: from ?? to, to }; gotas.set(p, now); run?.cancel(); put(to);
+export function verte(p: HTMLElement, to: Box, snap = false, ms = 460) {
+  const old = gotas.get(p), run = old?.run, k = run ? Math.min(1, Number(run.currentTime ?? 0) / (old.ms ?? 460)) : 1, g = old && meio(old.from, old.to, k), from: Box | undefined = old && g && (k < 1 ? g.i ? [g.c - g.t / 2, g.a, g.t, g.b - g.a] : [g.a, g.c - g.t / 2, g.b - g.a, g.t] : old.to);
+  const put = (b: Box) => Object.assign(p.style, { width: `${b[2]}px`, height: `${b[3]}px`, translate: `${b[0]}px ${b[1]}px`, transformOrigin: '0 0' }), now: { from: Box; to: Box; ms: number; run?: Animation | undefined } = { from: from ?? to, to, ms }; gotas.set(p, now); run?.cancel(); put(to);
   if (snap || !from || !p.animate || still() || !to[2] || !to[3]) return;
   // Num aparelho sem folga só se desloca e escala: corre fora da linha onde a página se refaz.
-  if (document.documentElement.dataset.leve !== undefined) { const a = p.animate(pour(from, to), 460); now.run = a; a.onfinish = () => { now.run = undefined; }; return; }
+  if (document.documentElement.dataset.leve !== undefined) { const a = p.animate(pour(from, to), ms); now.run = a; a.onfinish = () => { now.run = undefined; }; return; }
   const x = Math.min(from[0], to[0]), y = Math.min(from[1], to[1]), u: Box = [x, y, Math.max(from[0] + from[2], to[0] + to[2]) - x, Math.max(from[1] + from[3], to[1] + to[3]) - y], look = getComputedStyle(p), r = Math.min(parseFloat(look.borderTopLeftRadius) || parseFloat(getComputedStyle(p, '::after').borderTopLeftRadius) || 0, to[3] / 2, to[2] / 2);
-  put(u); const a = p.animate(Array.from({ length: 21 }, (_, n) => ({ clipPath: gota(from, to, n / 20, r, u) })), 460); now.run = a; a.onfinish = () => { if (gotas.get(p) !== now) return; now.run = undefined; put(to); };
+  put(u); const a = p.animate(Array.from({ length: 21 }, (_, n) => ({ clipPath: gota(from, to, n / 20, r, u) })), ms); now.run = a; a.onfinish = () => { if (gotas.get(p) !== now) return; now.run = undefined; put(to); };
 }
 export const aCaminho = (p: HTMLElement) => !!gotas.get(p)?.run;
 

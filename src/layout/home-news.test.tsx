@@ -45,5 +45,5 @@ it('as comunidades com publicações por ver dizem quantas são no menu', async 
   await act(async () => { queryClient.setQueryData(q('getGroups').queryKey, [group('a', 3), group('b', 0)]); });
     document.head.insertAdjacentHTML('beforeend','<style>[popover]{display:block!important}</style>');
   fireEvent.click(within(tabs).getByRole('button', { name: /^Menu/ })); const menu = await screen.findByRole('menu', { name: 'Menu' }, slow);
-  fireEvent.click(await within(menu).findByRole('menuitem', { name: 'Comunidades, 3 publicações novas' }, slow)); for (const k of ['a', 'b']) expect(within(menu).getByRole('menuitem', { name: `Comunidade ${k}` }).getAttribute('href')).toBe(`/grupos/${k}`);
+  fireEvent.click(await within(menu).findByRole('menuitem', { name: 'Comunidades, 3 publicações novas' }, slow)); for (const [k, nome] of [['a', 'Comunidade a, 3 publicações novas'], ['b', 'Comunidade b']]) expect(within(menu).getByRole('menuitem', { name: nome! }).getAttribute('href')).toBe(`/grupos/${k}`);
 }, 45000);
