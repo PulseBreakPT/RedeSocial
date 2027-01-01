@@ -1,0 +1,15 @@
+/* Uma só forma escura. O painel encosta à barra e as esquinas entre os dois são redondas para dentro. */
+.bf { --fundo: #171a22; --vai: .28s cubic-bezier(.3,.3,.1,1); position: relative; width: min(100% - 16px, 420px); margin-inline: auto; color: #fff; filter: drop-shadow(0 4px 12px #0f111766); }
+.bf-fila { position: relative; display: flex; padding: 4px; border-radius: 24px; background: var(--fundo); transition: border-radius var(--vai); } .bf[data-esq] .bf-fila { border-top-left-radius: 0; } .bf[data-dir] .bf-fila { border-top-right-radius: 0; }
+.bf-fila > button { flex: 1; display: grid; place-items: center; min-width: 44px; height: 48px; border-radius: 16px; color: #fff; transition: background-color .22s, scale .22s; } .bf-fila > button:hover { background: #ffffff14; } .bf-fila > button:active { scale: .94; } .bf-fila > button[aria-pressed='true'] { background: #ffffff29; } .bf-fila > button:focus-visible { outline: 2px solid #7f9dff; outline-offset: -2px; }
+.bf-forma, .bf-folha { position: absolute; left: var(--x); bottom: calc(100% - 1px); width: var(--w); height: var(--h); transition: left var(--vai), width var(--vai), height var(--vai); }
+.bf-forma { border-radius: 24px 24px 0 0; background: var(--fundo); }
+.bf-forma::before, .bf-forma::after { content: ''; position: absolute; bottom: 1px; width: 12px; height: 12px; opacity: 0; transition: opacity .12s; } .bf-forma::before { right: 100%; background: radial-gradient(circle at 0 0, #0000 11.5px, var(--fundo) 12px); } .bf-forma::after { left: 100%; background: radial-gradient(circle at 100% 0, #0000 11.5px, var(--fundo) 12px); }
+.bf[data-aberta]:not([data-esq]) .bf-forma::before, .bf[data-aberta]:not([data-dir]) .bf-forma::after { opacity: 1; }
+.bf-folha { z-index: 1; overflow: hidden; border-radius: 24px 24px 0 0; } .bf-dentro { position: absolute; left: 50%; bottom: 0; width: max-content; max-width: 100cqw; translate: -50% 0; animation: bf-surge .22s .06s backwards; } @keyframes bf-surge { from { opacity: 0; } }
+.bf { container-type: inline-size; overflow: visible; } .bf-nome { display: block; padding: 8px 16px 4px; font-size: 13px; font-weight: 600; white-space: nowrap; } .bf-folha[data-nome] { pointer-events: none; }
+.bf-opcoes { display: flex; gap: 4px; padding: 8px 8px 4px; } .bf-opcoes > button { display: grid; place-items: center; min-width: 48px; height: 44px; border-radius: 16px; color: #fff; transition: background-color .22s; } .bf-opcoes > button:hover { background: #ffffff14; } .bf-opcoes > button[aria-pressed='true'] { background: #ffffff29; }
+html[data-calmo='1'] .bf :is(.bf-fila, .bf-forma, .bf-folha) { transition: none; } html[data-calmo='1'] .bf-dentro { animation: none; }
+@media (prefers-reduced-motion: reduce) { .bf-fila, .bf-forma, .bf-folha { transition: none; } .bf-dentro { animation: none; } }
+.bf[data-assenta] { margin-top: var(--h); transition: margin-top var(--vai); } html[data-calmo='1'] .bf[data-assenta] { transition: none; } @media (prefers-reduced-motion: reduce) { .bf[data-assenta] { transition: none; } }
+.bf[data-fica] { position: sticky; z-index: 3; bottom: 8px; }

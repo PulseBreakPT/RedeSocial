@@ -39,6 +39,7 @@ const s = stylex.create({
     borderRadius: 99, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', transitionProperty: 'color', transitionDuration: '260ms',
     color: { default: c.muted, ':hover': c.ink }, backgroundColor: { default: 'transparent', ':hover': c.deck2 },
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -4,
+    '::after': { content: '""', position: 'absolute', insetInline: 0, insetBlock: -4 },
   },
   count: { minWidth: 20, paddingBlock: 4, paddingInline: 6, borderRadius: 99, fontSize: 12, fontWeight: 700, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
   sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'clip', borderRadius: '16px 16px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },

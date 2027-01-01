@@ -22,7 +22,12 @@ import { CheckRow, Chips, Line, Progress, Row, Stack, Text, Wrong } from '../ui/
 import { Mark, Wordmark } from '../ui/Mark';
 import { ModalHost } from '../ui/modal';
 import { toast, useToast } from '../ui/toast';
+import { feel } from '../lib/touch';
+import { still } from '../ui/motion';
+import { PARTIDO, VISTO, type Ponto } from '../features/pecas/ponto';
 import { Splash } from '../layout/Splash';
+import { Onda } from './Onda';
+import type { Lado } from './onda-contas';
 import './entry.css';
 
 // A pergunta de confirmação só precisa do diálogo quando há uma pergunta ativa.
@@ -82,8 +87,9 @@ export default function Entry() {
 
 function EntryForm({ state }: { state: AuthOut<'state'> }) {
   const [params] = useSearchParams(), location = useLocation(), navigate = useNavigate(), flow = params.get('novo') ?? undefined, note = useToast(), invite = params.get('convite'), deleting=params.get('apagar')==='1';
-  const registrationClosed = state.registrationClosed === true, [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : deleting || registrationClosed ? 'entrar' : params.get('criar') || flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), from = deleting?'/apagar-conta':(location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
-  const heading = useRef<HTMLHeadingElement>(null), previousStep = useRef(step);
+  const registrationClosed = state.registrationClosed === true, [step, setStep] = useState<Step>(params.get('codigo') ? 'segundo' : deleting || registrationClosed ? 'entrar' : params.get('criar') || flow || DEMO || invite ? 'criar' : 'entrar'), [second, setSecond] = useState(params.get('codigo') ?? ''), [error, setError] = useState(ERRORS[params.get('erro') ?? ''] ?? ''), [busy, setBusy] = useState(false), [ponto, setPonto] = useState<Ponto>(), from = deleting?'/apagar-conta':(location.state as { from?: string } | null)?.from ?? (invite ? `/perfil/${invite}` : '/');
+  // O formulário da conta nova fica do outro lado. Só se troca com o ecrã tapado pela mancha.
+  const [lado, setLado] = useState<Lado>(step === 'criar' && !registrationClosed ? 'dir' : 'esq'), heading = useRef<HTMLHeadingElement>(null), previousStep = useRef(step);
   const passwordHintId = useId();
   useEffect(() => {
     if (previousStep.current !== step) { previousStep.current = step; heading.current?.focus(); }
@@ -100,7 +106,13 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   const [seen, setSeen] = useState(false), [said, setSaid] = useState<{ handle: string; free: boolean; ideas: string[] }>(), force = strength(f.password, user), least = DEMO ? 8 : 15, terms = useRef<HTMLDivElement>(null);
   useEffect(() => { if (registrationClosed || step !== 'criar' || !/^[a-z0-9_.]{3,20}$/.test(user)) return; let on = true; const k = setTimeout(() => void auth('tryHandle', { handle: user }).then((r) => { if (on) setSaid({ handle: user, ...r }); }, () => {}), 350); return () => { on = false; clearTimeout(k); }; }, [user, step, registrationClosed]);
   const m = state.methods, sent = (location.state as { from?: string } | null)?.from ?? '', came = sent.startsWith('/p/') ? 'Entra para veres a publicação que te enviaram.' : /^\/perfil\/./.test(sent) ? 'Entra para veres o perfil que te enviaram.' : /^\/grupos\/./.test(sent) ? 'Entra para veres a comunidade que te enviaram.' : '';
-  const run = async (fn: () => Promise<unknown>) => { setBusy(true); setError(''); try { const r = await fn() as { need?: string; flow?: string; user?: string } | undefined; if (r?.need === 'codigo') { setSecond(r.flow!); set({ code: '' }); setStep('segundo'); } else if (r?.user) await enter(); } catch (e) { setError(t((e as Error).message)); } setBusy(false); };
+  const run = async (fn: () => Promise<unknown>, code = false) => {
+    if (ponto) return; setBusy(true); setError(''); if (code) setPonto('ver');
+    try { const r = await fn() as { need?: string; flow?: string; user?: string } | undefined; if (r?.need === 'codigo') { setSecond(r.flow!); set({ code: '' }); setStep('segundo'); } else if (r?.user) { if (code) { setPonto('certo'); feel('certo'); if (!still()) await new Promise((ok) => setTimeout(ok, VISTO)); } await enter(); } setPonto(undefined); }
+    // Só se parte e se esvazia o que está mesmo errado: sem rede, o código continua lá para tentar outra vez.
+    catch (e) { const why = (e as Error).message; setError(t(why)); if (code && /código/i.test(why)) { setPonto('erro'); feel('erro'); setTimeout(() => { set({ code: '' }); setPonto(undefined); }, still() ? 0 : PARTIDO); } else setPonto(undefined); }
+    setBusy(false);
+  };
   const go = (k: Step) => () => {
     setError('');set({code:''});
     if(step==='criar'&&k!=='criar'){
@@ -111,7 +123,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
       set({name:'',handle:undefined,birth:'',contact:'',password:'',...kept.read<{name:string;handle:string;birth:string;contact:string}>('registo')});setAcceptedTerms(false);
     }
     setStep(k);
-  }, words = <Field label={t('Código')} inputMode="numeric" autoComplete="one-time-code" required maxLength={20} value={f.code} onChange={(e) => set({ code: inThrees(e.target.value) })} />, boxes = (send: boolean) => <Suspense fallback={<div style={{ height: 92 }} />}><Casas key={step} label={t('Código')} value={f.code} onChange={(v) => set({ code: v })} send={send} /></Suspense>;
+  }, words = <Field label={t('Código')} inputMode="numeric" autoComplete="one-time-code" required maxLength={20} value={f.code} onChange={(e) => set({ code: inThrees(e.target.value) })} />, boxes = (send: boolean) => <Suspense fallback={<div style={{ height: 92 }} />}><Casas key={step} label={t('Código')} value={f.code} onChange={(v) => set({ code: v })} send={send} ponto={ponto} /></Suspense>;
   const to = <Field label={t('Email ou telemóvel')} autoComplete="username" required maxLength={200} value={f.who} onChange={(e) => set({ who: e.target.value })} onBlur={() => set({ who: tidyPhone(f.who) })} />, pass = (label: string, fresh: boolean) => <div className="x-senha">
     <Field label={label} aria-label={label} aria-describedby={fresh ? passwordHintId : undefined} hintId={fresh ? passwordHintId : undefined} type={seen ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required={!DEMO || !fresh} minLength={fresh ? DEMO ? 8 : 15 : 1} maxLength={200} value={f.password} hint={fresh ? DEMO ? t('Nesta demonstração não é obrigatória. Pelo menos 8 caracteres.') : t('Pelo menos 15 caracteres.') : undefined} onChange={(e) => set({ password: e.target.value })} />
     <button type="button" aria-label={seen ? t('Esconder') : t('Mostrar')} aria-pressed={seen} onClick={() => setSeen(!seen)}>
@@ -141,7 +153,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   };
   const now = FORMS[step], closedForm = registrationClosed && step === 'criar', login = step === 'entrar' || step === 'criar' && !closedForm, social = login && (!flow || registrationClosed) && (m.google || m.apple || m.passkeys);
   return (
-    <div {...stylex.props(s.page)}>
+    <div {...stylex.props(s.page)} data-lado={lado}>
       <div className="x-palco" data-leve={saving() || undefined}>
         <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={lua} width={44} height={44} alt="" />}<Wordmark /></div>
         <h1><span className="x-veu"><span>Uma conversa </span></span><em className="x-veu"><span>puxa outra.</span></em></h1>
@@ -149,12 +161,12 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
         <div className="en-cena" aria-hidden="true">{[['M', 'Quem vem jantar no sábado?', 0], ['', 'Eu. Levo a sobremesa.', 1], ['R', 'Já somos seis.', 0]].map(([who, k, me]) => <p key={k} data-eu={me || undefined}>{who && <i>{who}</i>}<span>{k}</span></p>)}
           <div className="en-marcado"><b><small>sáb.</small>{SAT}</b><span><strong>Jantar de sábado</strong><small>Às 20:00, vão 6 pessoas</small></span><em>Vou</em></div></div>
       </div>
-      <main {...stylex.props(s.sheet)}><Stack gap={16} style={s.form}>
+      <main {...stylex.props(s.sheet)}><Onda lado={step === 'criar' && !registrationClosed ? 'dir' : 'esq'} onTapado={setLado} /><Stack gap={16} style={s.form}>
         {login && !deleting && !registrationClosed && !flow && <div role="group" aria-label={t('Tens conta?')} className="en-modo">{([['criar', t('Conta nova')], ['entrar', t('Já tenho conta')]] as const).map(([k, name]) => <button key={k} type="button" aria-pressed={step === k} onClick={() => { if (step !== k) go(k)(); }}>{name}</button>)}</div>}
         {came && !deleting && <Text><span role="status">{t(came)}</span></Text>}
         {login && !deleting && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text><ul>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</ul></div>}
         {registrationClosed && !deleting && (step === 'entrar' || closedForm) && <Text kind="muted"><span role="status">{t('As inscrições estão temporariamente fechadas.')}</span></Text>}
-        {!closedForm && <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go); }}><Stack gap={16}><div><h2 ref={heading} tabIndex={-1} {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && !DEMO && <Text kind="small">{t('A conta começa privada. O nome e o nome de utilizador permitem encontrar-te; os teus dados opcionais do perfil, presença e contactos ficam limitados. Podes mudar a visibilidade nas Definições de privacidade.')}</Text>}{step === 'criar' && <div ref={terms}><Stack gap={12}><div className="en-seguro"><Icon as={ShieldCheck} size={22} /><div><Text kind="strong">{t('Em segurança na Internet')}</Text><p>{t(ONLINE_SAFETY_REMINDER)}</p></div></div><Text kind="small">{t('Lê os')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> {t('e as')} <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link> ({TERMS}). {t('Consulta a')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Política de privacidade')}</Link> {t('para saber como tratamos os teus dados.')}</Text><CheckRow label={t('Aceito os Termos e as Regras da comunidade.')} checked={acceptedTerms} onChange={(on) => { setAcceptedTerms(on); setError(''); }} /></Stack></div>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy} onClick={agree}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>}
+        {!closedForm && <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(now.go, (step === 'codigo' || step === 'segundo' && !saved || step === 'recuperar') && f.code.length === 6); }}><Stack gap={16}><div><h2 ref={heading} tabIndex={-1} {...stylex.props(s.h2)}>{now.title}</h2>{now.sub && <Text kind="muted">{now.sub}</Text>}</div>{now.body}{step === 'criar' && !DEMO && <Text kind="small">{t('A conta começa privada. O nome e o nome de utilizador permitem encontrar-te; os teus dados opcionais do perfil, presença e contactos ficam limitados. Podes mudar a visibilidade nas Definições de privacidade.')}</Text>}{step === 'criar' && <div ref={terms}><Stack gap={12}><div className="en-seguro"><Icon as={ShieldCheck} size={22} /><div><Text kind="strong">{t('Em segurança na Internet')}</Text><p>{t(ONLINE_SAFETY_REMINDER)}</p></div></div><Text kind="small">{t('Lê os')} <Link to="/termos" {...stylex.props(s.law)}>{t('Termos')}</Link> {t('e as')} <Link to="/regras" {...stylex.props(s.law)}>{t('Regras da comunidade')}</Link> ({TERMS}). {t('Consulta a')} <Link to="/privacidade" {...stylex.props(s.law)}>{t('Política de privacidade')}</Link> {t('para saber como tratamos os teus dados.')}</Text><CheckRow label={t('Aceito os Termos e as Regras da comunidade.')} checked={acceptedTerms} onChange={(on) => { setAcceptedTerms(on); setError(''); }} /></Stack></div>}<Wrong>{error}</Wrong><div className="x-entra"><Button type="submit" variant="primary" full style={s.submit} disabled={busy} onClick={agree}>{busy ? t('É só um instante…') : now.yes}</Button></div></Stack></form>}
         {social && <><span {...stylex.props(s.or)}>{t('ou')}</span><Stack gap={8}>{m.google && <a href={remotePath(`/api/oauth/google${deleting?'?apagar=1':''}`)} {...stylex.props(s.social)}>{t('Continuar com Google')}</a>}{m.apple && <a href={remotePath(`/api/oauth/apple${deleting?'?apagar=1':''}`)} {...stylex.props(s.social)}>{t('Continuar com Apple')}</a>}{m.passkeys && <Button icon={Fingerprint} full disabled={busy} onClick={() => void run(async () => (await import('../lib/passkey')).passkeyLogin())}>{t('Entrar com chave de acesso')}</Button>}</Stack></>}
         <div className="x-alternativas"><Stack gap={4}>{step === 'entrar' ? <>{!deleting && !registrationClosed && <Button full onClick={go('criar')}>{t('Criar conta')}</Button>}{(m.email || m.sms) && <><Button variant="text" onClick={go('pedir')}>{t('Entrar com um código')}</Button><Button variant="text" onClick={go('recuperar')}>{t('Esqueci-me da palavra-passe')}</Button></>}</> : <Button full variant={step === 'criar' ? 'secondary' : 'text'} onClick={go('entrar')}>{step === 'criar' ? t('Já sou de cá, quero entrar') : t('Voltar')}</Button>}</Stack></div>
         {DEMO && step === 'criar' && !closedForm && <Text kind="small">{t('Isto é uma demonstração, sem servidor. O teu perfil fica só neste navegador e as outras pessoas são fictícias.')}</Text>}
