@@ -1,5 +1,5 @@
 // Chamadas, salas de áudio, canais de voz e diretos. O som e a imagem vão de pessoa a pessoa; aqui só se combina a ligação.
-import { age, minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, read, seesPost, write, type Ctx, quiet } from './ctx';
+import { age, minor, active, as, ban, blocked, canSeeGroup, changed, friendIds, friends, has, limit, memberOf, need, notify, person, rank, sealedFor, read, seesPost, write, type Ctx, quiet } from './ctx';
 import { canWrite, chatIds, seat } from './chats';
 import { postView } from './posts';
 import { bool, Fault, id, none, obj, one, opt, text, type Check } from './schema';
@@ -55,7 +55,7 @@ const linkRoomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>{
 };
 export const canEnter = (x: Ctx, r: T.RoomRow) => { if(!chatRoomAccess(x,r)||!communityRoomAccess(x,r)||!linkRoomAccess(x,r))return false; if(r.link)return true; if(standalone(r))return liveAudienceAllowed(x,r.host,r.group,r.audience); if (r.host === x.me) return true;
   const host = x.db.users.get(r.host);
-  if (r.kind === 'direto' && host && minor(x,host) && !friends(x,x.me,r.host)) return false; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
+  if (r.kind === 'direto' && host && minor(x,host) && !friends(x,x.me,r.host)) return false; if (blocked(x, x.me, r.host) || !active(x, x.db.users.get(r.host))) return false; if (r.chat) { const c = x.db.chats.get(r.chat); return !!c && !!seat(x, c); } if (r.group) { const g = x.db.groups.get(r.group); return !!g && canSeeGroup(x, g) && r.at >= sealedFor(x, g) && (r.audience !== 'grupo' || !!memberOf(x, g.id)); } return r.audience === 'publico' || friends(x, x.me, r.host); };
 export const canSeeRecording = (x: Ctx, r: T.RoomRow) => canEnter(x, r) && (ROOM_RECORDING_AVAILABLE || r.host === x.me) && (!r.link || r.host === x.me || x.db.roomMembers.has(`${r.id}:${x.me}`));
 /** Quem pode tratar da sala: quem a abriu, quem ajuda, ou quem modera a comunidade. */
 const roomAccess=(x:Ctx,r:T.RoomRow,who=x.me)=>canEnter(as(x,who),r);

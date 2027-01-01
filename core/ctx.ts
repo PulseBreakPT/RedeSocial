@@ -179,6 +179,12 @@ export function validGroupInvite(x:Ctx,g:T.GroupRow|undefined,who=x.me){
  const from=memberOf(x,g.id,m.by);
  return !!from&&(!g.circle||rank(from)>=2)&&canInvitePerson(as(x,m.by),who);
 }
+/** A pausa que me impede de escrever. A que a própria equipa pôs não a trava a ela. */
+export const frozenFor = (x: Ctx, g: T.GroupRow | undefined, who = x.me) => { const f = g?.frozen; return !f || (f.until ?? Infinity) <= x.now || (f.own && rank(memberOf(x, g!.id, who)) >= 1) ? undefined : f; };
+/** A comunidade já foi fechada: o que é de antes desta altura só se mostra a quem já lá estava, ou à equipa. */
+export const sealedFor = (x: Ctx, g: T.GroupRow | undefined, who = x.me) => { if (!g?.sealed) return 0; const m = memberOf(x, g.id, who); return m && (m.at < g.sealed || rank(m) >= 1) ? 0 : g.sealed; };
+/** A primeira expressão da lista que aparece no texto. */
+export const wordIn = (terms: string | undefined, value: string) => { const flat = (s: string) => ` ${fold(s).replace(/[^a-z0-9]+/g, ' ').trim()} `, body = terms ? flat(value) : ''; return terms?.split(',').map((t) => t.trim()).find((t) => flat(t).trim() && body.includes(flat(t))); };
 export const canSeeGroup = (x: Ctx, g: T.GroupRow) => isStaff(x) || (x.db.members.get(`${g.id}:${x.me}`)?.state !== 'banido' && (g.privacy === 'publico' || !!memberOf(x, g.id)));
 // A associação a uma comunidade não equivale a uma autorização para divulgar a identidade de todos os membros.
 // A gestão local tem uma via separada; recomendações e diretórios normais usam a mesma decisão.
@@ -191,11 +197,7 @@ export function groupAssociationVisible(x:Ctx,g:T.GroupRow|undefined,who:string)
 export const seesStory = (x: Ctx, s: T.StoryRow) => s.author === x.me || (!blocked(x, s.author, x.me) && !s.but?.includes(x.me) && !has(x, 'oculta', s.author, x.me) && active(x, x.db.users.get(s.author)) && (s.audience === 'publico' ? (!minor(x,x.db.users.get(s.author)!) && !x.db.users.get(s.author)!.settings.privado) || friends(x, s.author, x.me) : s.audience === 'amigos' ? friends(x, s.author, x.me) : has(x, 'proximo', s.author, x.me)));
 
 export function communityWords(x:Ctx, group:string|undefined, value:string) {
-  const muted = group && x.db.groups.get(group)?.excluded;
-  if(!muted) return;
-  const normalize=(s:string)=>' '+fold(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
-  const body=normalize(value);
-  if(muted.split(',').some(term=>normalize(term).trim() && body.includes(normalize(term)))) ban('Este texto contém uma expressão que a comunidade não permite.');
+  if(group && wordIn(x.db.groups.get(group)?.excluded, value)) ban('Este texto contém uma expressão que a comunidade não permite.');
 }
 export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (isMine(x, p) || p.co.includes(x.me)) return p.status !== 'removido';
@@ -207,7 +209,7 @@ export function seesPost(x: Ctx, p: T.PostRow): boolean {
   if (p.but?.includes(x.me)) return false;
   // O que sai sem nome fica entre quem é da comunidade, mesmo quando ela é pública.
   if (p.veil && !memberOf(x, p.group ?? '') && !isStaff(x)) return false;
-  if (p.group) { const g = x.db.groups.get(p.group); return !!g && canSeeGroup(x, g); }
+  if (p.group) { const g = x.db.groups.get(p.group); return !!g && canSeeGroup(x, g) && (p.created >= sealedFor(x, g) || isStaff(x)); }
   if (p.audience === 'eu') return false;
   if (p.audience === 'proximos') return has(x, 'proximo', p.author, x.me);
   if (p.audience === 'amigos') return friends(x, p.author, x.me);
@@ -221,12 +223,12 @@ export const filtered = (x: Ctx, t: string) => { const w = x.db.users.get(x.me)?
 
 // ---------- avisos ----------
 export const NOTICE_GROUP: Record<T.NoticeKind, T.NoticeGroup> = {
-  edicao:'interacoes', acolher:'grupos', gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', rajada: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
+  edicao:'interacoes', acolher:'grupos', grupoDestaque:'grupos', grupoAlerta:'grupos', grupoMudou:'grupos', gosto: 'interacoes', comentario: 'interacoes', resposta: 'interacoes', gostoComentario: 'interacoes', republicou: 'interacoes', citou: 'interacoes', escolhida: 'interacoes', rajada: 'interacoes', sondagem: 'interacoes', guardado: 'sistema', historia: 'interacoes', mencao: 'mencoes', marcado: 'mencoes', coautor: 'mencoes',
   amizade: 'amigos', apresentou: 'amigos', aceite: 'amigos', seguidor: 'amigos', publicou: 'amigos', memoria: 'amigos', grupoConvite: 'grupos', grupoPedido: 'grupos', grupoAceite: 'grupos', grupoPublicou: 'grupos', grupoPendente: 'grupos', nivel: 'grupos', aniversario: 'amigos', parabens: 'amigos', aceno: 'amigos', dueto: 'interacoes', somUsado: 'interacoes', chamadaMarcada: 'mensagens', confianca: 'sistema', memorial: 'sistema', capsula: 'amigos', capsulaCom: 'amigos', capsulaFalta: 'amigos', desafioFim: 'grupos', apoio: 'sistema', escudo: 'sistema', album: 'amigos', albumFotos: 'amigos',
   evento: 'eventos', lembrete: 'eventos', vespera: 'eventos', eventoMudou: 'eventos', vaga: 'eventos', alinhou: 'eventos', podeNosDias: 'eventos', terra: 'amigos', juntou: 'interacoes', contagem: 'eventos', direto: 'diretos', chamada: 'mensagens', moderacao: 'sistema', recurso: 'sistema', nota: 'sistema', tutela: 'sistema', resumo: 'sistema', termos: 'sistema',
 };
 export const NOTICE_TEXT: Record<T.NoticeKind, string> = {
-  edicao:'editou uma publicação que partilhaste', acolher:'entrou na comunidade',
+  edicao:'editou uma publicação que partilhaste', acolher:'entrou na comunidade', grupoDestaque:'pôs em destaque na comunidade', grupoAlerta:'escreveu algo a que a equipa está atenta', grupoMudou:'Há mudanças na comunidade',
   gosto: 'reagiu à tua publicação', comentario: 'comentou a tua publicação', resposta: 'respondeu ao teu comentário', gostoComentario: 'reagiu ao teu comentário', mencao: 'mencionou-te', marcado: 'marcou-te numa publicação', republicou: 'republicou o que escreveste', citou: 'citou a tua publicação', escolhida: 'escolheu a tua resposta', rajada: 'reagiu a várias publicações tuas', sondagem: 'A sondagem terminou:', guardado: 'Pediste para te lembrar disto',
   coautor: 'convidou-te para coautoria', amizade: 'enviou-te um pedido de amizade', apresentou: 'quer apresentar-te a', aceite: 'aceitou o teu pedido de amizade', seguidor: 'começou a seguir-te', publicou: 'publicou', memoria: 'Há uma recordação tua neste dia', grupoConvite: 'convidou-te para uma comunidade', grupoPedido: 'quer entrar na comunidade', grupoAceite: 'Já fazes parte da comunidade',
   grupoPublicou: 'publicou na comunidade', grupoPendente: 'tem uma publicação à espera de aprovação', nivel: 'Já tens mais confiança por cá', evento: 'convidou-te para um encontro', juntou: 'juntou uma história a', contagem: 'Chegou a hora:', lembrete: 'Está quase a começar', vespera: 'É amanhã:', eventoMudou: 'tem novidades sobre', vaga: 'Abriu um lugar para ti em', alinhou: 'vai ao teu encontro', podeNosDias: 'disse em que dias pode ir a', terra: 'vai estar em', historia: 'reagiu à tua história', direto: 'está em direto', chamada: 'tentou ligar-te',

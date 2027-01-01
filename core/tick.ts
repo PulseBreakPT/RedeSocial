@@ -8,7 +8,7 @@ import { closeChatPolls, hushEventChats, releaseMessages, seat, visible } from '
 import { wakeNotices } from './notices';
 import { closeChallenges, nudgeCapsules, openCapsules } from './juntos';
 import { remindMarks } from './marcas';
-import { endBans, endWaits, handOver } from './groups';
+import { endBans, endWaits, groupClock, handOver } from './groups';
 import { missed } from './ligar';
 import { askEndings } from './fim';
 import { sweepCafes } from './cafe';
@@ -41,6 +41,7 @@ export function privacyRetention(x: Ctx) {
   // Registos órfãos de histórias já apagadas por versões anteriores não têm finalidade de conservação.
   for(const p of x.db.posts.all())if((p.place||p.pendingPlace)&&!allowsPostPlace(x,p))x.db.posts.patch(p.id,{place:undefined,pendingPlace:undefined});
   for (const v of x.db.storyViews.all()) if (!x.db.stories.has(v.story) || !x.db.users.has(v.user)) x.db.storyViews.del(v.id);
+  for (const n of x.db.memberNotes.all()) if (n.at < x.now - 365 * DAY) x.db.memberNotes.del(n.id);
   for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id); forgetReports(x); lastRetention.set(x.db, x.now);
 }
 const lastSlow = new WeakMap<object, number>();
@@ -48,4 +49,4 @@ const lastSlow = new WeakMap<object, number>();
 function slow(x: Ctx) { if ((lastSlow.get(x.db) ?? 0) > x.now - HOUR) return; lastSlow.set(x.db, x.now); hushEventChats(x); endWaits(x); handOver(x); nudgeCapsules(x); closeChallenges(x); askEndings(x); }
 /** O acesso caduca imediatamente; o ciclo remove a localização persistida, no máximo no ciclo seguinte. */
 export function expirePlaces(x:Ctx) { for(const u of x.db.users.all())if(u.place&&!mapPlace(x,u)){x.db.users.patch(u.id,{place:undefined});changed(x,[u.id,...friendIds(x,u.id)],'people','me');} }
-export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, closeChatPolls, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, sweepCafes, openCapsules, remindCountdowns, closeStories, sweepRooms, endPauses, endBans, slow, remindMarks, wakeNotices, tickOps, expirePlaces, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }
+export function tick(x: Ctx) { for (const job of [releasePosts, closePolls, remindSaved, releaseMessages, closeChatPolls, remindCalls, rescueEvents, remindEvents, nudgeEvents, repeatEvents, sweepCafes, openCapsules, remindCountdowns, closeStories, sweepRooms, endPauses, endBans, groupClock, slow, remindMarks, wakeNotices, tickOps, expirePlaces, privacyRetention, daily]) try { job(x); } catch { console.error('Falha em tarefa',job.name); } }

@@ -14,6 +14,7 @@ import { t } from '../lib/i18n';
 import { clearCommentDraft, commentDrafts, saveCommentDraft, sessionDraftEpoch } from '../lib/sessionDrafts';
 import { camera, canRecord, pick, record, send, use } from '../lib/media';
 import { absolute, ago, clip, copy, firstName, fold, fullDate, plural, span } from '../lib/util';
+import { wait } from './comunidade/ritmo';
 import { c } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Go, Icon, IconButton } from '../ui/controls';
@@ -174,6 +175,7 @@ function CommentsPanel({ post, focus, foot, full, reply, epoch }: Props & { epoc
   const held = !!going && !going.id && !going.gif && going.draft === draft, shownMedia = !held;
   const write = post.canComment ? (
         <>
+          {post.slow && !post.canSlow && <Text kind="small">{t('Comentários devagar: cada pessoa espera {n} entre um e outro.', { n: wait(post.slow) })}</Text>}
           {post.veiled?.mine && <Text kind="small">{t('Aqui respondes sem nome, como na publicação.')}</Text>}
           {to && <Line between gap={8}><Text as="span" kind="small">{t('A responder a {name}', { name: to.author.name })}{to.text && `: “${clip(to.text, low ? 24 : 70)}”`}</Text><IconButton label={t('Cancelar resposta')} icon={X} size={16} onClick={() => choose(undefined)} /></Line>}
           {pair && <Line between gap={8}><Text as="span" kind="small">{t('Esta conversa já vai longa, só entre os dois.')}</Text><Button small onClick={() => void chat(pair.id)}>{t('Continuar em privado')}</Button></Line>}

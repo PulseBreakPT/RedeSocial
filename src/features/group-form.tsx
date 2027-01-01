@@ -9,6 +9,7 @@ import { useDo } from '../api/queries';
 import { t } from '../lib/i18n';
 import { pick, send } from '../lib/media';
 import { kept, useKeep } from '../lib/view';
+import { fullDate } from '../lib/util';
 import { Area, Avatar, Button, Field, Heading, Icon, PAPERS } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { Line, Select, Stack, Switch, Text, Wrong } from '../ui/kit';
@@ -18,6 +19,7 @@ import { Words } from '../ui/WordsField';
 import { toast } from '../ui/toast';
 import { IDEIAS, ideiaDe, REGRAS } from './comunidade/ideias';
 import { Porta } from './comunidade/Porta';
+import { Regras } from './comunidade/Regras';
 import { coverStyle, groupCover } from './coverArt';
 import { Mold } from './FloorPicker';
 import { INK } from './ink';
@@ -37,7 +39,7 @@ export function GroupForm({ g, name, done, onClose, page = !!g && !!pageOf(g) }:
   const saving = useRef(false), alive = useRef(true), guided = !g && !page, [old] = useState(() => (guided && !name ? kept.read<Form>(DRAFT) : {}));
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const leave = () => { if (!alive.current) return; alive.current = false; onClose(); };
-  const blank: Form = { questions: g?.questions ?? [], ...(g && !page && { nameless: !!g.nameless, auto: g.auto ?? {} }), excluded: g?.excluded ?? '', name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? (page ? PAGES.artista : ''), privacy: g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, ...(g?.floor !== undefined && { floor: g.floor }), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) };
+  const blank: Form = { questions: g?.questions ?? [], ...(g && !page && { nameless: !!g.nameless, auto: g.auto ?? {}, combos: g.combos ?? [], watch: g.watch ?? '' }), excluded: g?.excluded ?? '', name: g?.name ?? name, about: g?.about ?? '', topic: g?.topic ?? (page ? PAGES.artista : ''), privacy: g?.opening ? 'publico' : g?.privacy ?? 'publico', rules: g?.rules ?? [], askJoin: g?.askJoin ?? false, askPost: g?.askPost ?? false, welcome: g?.welcome ?? '', tone: g?.tone ?? 0, ...(g?.floor !== undefined && { floor: g.floor }), ...(g?.photo && { photo: g.photo }), ...(g?.cover && { cover: g.cover }) };
   const [f, setF] = useState<Form>({ ...blank, ...old }), [error, setError] = useState(''), [busy, setBusy] = useState(false), [step, setStep] = useState(0), set = (x: Partial<Form>) => { if (alive.current && !saving.current) setF((o) => ({ ...o, ...x })); };
   // Fechar sem querer não deita fora o que já se escreveu. Fica só nesta visita.
   useKeep(DRAFT, f, guided && (!!f.name || !!f.about || !!f.topic));
@@ -55,6 +57,7 @@ export function GroupForm({ g, name, done, onClose, page = !!g && !!pageOf(g) }:
   const who = <><Field label={t('Nome')} required minLength={3} maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} /><Area label={t('Sobre o que é')} maxLength={500} value={f.about} onChange={(e) => set({ about: e.target.value })} /></>;
   const topic = <Field label={guided ? t('Outro assunto') : t('Tema')} maxLength={30} value={guided && idea ? '' : f.topic} onChange={(e) => set({ topic: e.target.value })} />;
   const door = <><Porta value={f.privacy} ask={f.askJoin || !!f.questions?.length} onChange={(privacy) => set({ privacy, askJoin: privacy !== 'publico' || (g?.privacy === 'publico' && g.askJoin) })} />
+    {g && g.privacy !== 'publico' && f.privacy === 'publico' && <Text kind="small">{g.opening ? t('Passa a pública a {when}. Se escolheres outra opção, fica como está.', { when: fullDate(g.opening) }) : t('Avisamos toda a gente e abre daqui a três dias. O que já lá está continua só para quem lá está agora.')}</Text>}
     {f.privacy === 'publico' && <Switch label={t('Aprovar quem quer entrar')} checked={f.askJoin} onChange={(askJoin) => set({ askJoin })} />}
     {f.privacy !== 'secreto' && <Stack gap={8}>{[...asked, ...(asked.length < 3 ? [''] : [])].map((q, i) => <Field key={i} label={i ? t('Pergunta {n} (opcional)', { n: i + 1 }) : t('Pergunta à entrada')} maxLength={160} value={q} onChange={(e) => set({ questions: Object.assign([...asked], { [i]: e.target.value }) })} onBlur={() => set({ questions: asked.filter((k) => k.trim()) })} />)}<Text kind="small">{t('Até três. Quem quer entrar responde, e a equipa lê antes de aceitar.')}</Text></Stack>}
     {g && !g.circle && (f.askJoin || f.privacy !== 'publico' || asked.length > 0) && <Switch label={t('Entra logo quem já tem cá amigos')} checked={!!rule.friends} onChange={(friends) => auto({ friends })} />}</>;
@@ -62,7 +65,7 @@ export function GroupForm({ g, name, done, onClose, page = !!g && !!pageOf(g) }:
     <Switch label={t('Ver antes a primeira publicação de cada pessoa')} checked={!!rule.first} onChange={(first) => auto({ first })} />
     <Switch label={t('Ver antes o que leva ligações')} checked={!!rule.links} onChange={(links) => auto({ links })} />
     <Select label={t('Contas novas esperam pela equipa')} hint={t('Ao entrar e ao publicar.')} value={String(rule.fresh ?? 0)} onChange={(v) => auto({ fresh: Number(v) })} options={choices([[0, t('Não')], [7, t('Com menos de 7 dias')], [30, t('Com menos de 30 dias')], [90, t('Com menos de 90 dias')]], rule.fresh)} />
-    <Select label={t('Publicações de cada pessoa em 24 horas')} value={String(rule.cap ?? 0)} onChange={(v) => auto({ cap: Number(v) })} options={choices([[0, t('Sem limite')], ...[1, 2, 3, 5, 10].map((n) => [n, String(n)] as [number, string])], rule.cap)} /></>}<Switch label={t('Aprovar as publicações antes de aparecerem')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Field label={t('Expressões bloqueadas')} hint={t('Separa as palavras ou expressões com vírgulas.')} maxLength={300} value={f.excluded} onChange={(e) => set({ excluded: e.target.value })} /></>;
+    <Select label={t('Publicações de cada pessoa em 24 horas')} value={String(rule.cap ?? 0)} onChange={(v) => auto({ cap: Number(v) })} options={choices([[0, t('Sem limite')], ...[1, 2, 3, 5, 10].map((n) => [n, String(n)] as [number, string])], rule.cap)} /></>}<Switch label={t('Aprovar as publicações antes de aparecerem')} checked={f.askPost} onChange={(askPost) => set({ askPost })} /><Field label={t('Expressões bloqueadas')} hint={t('Separa as palavras ou expressões com vírgulas.')} maxLength={300} value={f.excluded} onChange={(e) => set({ excluded: e.target.value })} />{g && !g.circle && <><Field label={t('Expressões a vigiar')} hint={t('Não travam nada. A equipa recebe um aviso e vê com calma.')} maxLength={300} value={f.watch ?? ''} onChange={(e) => set({ watch: e.target.value })} /><Switch label={t('Etiquetas que aparecem sozinhas')} hint={t('Quem chegou há pouco e quem mais participa. O que sai sem nome não conta.')} checked={!!rule.badges} onChange={(badges) => auto({ badges })} /><Regras value={f.combos ?? []} onChange={(combos) => set({ combos })} /></>}</>;
   const rules = <>{guided && <div className="g-junta" role="group" aria-label={t('Regras já escritas')}>{offer.map((r) => { const on = f.rules.includes(r); return <button key={r} type="button" aria-pressed={on} onClick={() => set({ rules: on ? f.rules.filter((k) => k !== r) : [...f.rules, r].slice(0, 12) })}><Icon as={on ? Check : Plus} size={18} />{t(r)}</button>; })}</div>}<Words label={guided ? t('Uma regra tua') : t('Regras')} hint={t('Uma de cada vez. Carrega em Enter para juntar.')} value={guided ? f.rules.filter((r) => !offer.includes(r)) : f.rules} max={12} length={200} onChange={(mine) => set({ rules: guided ? [...f.rules.filter((r) => offer.includes(r)), ...mine].slice(0, 12) : mine })} /></>;
   const hello = <><Area label={t('Boas-vindas')} hint={t('Quem entra lê isto antes de tudo o resto.')} maxLength={300} value={f.welcome ?? ''} onChange={(e) => set({ welcome: e.target.value })} />{guided && idea && !f.welcome?.trim() && <Line gap={8} between><Text as="span" kind="muted">«{t(idea.welcome)}»</Text><Button small onClick={() => set({ welcome: idea.welcome })}>{t('Usar')}</Button></Line>}</>;
   const Part = ({ name: k, children }: { name: string; children: ReactNode }) => <Stack gap={12}><Heading small>{k}</Heading>{children}</Stack>;

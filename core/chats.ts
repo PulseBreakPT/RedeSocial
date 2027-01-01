@@ -1,6 +1,6 @@
 import { termsPending } from './termsGate';
 import { HELD_TERMS_DUE } from './terms';
-import { hushed, communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, edgeId, face, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, seesStory, user, write, type Ctx, quiet } from './ctx';
+import { hushed, communityWords, active, age, allows, as, ban, blocked, canInvitePerson, changed, edgeId, face, friends, groupAssociationVisible, has, limit, link, memberOf, minor, need, noteOf, notify, own, part, person, rank, read, seesPost, sealedFor, frozenFor, seesStory, user, write, type Ctx, quiet } from './ctx';
 import { eligibleParticipation, seesEvent } from './events';
 import { threads } from './fios';
 import { tombstone } from './messagePrivacy';
@@ -27,7 +27,8 @@ const mid = (chat: string, who: string) => `${chat}:${who}`;
 export function seat(x: Ctx, c: T.ChatRow, who = x.me): T.ChatMemberRow | undefined {
   if (c.expires && c.expires <= x.now) return;
   const m = x.db.chatMembers.get(mid(c.id, who)); if (!c.group) return !m || m.state === 'saiu' || !eventSeatAllowed(x,eventChatRefs(x,c),who) ? undefined : m;
-  return memberOf(x, c.group, who) ? m ?? { id: mid(c.id, who), chat: c.id, user: who, state: 'ativa', at: c.at, read: 0, got: 0 } : undefined;
+  if (!memberOf(x, c.group, who)) return; const s: T.ChatMemberRow = m ?? { id: mid(c.id, who), chat: c.id, user: who, state: 'ativa', at: c.at, read: 0, got: 0 }, sealed = sealedFor(x, x.db.groups.get(c.group), who);
+  return sealed > (s.cleared ?? 0) ? { ...s, cleared: sealed } : s;
 }
 export const chatIds = (x: Ctx, c: T.ChatRow) => {
  if(c.group)return x.db.members.by('group', `membro:${c.group}`).map(m=>m.user);
@@ -341,7 +342,7 @@ function release(x: Ctx, m: T.MessageRow, deliberate=false) {
   if (!active(x, author) || author.memorial || paused(y, author)) return;
   const s = seat(y,c);
   if (!s || !canWrite(y,c,s)) return x.db.messages.del(m.id);
-  if (c.group && x.db.groups.get(c.group)?.frozen) return;
+  if (c.group && frozenFor(y, x.db.groups.get(c.group))) return;
   const { due: _d, termsHold:_h, until, ...rest } = m, at = Math.max(x.now, c.last + 1);
   // A delay does not consume the lifetime of an undelivered temporary message.
   // Never extend a shorter lifetime requested at scheduling time.
