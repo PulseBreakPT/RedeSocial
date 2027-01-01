@@ -1,3 +1,4 @@
+import type { Item } from '../ui/Menu';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -17,7 +18,7 @@ function clickExport() {
   const { result } = renderHook(() => useChatMenu(chat), { wrapper });
   const menu = result.current().find(x => x && x.label === 'Outras opções');
   if (!menu) throw new Error('Menu em falta');
-  const item = menu.more?.find(x => x && x.label === 'Guardar num ficheiro');
+  const item = (menu.more as Item[]).find(x => x && x.label === 'Guardar num ficheiro');
   if (!item || !item.run) throw new Error('Exportação em falta');
   act(item.run);
 }

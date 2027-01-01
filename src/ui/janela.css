@@ -1,6 +1,5 @@
 /* Uma pergunta: cartão solto, com o assunto em cima e as respostas à largura do dedo. */
-dialog[data-folha][data-alerta] { width: min(420px, calc(100vw - 24px)); border-radius: 24px; background: light-dark(#fff, #1d2029); }
-dialog[data-alerta]:modal { box-shadow: 0 32px 64px -24px #0f1117b3; }
+dialog[data-folha][data-alerta] { width: min(420px, calc(100vw - 16px)); }
 .jn-topo { display: grid; justify-items: center; gap: 8px; padding: 16px 16px 8px; text-align: center; }
 .jn-topo i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #c8232c; color: #fff; }
 .jn-topo h2 { max-width: 24ch; font: 700 20px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
@@ -8,7 +7,6 @@ dialog[data-alerta]:modal { box-shadow: 0 32px 64px -24px #0f1117b3; }
 [data-alerta=campo] > div > div { text-align: left; } [data-alerta=campo] .jn-topo { justify-items: start; text-align: left; }
 [data-alerta] > div > footer { flex-wrap: nowrap; padding: 12px 16px 16px; border: 0; background: none; } [data-alerta] > div > footer > button { flex: 1 1 0; min-height: 52px; justify-content: center; border-radius: 16px; font-size: 16px; }
 @media (max-width: 640px) {
-  dialog[data-folha][data-alerta]:not([data-solta]) { margin-bottom: calc(var(--teclado, 0px) + max(12px, env(safe-area-inset-bottom))); }
   [data-alerta] > div > footer { flex-direction: column-reverse; align-items: stretch; padding: 12px; } [data-alerta] > div > footer > button { flex: none; width: 100%; }
 }
 /* No telemóvel fecha-se no X, com o dedo para baixo ou ao lado: em baixo fica só o que faz andar, à largura toda. */

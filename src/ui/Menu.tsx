@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { hush } from '../lib/falhou';
 import { IconButton } from './controls';
 
-export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean; /** Em ícone grande, na grelha por cima da lista: o que se usa mais. */ tile?: boolean; /** Segundo nível: a mesma peça muda de tamanho e mostra-o. */ more?: Items; /** Quantas coisas estão à espera. */ n?: number; /** Em vez do ícone. */ rosto?: ReactNode; /** Quem está por cá: uma cara na fila de cima. */ cara?: boolean }
+export interface Item { label: string; icon?: LucideIcon; note?: string; run?: () => void; to?: string; danger?: boolean; on?: boolean; /** Em ícone grande, na grelha por cima da lista: o que se usa mais. */ tile?: boolean; /** Segundo nível: a mesma peça muda de tamanho e mostra-o. */ more?: Items | /** Chega só quando se entra. */ (() => Promise<Items>); /** Quantas coisas estão à espera. */ n?: number; /** Em vez do ícone. */ rosto?: ReactNode; /** Quem está por cá: uma cara na fila de cima. */ cara?: boolean }
 export type Items = (Item | false | undefined | null | '' | 0)[];
 export type Quick = { label: string; icon: LucideIcon; on: boolean; run: () => void }[] | false | undefined;
 export interface Seat { x: number; y: number; w: number; h: number }

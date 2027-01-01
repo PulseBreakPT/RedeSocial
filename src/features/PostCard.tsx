@@ -155,6 +155,8 @@ const offline = () => toast(t('Estás sem rede. Tenta outra vez daqui a pouco.')
 const more = (go: (m: More) => void) => void import('./PostMore').then(go, offline);
 type Extra = typeof import('./PostExtra');
 const extra = (go: (m: Extra) => void) => void import('./PostExtra').then(go, offline);
+/** Um nível do menu cujas linhas só se descarregam ao entrar. */
+const deeper = (go: (m: Extra) => Items) => import('./PostExtra').then(go, (): Items => { offline(); return []; });
 export const openHidden = () => extra((m) => m.openHidden());
 export const openReactors = (id: string) => more((m) => m.openReactors(id));
 
@@ -169,8 +171,8 @@ export function usePostMenu(p: Post): () => Items {
     joined.get()?.talk && (p.words || p.media.some((m) => m.kind === 'video')) && { label: t('Ver em conjunto na chamada'), icon: Clapperboard, run: () => { const at = joined.get()!; fire('watchTogether', { id: at.id, post: p.id, playing: true, pos: 0 }); joined.set({ ...at, small: false }); } },
     mine && { label: t('Editar'), icon: PenLine, run: () => openComposer('texto', { edit: p }) },
     mine && !veil && p.status === 'publicado' && (p.pinned ? { label: t('Soltar do perfil'), icon: PinOff, ...act('desafixar', t('Já não está fixada.')) } : { label: t('Fixar no perfil'), icon: Pin, ...act('fixar', t('Fixada no teu perfil.')) }),
-    mine && !p.group && !p.chain?.n && { label: t('Quem pode ver'), note: t(AUDIENCE[p.audience][0]), icon: AUDIENCE[p.audience][1], run: () => extra((m) => m.openAudience(p)) },
-    mine && { label: t('Mais ajustes'), note: veil ? t('Comentários e reações') : t('Comentários, reações, marcar pessoas, duplicar…'), icon: Settings2, run: () => extra((m) => m.openAdjust(p)) },
+    mine && !p.group && !p.chain?.n && { label: t('Quem pode ver'), note: t(AUDIENCE[p.audience][0]), icon: AUDIENCE[p.audience][1], more: () => deeper((m) => m.audienceItems(p)) },
+    mine && { label: t('Mais ajustes'), note: veil ? t('Comentários e reações') : t('Comentários, reações, marcar pessoas, duplicar…'), icon: Settings2, more: () => deeper((m) => m.adjustItems(p)) },
     mine && p.poll && !p.poll.closed && p.status === 'publicado' && { label: t('Fechar a sondagem'), icon: ChartNoAxesColumn, run: () => extra((m) => void m.endPoll(p, () => set.mutate({ id: p.id, do: 'encerrar' }, { onSuccess: () => toast(t('A sondagem já está fechada.')) }))) },
     mine && !veil && p.status === 'publicado' && { label: t('Arquivar'), icon: Archive, ...act('arquivar', t('Está arquivada. Agora só tu a vês.')) },
     mine && (p.status === 'arquivado' || p.status === 'rascunho' || p.status === 'agendado') && { label: t('Publicar agora'), icon: SendHorizontal, ...act('publicar', t('Já está publicada.')) },

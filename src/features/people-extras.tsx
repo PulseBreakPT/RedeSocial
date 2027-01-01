@@ -10,8 +10,8 @@ import { ago, clip, firstName, plural } from '../lib/util';
 import { ask } from '../ui/ask';
 import { Button, Card, Field, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { CheckRow, Chips, Line, Pad, Row, Select, Stack, Text } from '../ui/kit';
-import { show } from '../ui/modal';
+import { CheckRow, Chips, Line, Pad, Select, Stack, Text } from '../ui/kit';
+import type { Items } from '../ui/Menu';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { saveDraft } from './chat-lib';
@@ -44,10 +44,10 @@ export function Hooks({ who, mine }: { who: Profile; mine: boolean }) {
 }
 
 // ---------- ver como os outros veem ----------
-export const openLook = (go: (by: string) => void) => show((close) => <Dialog title={t('Ver o teu perfil como…')} onClose={close}><Stack gap={4}><ul>
-  <Row flat lead={<Globe size={24} />} title={t('Quem ainda não te conhece')} sub={t('O que está à vista de toda a gente')} onClick={() => { close(); go('publico'); }} />
-  <Row flat lead={<UsersRound size={24} />} title={t('Um amigo à tua escolha')} sub={t('Já sem as publicações que escondeste dessa pessoa')} onClick={() => { close(); pickPeople({ title: t('Como quem?'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => who && go(who) }); }} />
-</ul></Stack></Dialog>);
+export const lookItems = (go: (by: string) => void): Items => [
+  { label: t('Quem ainda não te conhece'), note: t('O que está à vista de toda a gente'), icon: Globe, run: () => go('publico') },
+  { label: t('Um amigo à tua escolha'), note: t('Já sem as publicações que escondeste dessa pessoa'), icon: UsersRound, run: () => pickPeople({ title: t('Como quem?'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => who && go(who) }) },
+];
 export const Looking = ({ as, stop }: { as: string; stop: () => void }) => <Card><Pad><Line between wrap gap={8}><Line gap={8}><Eye size={20} /><Text as="span">{as}</Text></Line><Button small onClick={stop}>{t('Voltar ao meu perfil')}</Button></Line></Pad></Card>;
 
 // ---------- arrumar várias ----------

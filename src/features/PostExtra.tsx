@@ -1,9 +1,9 @@
 // O que só interessa a quem publicou, e o histórico do que se escondeu. Vem quando se pede.
-import { Check, ChartNoAxesColumn, Clock, CopyPlus, Eye, EyeOff, MessageCircle, UserRoundPlus } from 'lucide-react';
-import { useState } from 'react';
+import { AtSign, ChartNoAxesColumn, Clock, CopyPlus, Eye, EyeOff, Globe, Lock, MessageCircle, UserRoundPlus, UsersRound } from 'lucide-react';
 import type { Audience, Post } from '../../core/types';
 import type { Out } from '../api/backend';
-import { useDo, useGet, useMe } from '../api/queries';
+import { rpc } from '../api/backend';
+import { touch, useDo, useGet, useMe } from '../api/queries';
 import { t } from '../lib/i18n';
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
 import { toast } from '../ui/toast';
@@ -12,7 +12,8 @@ import { wait } from './comunidade/ritmo';
 import { ask } from '../ui/ask';
 import { Avatar, Button, Card, Empty, Heading, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Pad, Row, Stack, Text, Wrong } from '../ui/kit';
+import { Pad, Row, Stack, Text } from '../ui/kit';
+import type { Items } from '../ui/Menu';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { pickPeople } from './pick';
@@ -20,11 +21,9 @@ import { AUDIENCE, PostCard } from './PostCard';
 import { hideFrom, retag } from './PostMore';
 
 const SEES: [Audience, string][] = [['publico', 'Toda a gente, também quem ainda não conheces'], ['amigos', 'Só os teus amigos'], ['proximos', 'Só quem está nos teus amigos próximos'], ['eu', 'Fica no teu perfil, mas só tu a vês']];
-function Audiences({ post, onClose }: { post: Post; onClose: () => void }) {
-  const edit = useDo('editPost', { ok: t('Já mudámos quem pode ver.'), done: onClose });
-  return <Dialog title={t('Quem pode ver')} onClose={onClose}><ul>{SEES.map(([k, say]) => <Row key={k} flat lead={<Icon as={AUDIENCE[k][1]} />} title={t(AUDIENCE[k][0])} sub={t(say)} onClick={() => (k === post.audience ? onClose() : edit.mutate({ id: post.id, audience: k }))}>{k === post.audience && <Icon as={Check} />}</Row>)}</ul></Dialog>;
-}
-export const openAudience = (post: Post) => show((close) => <Audiences post={post} onClose={close} />);
+/** Guarda sem componente: as linhas vivem dentro do menu, que se recolhe ao escolher. */
+const save = (input: Parameters<typeof rpc<'editPost'>>[1], ok: string) => void rpc('editPost', input).then(() => { touch('posts'); toast(ok); }, (e: Error) => toast(e.message));
+export const audienceItems = (post: Post): Items => SEES.map(([k, say]) => ({ label: t(AUDIENCE[k][0]), note: t(say), icon: AUDIENCE[k][1], on: k === post.audience, run: () => { if (k !== post.audience) save({ id: post.id, audience: k }, t('Já mudámos quem pode ver.')); } }));
 const WHY = { bloqueio: 'Há um bloqueio entre vocês.', escondida: 'Escondeste-a desta pessoa.', grupo: 'Não faz parte da comunidade onde a puseste.', fora: 'Ainda não está publicada.', audiencia: 'Não está entre quem escolheste para a ver.' } as const;
 function Sight({ post, who, onClose }: { post: Post; who: string; onClose: () => void }) {
   const { data, error } = useGet('checkSight', { id: post.id, who });
@@ -32,21 +31,24 @@ function Sight({ post, who, onClose }: { post: Post; who: string; onClose: () =>
 }
 export const checkSight = (post: Post) => pickPeople({ title: t('Quem queres experimentar?'), yes: t('Ver'), min: 1, max: 1, onDone: ([who]) => { if (who) show((close) => <Sight post={post} who={who} onClose={close} />); } });
 const commentSaves = new Set<string>();
-function Adjust({ post, epoch, onClose }: { post: Post; epoch: number; onClose: () => void }) {
-  const key = `${epoch}:${post.id}`;
-  const edit = useDo('editPost', { ok: t('Guardado.') }), comment = useDo('editPost', { quiet: true }), copy = useDo('copyPost', { ok: t('Tens a cópia nos teus rascunhos.'), done: onClose }), [who, setWho] = useState(false), go = (f: () => void) => () => { onClose(); f(); };
-  if (who) return <Dialog title={t('Quem pode comentar')} onClose={onClose}><fieldset disabled={comment.isPending} aria-busy={comment.isPending} style={{ minWidth: 0, border: 0, padding: 0, margin: 0 }}><ul>{([['todos', t('Todos os que veem')], ['amigos', t('Amigos')], ['mencionados', t('Só quem mencionei')], ['ninguem', t('Ninguém')]] as const).map(([v, label]) => <Row key={v} flat title={label} onClick={() => { if (epoch !== sessionDraftEpoch() || commentSaves.has(key)) return; commentSaves.add(key); void comment.mutateAsync({ id: post.id, comments: v }).then(() => { if (epoch === sessionDraftEpoch()) { toast(t('Guardado.')); onClose(); } }, () => { if (epoch === sessionDraftEpoch()) toast(t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')); }).finally(() => commentSaves.delete(key)); }} />)}</ul></fieldset>{comment.isPending && <p role="status">{t('A guardar…')}</p>}{comment.isError && <Wrong>{t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')}</Wrong>}</Dialog>;
-  return <Dialog title={t('Ajustes da publicação')} onClose={onClose}><ul>
-    <Row flat lead={<Icon as={MessageCircle} />} title={t('Quem pode comentar')} sub={post.canComment ? undefined : t('Agora está fechado')} onClick={() => setWho(true)} />
-    {post.canSlow && <Row flat lead={<Icon as={Clock} />} title={t('Abrandar os comentários')} sub={post.slow ? t('Cada pessoa espera {n} entre comentários', { n: wait(post.slow) }) : undefined} onClick={go(() => void import('./comunidade/Equipa').then((m) => m.openPace(post.id, post.slow)))} />}
-    <Row flat lead={<Icon as={ChartNoAxesColumn} />} title={post.likes === null ? t('Mostrar quantas reações tem') : t('Esconder o número de reações')} onClick={() => { edit.mutate({ id: post.id, hideCounts: post.likes !== null }); onClose(); }} />
-    {!post.group && !post.chain?.n && <Row flat lead={<Icon as={EyeOff} />} title={t('Esconder de…')} sub={post.but && t('Não veem: {names}', { names: post.but.map((x) => firstName(x.name)).join(', ') })} onClick={go(() => hideFrom(post))} />}
-    {!post.veiled && <Row flat lead={<Icon as={UserRoundPlus} />} title={t('Marcar pessoas')} sub={post.tagged?.map((x) => firstName(x.name)).join(', ')} onClick={go(() => retag(post))} />}
-    {post.status === 'publicado' && !post.veiled && <Row flat lead={<Icon as={Eye} />} title={t('Ver como outra pessoa')} sub={t('Confirma se alguém a vê e pode comentar')} onClick={go(() => checkSight(post))} />}
-    {!post.veiled && (post.text || post.poll || post.words) && <Row flat lead={<Icon as={CopyPlus} />} title={t('Duplicar como rascunho')} sub={post.media.length ? t('Leva o texto. As fotografias ficam só na original.') : t('Mudas o que quiseres antes de publicar')} onClick={() => copy.mutate({ id: post.id })} />}
-  </ul></Dialog>;
+/** Um pedido de cada vez por publicação, e nada do que uma conta começou se conclui noutra. */
+function saveComments(post: Post, comments: 'todos' | 'amigos' | 'mencionados' | 'ninguem', epoch: number) {
+  const key = `${epoch}:${post.id}`, mine = () => epoch === sessionDraftEpoch(); if (!mine()) return; if (commentSaves.has(key)) return toast(t('A guardar…')); commentSaves.add(key);
+  void rpc('editPost', { id: post.id, comments }).then(() => { if (mine()) { touch('posts'); toast(t('Guardado.')); } }, () => { if (mine()) toast(t('Não foi possível confirmar a alteração. Verifica antes de tentar novamente.')); }).finally(() => commentSaves.delete(key));
 }
-export const openAdjust = (post: Post) => { const epoch = sessionDraftEpoch(); if (commentSaves.has(`${epoch}:${post.id}`)) { toast(t('A guardar…')); return; } show((close) => <Adjust post={post} epoch={epoch} onClose={close} />); };
+/** O segundo nível do menu de uma publicação tua. */
+export function adjustItems(post: Post): Items {
+  const epoch = sessionDraftEpoch(), hidden = post.likes === null;
+  return [
+    { label: t('Quem pode comentar'), note: post.canComment ? undefined : t('Agora está fechado'), icon: MessageCircle, more: ([['todos', t('Todos os que veem'), Globe], ['amigos', t('Amigos'), UsersRound], ['mencionados', t('Só quem mencionei'), AtSign], ['ninguem', t('Ninguém'), Lock]] as const).map(([v, label, icon]) => ({ label, icon, run: () => saveComments(post, v, epoch) })) },
+    post.canSlow && { label: t('Abrandar os comentários'), note: post.slow ? t('Cada pessoa espera {n} entre comentários', { n: wait(post.slow) }) : undefined, icon: Clock, run: () => void import('./comunidade/Equipa').then((m) => m.openPace(post.id, post.slow)) },
+    { label: hidden ? t('Mostrar quantas reações tem') : t('Esconder o número de reações'), icon: ChartNoAxesColumn, run: () => save({ id: post.id, hideCounts: !hidden }, t('Guardado.')) },
+    !post.group && !post.chain?.n && { label: t('Esconder de…'), note: post.but && t('Não veem: {names}', { names: post.but.map((x) => firstName(x.name)).join(', ') }), icon: EyeOff, run: () => hideFrom(post) },
+    !post.veiled && { label: t('Marcar pessoas'), note: post.tagged?.map((x) => firstName(x.name)).join(', '), icon: UserRoundPlus, run: () => retag(post) },
+    post.status === 'publicado' && !post.veiled && { label: t('Ver como outra pessoa'), note: t('Confirma se alguém a vê e pode comentar'), icon: Eye, run: () => checkSight(post) },
+    !post.veiled && !!(post.text || post.poll || post.words) && { label: t('Duplicar como rascunho'), note: post.media.length ? t('Leva o texto. As fotografias ficam só na original.') : t('Mudas o que quiseres antes de publicar'), icon: CopyPlus, run: () => void rpc('copyPost', { id: post.id }).then(() => { touch('posts'); toast(t('Tens a cópia nos teus rascunhos.')); }, (e: Error) => toast(e.message)) },
+  ];
+}
 export async function endPoll(post: Post, go: () => void) { if (await ask({ title: t('Fechar a sondagem agora?'), text: t('Ninguém vota mais, e quem votou fica a saber o resultado.'), bad: true, yes: t('Encerrar') })) { go(); void post; } }
 
 /** O que mandei esconder, para mudar de ideias. */

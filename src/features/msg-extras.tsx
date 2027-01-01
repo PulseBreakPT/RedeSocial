@@ -3,6 +3,7 @@ import { When } from '../ui/When';
 import { ArrowUpToLine, BellRing, CalendarSearch, Copy, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Pin, Video } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { topicOf } from '../../core/topics';
 import type { Chat, Message } from '../../core/types';
 import { rpc } from '../api/backend';
 import { fire, touch, useDo, useGet } from '../api/queries';
@@ -14,13 +15,14 @@ import { ask } from '../ui/ask';
 import { Button, Empty, Field, Icon, IconButton } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
 import { CheckRow, Row, Stack, Text } from '../ui/kit';
+import type { Items } from '../ui/Menu';
 import { show } from '../ui/modal';
 import { RowsSkeleton } from '../ui/Skeleton';
 import { toast } from '../ui/toast';
 import { call } from './call-state';
 import { ChatFace } from './ChatFace';
 import { gistOf } from './chat-lib';
-import { openWhen, useMarks } from './marks';
+import { openWhen } from './marks';
 
 const base = (c: Chat) => (c.group ? `/grupos/${c.group}/canais/${c.id}` : `/mensagens/${c.id}`);
 function Jump({ chat, onClose }: { chat: Chat; onClose: () => void }) {
@@ -47,15 +49,15 @@ export async function exportChat(chat: Chat) {
     download(`${chat.name.replace(/[^\p{L}\p{N}]+/gu, '-')}.txt`, new Blob([`${chat.name}\n${t('Guardado {when}', { when: fullDate(Date.now()) })}\n\n${lines.join('\n')}\n`], { type: 'text/plain;charset=utf-8' })); toast(t('Conversa guardada, com {n} mensagens.', { n: lines.length }));
   } catch (e) { if (epoch === sessionDraftEpoch()) toast((e as Error).message); }
 }
-/** Uma mensagem: a ligação para ela, e um lembrete só para mim. */
-function More({ m, chat, onClose }: { m: Message; chat: Chat; onClose: () => void }) {
-  const bell = useMarks('responder'), url = absolute(`${base(chat)}?em=${m.id}`), at = bell.when(m.id);
-  return <Dialog title={gistOf(m).slice(0, 60) || t('Mensagem')} onClose={onClose}><ul>
-    <Row flat lead={<Icon as={BellRing} />} title={at ? t('Lembrete para {when}', { when: fullDate(at) }) : t('Lembrar-me de responder')} sub={t('Só tu recebes o lembrete')} onClick={() => { onClose(); openWhen({ title: t('Lembrar-me de responder'), now: at, pick: (n) => bell.set(m.id, n > 0, n ? t('Lembramos-te {when}.', { when: fullDate(n) }) : t('Já não te lembramos.'), n) }); }} />
-    <Row flat lead={<Icon as={Copy} />} title={t('Copiar ligação')} sub={t('Só abre a quem está nesta conversa')} onClick={() => { onClose(); void copy(url).then((ok) => toast(ok ? t('Ligação copiada.') : url)); }} />
-  </ul></Dialog>;
+/** Um nível do menu de uma mensagem: um lembrete só para mim, e a ligação para ela. */
+export async function moreItems(m: Message, chat: Chat): Promise<Items> {
+  const url = absolute(`${base(chat)}?em=${m.id}`), at = (await rpc('getMarks', { kind: 'responder' })).find((k) => k.target === m.id)?.when;
+  const remember = (n: number) => void rpc('mark', { kind: 'responder', target: m.id, on: n > 0, ...(n && { when: n }) }).then(() => { touch(topicOf('mark'), 'chats'); toast(n ? t('Lembramos-te {when}.', { when: fullDate(n) }) : t('Já não te lembramos.')); }, (e: Error) => toast(e.message));
+  return [
+    { label: at ? t('Lembrete para {when}', { when: fullDate(at) }) : t('Lembrar-me de responder'), note: t('Só tu recebes o lembrete'), icon: BellRing, on: !!at, run: () => openWhen({ title: t('Lembrar-me de responder'), now: at, pick: remember }) },
+    { label: t('Copiar ligação'), note: t('Só abre a quem está nesta conversa'), icon: Copy, run: () => void copy(url).then((ok) => toast(ok ? t('Ligação copiada.') : url)) },
+  ];
 }
-export const openMore = (m: Message, chat: Chat) => show((close) => <More m={m} chat={chat} onClose={close} />);
 
 function History({ onClose }: { onClose: () => void }) {
   const { data } = useGet('getCalls'), navigate = useNavigate();

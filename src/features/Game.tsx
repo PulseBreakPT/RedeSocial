@@ -1,19 +1,18 @@
 // Jogos dentro da conversa: galo, quatro em linha, forca e pedra, papel, tesoura.
 import * as stylex from '@stylexjs/stylex';
-import { ArrowLeft, Circle, Gamepad2, Grid3x3, Hand, HandFist, Hourglass, RotateCcw, Scissors, SpellCheck2, X } from 'lucide-react';
+import { Circle, Gamepad2, Grid3x3, Hand, HandFist, Hourglass, RotateCcw, Scissors, SpellCheck2, X } from 'lucide-react';
 import { useState } from 'react';
 import { beats, COLS, landing, LETTERS, lettersOf, LIVES, ROWS } from '../../core/board';
 import type { GameKind, GameView, Message } from '../../core/types';
-import { useDo } from '../api/queries';
+import { fire, useDo } from '../api/queries';
 import { t } from '../lib/i18n';
 import { firstName } from '../lib/util';
 import { bp, c, ease } from '../theme/tokens.stylex';
 import { Avatar, Button, Field, Icon } from '../ui/controls';
 import { Dialog } from '../ui/Dialog';
-import { Line, Stack, Text } from '../ui/kit';
+import { Line, Menu, Stack, Text, type Items } from '../ui/kit';
 import { show } from '../ui/modal';
 import './janelas.css';
-import { paper } from './paper';
 
 const drop = stylex.keyframes({ from: { translate: '0 -160%' }, '70%': { translate: '0 0' }, '84%': { translate: '0 -10%' } }), mark = stylex.keyframes({ from: { opacity: 0, scale: 0.4 } });
 const s = stylex.create({
@@ -54,12 +53,12 @@ export function GameBubble({ m, chat, canPlay }: { m: Message; chat: string; can
     {g.over && canPlay && <Button small icon={RotateCcw} disabled={again.isPending} onClick={() => (g.kind === 'forca' ? openWord(chat) : again.mutate({ chat, kind: g.kind }))}>{t('Jogar outra vez')}</Button>}
   </div>;
 }
-export const openGames = (chat: string) => show((close) => <Games chat={chat} onClose={close} />);
-function Games({ chat, onClose }: { chat: string; onClose: () => void }) { const go = useDo('startGame', { done: onClose }); return <Dialog title={t('Jogar')} onClose={onClose}><ul className="j-jogos">{(Object.keys(GAME) as GameKind[]).map((k, i) => { const sea = paper(i + 1); return <li key={k}><button type="button" data-mar="capa" className={sea.paper} onClick={() => { if (k === 'forca') { onClose(); openWord(chat); } else if (!go.isPending) go.mutate({ chat, kind: k }); }}><Icon as={GAME[k][2]} size={32} /><b>{t(GAME[k][0])}</b><small>{t(GAME[k][1])}</small></button></li>; })}</ul></Dialog>; }
+/** Um nível do menu: toca-se no jogo e começa. */
+export const gameItems = (chat: string, then?: () => void): Items => (Object.keys(GAME) as GameKind[]).map((k) => ({ label: t(GAME[k][0]), note: t(GAME[k][1]), icon: GAME[k][2], run: () => { then?.(); if (k === 'forca') openWord(chat); else fire('startGame', { chat, kind: k }); } }));
 const openWord = (chat: string) => show((close) => <Word chat={chat} onClose={close} />);
 /** A palavra escolhe-se antes de começar; quem adivinha só vê quantas letras tem. */
 function Word({ chat, onClose }: { chat: string; onClose: () => void }) {
   const [word, setWord] = useState(''), go = useDo('startGame', { done: onClose }), ok = /^[\p{L} -]+$/u.test(word.trim()) && lettersOf(word).length > 2, start = () => { if (ok && !go.isPending) go.mutate({ chat, kind: 'forca', word: word.trim() }); };
-  return <Dialog title={t('Jogo da forca')} onClose={onClose} foot={<><Button icon={ArrowLeft} onClick={() => { onClose(); openGames(chat); }}>{t('Outros jogos')}</Button><Button variant="primary" disabled={!ok || go.isPending} onClick={start}>{t('Começar')}</Button></>}><form onSubmit={(e) => { e.preventDefault(); start(); }}><Stack><Field label={t('Palavra ou expressão')} placeholder={t('Pastel de nata')} maxLength={24} autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} hint={t('Três letras diferentes, pelo menos. Os acentos não contam.')} /><Text kind="muted">{t('Quem joga contigo tem seis erros para a descobrir.')}</Text></Stack></form></Dialog>;
+  return <Dialog title={t('Jogo da forca')} onClose={onClose} foot={<><Menu label={t('Outros jogos')} items={() => gameItems(chat, onClose)} trigger={(open, on) => <Button icon={Gamepad2} aria-haspopup="menu" aria-expanded={on} onClick={open}>{t('Outros jogos')}</Button>} /><Button variant="primary" disabled={!ok || go.isPending} onClick={start}>{t('Começar')}</Button></>}><form onSubmit={(e) => { e.preventDefault(); start(); }}><Stack><Field label={t('Palavra ou expressão')} placeholder={t('Pastel de nata')} maxLength={24} autoComplete="off" value={word} onChange={(e) => setWord(e.target.value)} hint={t('Três letras diferentes, pelo menos. Os acentos não contam.')} /><Text kind="muted">{t('Quem joga contigo tem seis erros para a descobrir.')}</Text></Stack></form></Dialog>;
 }
 export const GameIcon = Gamepad2;

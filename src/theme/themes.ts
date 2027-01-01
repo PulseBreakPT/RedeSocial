@@ -20,6 +20,10 @@ export const deckTheme = stylex.createTheme(c, {
 const only = stylex.create({ dark: { colorScheme: 'dark' } });
 export const night = [deckTheme, only.dark];
 
+/** O fundo do menu líquido, para tudo o que nasce dele: janelas, calendários, folhas. É escuro nos dois temas. */
+const water = stylex.createTheme(c, { paper: '#0f1117', wash: '#0f1117', inset: '#1c1f28', hover: '#2a2e39', edge: '#3b3f4b', rule: '#282c36', field: '#8b91a0', ink: '#f4f6f9', second: '#dfe2ea', muted: '#c0c5d1', faint: '#b0b6c3', soft: '#1f2944' });
+export const liquid = [water, only.dark];
+
 /** Contraste reforçado: textos secundários e contornos mais fortes. */
 export const contrast = stylex.createTheme(c, {
   ink: 'light-dark(#000000, #ffffff)', second: 'light-dark(#14171f, #f8f9fc)', muted: 'light-dark(#292929, #e1e1e1)', faint: 'light-dark(#343434, #d7d7d7)', edge: 'light-dark(#888888, #939393)', rule: 'light-dark(#b2b2b2, #646464)', field: 'light-dark(#464646, #c3c3c3)', link: 'light-dark(#173a9e, #c3d2ff)', wash: 'light-dark(#ffffff, #000000)', paper: 'light-dark(#ffffff, #111111)',

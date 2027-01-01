@@ -7,8 +7,8 @@
 .d-conta { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--solid); color: var(--on-solid); font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
 @keyframes d-chega { from { opacity: 0; translate: 0 16px; } }
 
-.d-caixa { position: fixed; inset: auto; margin: 0; padding: 0; width: 360px; border: 0; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), var(--float); outline: 0; opacity: 0; scale: .96; transition: opacity .26s, scale .34s cubic-bezier(.3,.3,.1,1), overlay .34s allow-discrete, display .34s allow-discrete; }
-.d-caixa:popover-open { display: flex; flex-direction: column; opacity: 1; scale: 1; } @starting-style { .d-caixa:popover-open { opacity: 0; scale: .96; } }
+.d-caixa { position: fixed; inset: auto; margin: 0; padding: 0; width: 360px; border: 0; border-radius: 16px; overflow: hidden; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--edge), var(--float); outline: 0; transition: overlay .34s allow-discrete, display .34s allow-discrete; } html[data-calmo='1'] .d-caixa { transition: none; }
+.d-caixa:popover-open { display: flex; flex-direction: column; }
 .d-fundo { right: 24px; bottom: 0; width: 392px; border-radius: 24px 24px 0 0; height: min(680px, calc(100dvh - 80px)); background: #0f1117; box-shadow: 0 0 0 1px #ffffff24, 0 32px 64px -16px #0f1117a6; transform-origin: 100% 100%; }
 .d-sino { width: 440px; max-height: min(720px, calc(100dvh - 88px)); border-radius: 24px; background: #0f1117; box-shadow: 0 0 0 1px #ffffff24, 0 32px 64px -16px #0f1117a6; transform-origin: 85% 0; }
 /* O painel do sino é a página em pequeno: cabeça preta com os separadores, e a lista numa folha. */
