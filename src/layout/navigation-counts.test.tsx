@@ -5,6 +5,7 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import type {Chat,Notice,Person} from '../../core/types';
 import {auth,connect} from '../api/backend';
 import {authQuery,q,queryClient} from '../api/queries';
+import {bareTitle} from '../lib/titulo';
 import {Shell} from './Shell';
 import {entryRoute} from '../routes';
 const slow={timeout:15000};
@@ -26,6 +27,12 @@ it('expõe as contagens completas, não o limite visual, no desktop, mobile e ga
  expect(within(side).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Notificações (101 por ver)'})).toBeTruthy();expect(within(side).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();
  expect(within(mobile).getByRole('link',{name:'Mensagens (101 por ler)'})).toBeTruthy();fireEvent.click(within(mobile).getByRole('button',{name:'Menu (1 pedido de amizade)'}));
  const drawer=await screen.findByRole('dialog',{name:'Menu'},slow);expect(within(drawer).getByRole('link',{name:'Notificações (101 por ver)'})).toBeTruthy();expect(within(drawer).getByRole('link',{name:'Amigos (1 pedido de amizade)'})).toBeTruthy();expect(within(drawer).getByText('99')).toBeTruthy();
+},45000);
+it('na barra de baixo as mensagens trazem o número, e o separador do navegador também',async()=>{
+ document.head.innerHTML='<title>Lusorae</title>';await draw();const mobile=await screen.findByRole('navigation',{name:'Acessos principais'},slow);await act(async()=>seed());
+ const tab=await within(mobile).findByRole('link',{name:'Mensagens (101 por ler)'},slow);expect(tab.querySelector('[data-conta]')?.textContent).toBe('99+');
+ expect(document.title).toBe('(99+) Lusorae');document.title='Amigos | Lusorae';await vi.waitFor(()=>expect(document.title).toBe('(99+) Amigos | Lusorae'),slow);expect(bareTitle()).toBe('Amigos | Lusorae');
+ await act(async()=>seed(true));await vi.waitFor(()=>expect(document.title).toBe('Amigos | Lusorae'),slow);
 },45000);
 it('atualiza o plural e retira a contagem ao chegar a zero',async()=>{
  await draw();const side=await screen.findByRole('navigation',{name:'Navegação principal'},slow);await act(async()=>queryClient.setQueryData(q('getPeople').queryKey,[person,{...person,id:'segundo-pedido'}]));await within(side).findByRole('link',{name:'Amigos (2 pedidos de amizade)'},slow);

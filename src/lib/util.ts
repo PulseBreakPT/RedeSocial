@@ -37,6 +37,8 @@ export const toLocal = (ts: number) => new Date(ts - new Date(ts).getTimezoneOff
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.calmo === '1';
 export const initials = (name: string) => { const w = name.trim().split(/\s+/); return ((w[0]?.[0] ?? '') + (w.length > 1 ? w.at(-1)![0] : '')).toUpperCase(); };
+/** Dias de calendário que faltam para uma data. */
+export const daysTo = (at: number) => Math.max(0, Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5));
 export const firstName = (name: string) => name.split(' ')[0]!;
 export const absolute = (path: string) => new URL(import.meta.env.BASE_URL.replace(/\/$/, '') + path, location.origin).href;
 export async function copy(text: string) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }

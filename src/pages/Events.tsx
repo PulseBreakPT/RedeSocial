@@ -35,7 +35,7 @@ import { locale, t } from '../lib/i18n';
 import { ics } from '../lib/ics';
 import { Bilhete } from '../features/pecas/Bilhete';
 import { openQr } from '../features/qr';
-import { absolute, clock, download, fold, fullDate, plural, firstName } from '../lib/util';
+import { absolute, clock, daysTo, download, fold, fullDate, plural, firstName } from '../lib/util';
 import { deckTheme } from '../theme/themes';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { ask } from '../ui/ask';
@@ -58,7 +58,7 @@ const s = stylex.create({
   plan: { display: 'grid', marginTop: 10 }, step: { display: 'grid', gridTemplateColumns: '64px minmax(0, 1fr)', gap: 8, alignItems: 'baseline', paddingBlock: 10, borderTopWidth: { default: 1, ':first-child': 0 }, borderTopStyle: 'solid', borderTopColor: c.rule }, hour: { fontFamily: font.figures, fontSize: 20, fontWeight: 600, lineHeight: 1 }, hourOn: { color: c.link },
   together: { display: 'flex', flexWrap: { default: 'nowrap', '@media (max-width: 379px)': 'wrap' }, gap: 8, marginBottom: 12 }, sheet: { display: 'flex', flexWrap: 'wrap', gap: { default: 16, [bp.phone]: 12 }, alignItems: 'start' }, facts: { flexGrow: 1, flexBasis: 240, display: 'grid', gap: 12 }, fact: { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 16 },
 });
-const daysTo = (at: number) => Math.max(0, Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5)), over = (e: EventView) => e.end < Date.now();
+const over = (e: EventView) => e.end < Date.now();
 /** O dia em grande. Com vários à escolha, diz quantos são. */
 const When = ({ e: { at, days }, big }: { e: EventView; big?: boolean }) => { const d = new Date(at); if (days) return <span {...stylex.props(big && deckTheme, s.date, big && s.dateBig)}><span {...stylex.props(s.day, big && s.dayBig)}>{days.length}</span><span {...stylex.props(s.month, big && s.monthBig)}>{t('dias')}</span></span>; return <time dateTime={d.toISOString()} {...stylex.props(big && deckTheme, s.date, big && s.dateBig)}><span {...stylex.props(s.day, big && s.dayBig)}>{d.getDate()}</span><span {...stylex.props(s.month, big && s.monthBig)}>{d.toLocaleDateString(locale, { month: big ? 'long' : 'short' })}</span></time>; };
 const where = (e: EventView, day?: boolean) => [e.days ? t('Dia por escolher') : new Date(e.at).toLocaleString(locale, { ...(day && { weekday: 'long' }), hour: '2-digit', minute: '2-digit' }), e.place, !!e.group && !e.place?.includes(e.group.name) && e.group.name].filter(Boolean).join(', ') + (e.seats ? ` (${seatsLeft(e)!.toLowerCase().replaceAll(' ', '\u00a0')})` : '');

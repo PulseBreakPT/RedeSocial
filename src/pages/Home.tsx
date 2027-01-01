@@ -39,9 +39,10 @@ function Near({ margin, children }: { margin: number; children: ReactNode }) {
   return near ? <Suspense fallback={null}>{children}</Suspense> : <div aria-hidden="true" ref={observe} />;
 }
 const Cara = lazy(() => import('../features/FirstFace').then((m) => ({ default: m.NoFace })));
+const Novidades = lazy(() => import('../features/Novidades'));
 const Semana = lazy(() => import('../features/montra/Semana'));
 // Poucos e espaçados: o Início é das publicações.
-const BETWEEN = { 3: <Slot><CafeSlot /><Start /></Slot>, 7: <Slot><Today /><Return /></Slot>, 12: <Near margin={40}><Slot><ShotsSlot /><Semana /></Slot></Near>, 18: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
+const BETWEEN = { 3: <Slot><CafeSlot /><Start /></Slot>, 5: <Near margin={400}><Slot><Novidades /></Slot></Near>, 7: <Slot><Today /><Return /></Slot>, 12: <Near margin={40}><Slot><ShotsSlot /><Semana /></Slot></Near>, 18: <Near margin={900}><Topics title="Explora por assunto" /></Near> };
 const KEY = 'largo:feed', read = () => { try { const value = (import.meta.env.VITE_REVIEW_PREFIX==='1'?sessionState():sessionStorage).getItem(KEY); return value === 'aSeguir' ? null : value; } catch { return null; } };
 const tabs = () => [
   { id: 'paraTi', label: t('Para ti'), icon: House },

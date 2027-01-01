@@ -19,4 +19,4 @@
 .g-corre > * { scroll-snap-align: start; }
 .g-conta { font-variant-numeric: tabular-nums; }
 .g-topo .g-eu small { display: flex; flex-wrap: wrap; gap: 0 8px; } .g-eu small i { font-style: normal; }
-.g-novo { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--solido); }
+.g-novo { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--solido); color: var(--no-solido); font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }

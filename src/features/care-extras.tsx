@@ -62,11 +62,13 @@ const all = (v: S['mensagens']) => ({ verAmigos: v, mensagens: v, mencoes: v, co
 const PRESETS: [string, string, string, Set][] = [
   ['aberta', 'Aberta', 'Toda a gente te encontra, comenta e escreve. Boa para conhecer pessoas.', { privado: false, online: true, ...all('todos'), pedidos: 'todos' }],
   ['amigos', 'Entre amigos', 'Só os amigos veem o que publicas e te escrevem. Quem te conhece ainda te pode pedir amizade.', { privado: true, online: true, ...all('amigos') }],
-  ['reservada', 'Reservada', 'Como entre amigos, sem mostrar quando estás por cá, a tua lista de amigos nem onde estás.', { privado: true, online: false, ...all('amigos'), verAmigos: 'ninguem', mapa: 'ninguem', aniversario: 'ninguem' }],
+  ['reservada', 'Reservada', 'Como entre amigos, sem mostrar quando estás por cá, a tua lista de amigos, as tuas novidades nem onde estás.', { privado: true, online: false, ...all('amigos'), verAmigos: 'ninguem', mapa: 'ninguem', aniversario: 'ninguem', novidades: false }],
 ];
+/** O que vale uma definição que ainda ninguém mexeu. */
+const held = (s: S, k: string) => s[k as keyof S] ?? (k === 'novidades' ? s.verAmigos !== 'ninguem' : 'ninguem');
 export function Checkup({ me }: { me: Me }) {
-  const s = me.settings, set = useDo('updateSettings', { also: ['posts'] }), list = PRESETS.filter(([k]) => !me.minor || k !== 'aberta'), now = [...list].reverse().find(([, , , v]) => Object.entries(v).every(([k, x]) => (s[k as keyof S] ?? 'ninguem') === x));
-  const pick = (k: string) => { const v = PRESETS.find((p) => p[0] === k)![3], old = Object.fromEntries(Object.keys(v).map((n) => [n, s[n as keyof S] ?? 'ninguem'])) as Set; set.mutate(v, { onSuccess: () => toast(t('Já está. Podes acertar cada coisa em baixo.'), { action: { label: t('Voltar atrás'), run: () => set.mutate(old) } }) }); };
+  const s = me.settings, set = useDo('updateSettings', { also: ['posts'] }), list = PRESETS.filter(([k]) => !me.minor || k !== 'aberta'), now = [...list].reverse().find(([, , , v]) => Object.entries(v).every(([k, x]) => held(s, k) === x));
+  const pick = (k: string) => { const v = PRESETS.find((p) => p[0] === k)![3], old = Object.fromEntries(Object.keys(v).map((n) => [n, held(s, n)])) as Set; set.mutate(v, { onSuccess: () => toast(t('Já está. Podes acertar cada coisa em baixo.'), { action: { label: t('Voltar atrás'), run: () => set.mutate(old) } }) }); };
   return <Block title={t('Privacidade à tua medida')} sub={t('Diz-nos como queres estar por cá e acertamos tudo de uma vez.')}><Chips label={t('Como queres estar')} value={now?.[0]} onChange={pick} options={list.map(([k, n]) => [k, t(n)] as const)} /><Text>{now ? t(now[2]) : t('Tens uma mistura feita por ti. Se escolheres uma destas, as opções em baixo mudam.')}</Text><Line gap={8} wrap><GoButton small to={`/perfil/${me.handle}?como=publico`}>{t('Ver como me veem')}</GoButton><Button small onClick={() => show((close) => <Tidy onClose={close} />)}>{t('Limitar publicações antigas')}</Button></Line></Block>;
 }
 

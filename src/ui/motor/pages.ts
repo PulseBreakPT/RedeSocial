@@ -1,4 +1,5 @@
 // Ir e voltar: cada mudança de página mexe-se para o lado que faz sentido, e no telemóvel espreita-se a anterior antes de largar.
+import { bareTitle } from '../../lib/titulo';
 import { t } from '../../lib/i18n';
 import { feel } from '../../lib/touch';
 import { still } from '../motion';
@@ -19,12 +20,12 @@ export function heading(e: MouseEvent) {
 
 // ---------- a página de onde se veio ----------
 interface Left { nodes: HTMLElement[]; y: number; title: string }
-const trail = new Map<number, Left>(); let at = here(), y = scrollY, title = document.title;
+const trail = new Map<number, Left>(); let at = here(), y = scrollY, title = bareTitle();
 /** O que o React acaba de tirar da página ainda está inteiro: guarda-se tal como estava, sem copiar nada. */
 export function turned(list: MutationRecord[]) {
   const host = main(), gone = list.filter((m) => m.target === host).flatMap((m) => [...m.removedNodes]).filter((n): n is HTMLElement => n instanceof HTMLElement), now = here();
   if (gone.length && now !== at) { if (now > at) trail.set(now - 1, { nodes: gone, y, title }); for (const k of trail.keys()) if (k >= now || k < now - 3) trail.delete(k); }
-  if (now !== at) { at = now; y = scrollY; cover(); shrink(true); } title = document.title; edge.hidden = !inside();
+  if (now !== at) { at = now; y = scrollY; cover(); shrink(true); } title = bareTitle(); edge.hidden = !inside();
 }
 const inside = () => at > 0 && matchMedia('(pointer: coarse)').matches && parts(location.pathname).length > 0;
 /** Mudou-se de página, mesmo que o React tenha aproveitado a que lá estava. */
@@ -62,7 +63,7 @@ export function peek(e: PointerEvent, now?: PointerEvent) {
 export function cover() {
   const strip = document.querySelector<HTMLElement>('[data-compacta]'), h1 = document.querySelector('#conteudo h1'), word = document.querySelector<HTMLElement>('[data-barra] [data-palavra]');
   // Sem capa, o título grande sai por cima e passa para a barra.
-  if (word) { const top = word.closest('[data-barra]')!.getBoundingClientRect().bottom; if (!strip && h1 && scrollY > 0 && parts(location.pathname).length && h1.getBoundingClientRect().bottom < top + 6) word.dataset.palavra = document.title.split(' | ')[0]; else if (word.dataset.palavra) word.dataset.palavra = ''; }
+  if (word) { const top = word.closest('[data-barra]')!.getBoundingClientRect().bottom; if (!strip && h1 && scrollY > 0 && parts(location.pathname).length && h1.getBoundingClientRect().bottom < top + 6) word.dataset.palavra = bareTitle().split(' | ')[0]; else if (word.dataset.palavra) word.dataset.palavra = ''; }
   let show = 0, line = document.querySelector('[data-barra]')?.getBoundingClientRect().bottom ?? 0;
   if (strip && h1) { const top = strip.getBoundingClientRect().top, k = between(Math.min((top + 14 - h1.getBoundingClientRect().bottom) / 44 + 1, scrollY / 44), 0, 1); show = still() ? Math.round(k) : k; strip.style.setProperty('--k', show.toFixed(3)); strip.inert = show < 0.5; if (show >= 0.5) line = strip.firstElementChild!.getBoundingClientRect().bottom; }
   // Os cantos redondos só nascem quando a folha chega à barra. Antes disso está lá a moldura, e recortavam-na.

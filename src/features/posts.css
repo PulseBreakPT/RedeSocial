@@ -4,7 +4,7 @@ article[data-p] > div { --lado: 16px; padding-bottom: 4px; }
 [data-p] > :not([data-ficha]) {
   & > header { margin-top: 10px; padding-left: 52px; }
   & [data-autor] { min-height: 24px; line-height: 1.4; }
-  & [data-autor] > span:last-child { display: inline; margin-left: 6px; }
+  & [data-autor] > [data-quando] { display: inline; margin-left: 6px; }
   & [data-conteudo] { padding-left: 52px; }
   & [data-texto] { padding-top: 2px; font: 400 1rem/1.45 'DM Sans', system-ui, sans-serif; letter-spacing: -.008em; }
   & [data-texto][data-breve] { font: 600 20px/1.35 Manrope, sans-serif; letter-spacing: -.025em; }
