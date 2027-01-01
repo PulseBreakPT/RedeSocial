@@ -13,10 +13,49 @@ concurrency:
   group: site-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# As partes que não dependem umas das outras correm ao mesmo tempo, cada uma na
+# sua máquina. «verificar» só passa se todas passarem, e só depois se publica.
 jobs:
-  verificar:
-    outputs:
-      pages_artifact_name: ${{ steps.pages_artifact.outputs.name }}
+  seguranca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run security:test
+      - run: node --test scripts/pages-artifact-contract.test.mjs
+      - run: npm run security:history
+      - run: npm audit --audit-level=high
+      # Confirma que cada pacote instalado foi assinado pelo registo do npm.
+      - run: npm audit signatures
+      - run: npm run typecheck
+
+  testes:
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.parte }}/4
+
+  banco:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Base descartável local à CI; não usa dados ou credenciais de produção.
@@ -37,21 +76,12 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run security:test
-      - run: node --test scripts/pages-artifact-contract.test.mjs
-      - run: npm run security:history
-      - run: npm audit --audit-level=high
-      # Confirma que cada pacote instalado foi assinado pelo registo do npm.
-      - run: npm audit signatures
-      - run: npm run typecheck
-      - run: npm test
       - name: Testar transações, ficheiros e API em PostgreSQL isolado
         env:
           CI_PG_PASSWORD: local_ci_only
@@ -66,6 +96,21 @@ jobs:
           npm test -- server/server.test.ts
           test -n "$CI_PG_RECOVERY_CONTAINER"
           npm test -- server/recovery-postgres.test.ts
+
+  demonstracao:
+    outputs:
+      pages_artifact_name: ${{ steps.pages_artifact.outputs.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}
@@ -92,7 +137,19 @@ jobs:
         with:
           name: ${{ steps.pages_artifact.outputs.name }}
           path: dist
-      # O build do servidor sobrescreve dist: só depois de guardar a demonstração Pages.
+
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build:server
       - name: Confirmar fingerprint público da compilação normal
         run: |
@@ -131,6 +188,20 @@ jobs:
 
       - name: Validar página institucional em Chromium
         run: node scripts/public-landing-browser.mjs
+
+  verificar:
+    if: always()
+    needs: [seguranca, testes, banco, demonstracao, servidor]
+    outputs:
+      pages_artifact_name: ${{ needs.demonstracao.outputs.pages_artifact_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Uma parte saltada ou cancelada conta como falha.
+      - name: Confirmar que todas as partes passaram
+        env:
+          PARTES: ${{ toJSON(needs.*.result) }}
+        run: jq -e 'length == 5 and all(. == "success")' <<< "$PARTES"
 
   # Precisa de Settings → Pages → Source: GitHub Actions.
   publicar:

@@ -65,5 +65,9 @@ export default defineConfig({
       { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 3, priority: 1 },
     ] } } },
   },
-  test: { environment: 'jsdom', maxWorkers:4, testTimeout:20000, hookTimeout:20000, include: ['{src,core,server}/**/*.test.{ts,tsx}'] },
+  // O motor e o servidor correm no Node, como na rede real; só a interface precisa de um navegador a fingir, que custa tempo a abrir em cada ficheiro.
+  test: { maxWorkers: 4, projects: [
+    { extends: true, test: { name: 'interface', environment: 'jsdom', testTimeout: 20000, hookTimeout: 20000, include: ['src/**/*.test.{ts,tsx}'] } },
+    { extends: true, test: { name: 'motor', environment: 'node', testTimeout: 20000, hookTimeout: 20000, include: ['{core,server}/**/*.test.{ts,tsx}'] } },
+  ] },
 });
