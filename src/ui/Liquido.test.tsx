@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { Liquido } from './Liquido';
 
 const at = { x: 300, y: 80, w: 44, h: 44 }, item = (name: string) => screen.getByRole('menuitem', { name, hidden: true }), seta = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
@@ -24,4 +25,8 @@ it('num segundo nível, deslizar o dedo para a direita recua; pouco, não faz na
   const k = abre(), dedo = (type: string, x: number) => act(() => { item('Voltar').dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { isPrimary: true, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, clientX: x, clientY: 200 })); });
   fireEvent.click(item('Listas')); dedo('pointerdown', 100); dedo('pointermove', 130); dedo('pointerup', 130); expect(item('Voltar')).toBeTruthy();
   dedo('pointerdown', 100); dedo('pointermove', 130); dedo('pointermove', 220); dedo('pointerup', 220); expect(screen.queryByRole('menuitem', { name: 'Voltar', hidden: true })).toBeNull(); expect(item('Áudio')).toBeTruthy(); expect(k.a).not.toHaveBeenCalled(); expect(k.onClose).not.toHaveBeenCalled();
+});
+it('mexer a forma não volta a pintar o menu: nada se recorta nem muda de tamanho em cada fotograma', () => {
+  const s = readFileSync('src/ui/Liquido.tsx', 'utf8'), css = readFileSync('src/ui/liquido.css', 'utf8'), d = s.slice(s.indexOf('const draw = '), s.indexOf('const estende = ')), escritos = [...d.matchAll(/style\.(\w+) =/g)].map((m) => m[1]);
+  expect(escritos.length).toBeGreaterThan(2); expect(escritos.filter((k) => k !== 'transform' && k !== 'opacity')).toEqual([]); expect(d).not.toMatch(/clipPath|getBoundingClientRect|offset(Width|Height)|getComputedStyle/); expect(css).not.toMatch(/\.lm-nivel > \*/);
 });

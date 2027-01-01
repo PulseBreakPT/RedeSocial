@@ -30,11 +30,11 @@ export function derrama(el: HTMLElement, de: From, to: From, sai = false, then?:
   k.sobe = to.h > k.b - k.t ? to.y + to.h / 2 < (k.t + k.b) / 2 : k.sobe; k.to = to; k.sai = sai; k.then = then; k.x = r.left; k.y = r.top; k.vo += abano; vivas.set(el, k);
   // A cor da peça prolonga-se para fora da caixa: é o que enche as barrigas da superfície.
   el.style.setProperty('--agua', getComputedStyle(el).backgroundColor); el.dataset.liquida = ''; pinta(el, k); if (sai) setTimeout(() => { if (vivas.get(el) === k && k.sai) assenta(el); }, 260); if (k.raf) return true;
-  let last = performance.now(); const agua = rich(), passo = (now: number) => {
-    const dt = Math.min(.032, Math.max(0, now - last) / 1000), g = k.to; last = now; if (!el.isConnected) { k.raf = 0; vivas.delete(el); return; }
-    const lados = k.sai ? { stiff: 760, damp: 54 } : { stiff: 340, damp: 28 }, longe = k.sai ? { stiff: 900, damp: 60 } : { stiff: 420, damp: 31 }, perto = k.sai ? lados : { stiff: 360, damp: 32 };
+  let last = 0; const agua = rich(), passo = (now: number) => {
+    const dt = last ? Math.min(.05, Math.max(0, now - last) / 1000) : 1 / 60, g = k.to; last = now; if (!el.isConnected) { k.raf = 0; vivas.delete(el); return; }
+    /* As mesmas molas do menu: passa-se de um para o outro sem mudar de andamento. */ const lados = k.sai ? { stiff: 620, damp: 50 } : { stiff: 270, damp: 28 }, longe = k.sai ? { stiff: 740, damp: 54 } : { stiff: 330, damp: 31 }, perto = k.sai ? lados : { stiff: 300, damp: 31 };
     [k.l, k.vl] = tick(k.l, k.vl, g.x, dt, lados); [k.r, k.vr] = tick(k.r, k.vr, g.x + g.w, dt, lados); [k.t, k.vt] = tick(k.t, k.vt, g.y, dt, k.sobe ? longe : perto); [k.b, k.vb] = tick(k.b, k.vb, g.y + g.h, dt, k.sobe ? perto : longe);
-    if (agua && k.sai) k.o = k.q = k.vo = k.vq = 0; else if (agua) { const bal = { stiff: 380, damp: 14 }; [k.o, k.vo] = tick(k.o, k.vo, between((k.vb - k.vt) * .005, -16, 16), dt, bal); [k.q, k.vq] = tick(k.q, k.vq, between((k.vl + k.vr) * .003, -8, 8), dt, bal); }
+    if (agua && k.sai) k.o = k.q = k.vo = k.vq = 0; else if (agua) { const bal = { stiff: 200, damp: 17 }; [k.o, k.vo] = tick(k.o, k.vo, between((k.vb - k.vt) * .005, -16, 16), dt, bal); [k.q, k.vq] = tick(k.q, k.vq, between((k.vl + k.vr) * .003, -8, 8), dt, bal); }
     if (Math.abs(g.x - k.l) + Math.abs(g.x + g.w - k.r) + Math.abs(g.y - k.t) + Math.abs(g.y + g.h - k.b) + Math.abs(k.o) + Math.abs(k.q) < .8 && Math.abs(k.vl) + Math.abs(k.vr) + Math.abs(k.vt) + Math.abs(k.vb) + Math.abs(k.vo) + Math.abs(k.vq) < 16) { k.raf = 0; return assenta(el); }
     pinta(el, k); k.raf = requestAnimationFrame(passo);
   }; k.raf = requestAnimationFrame(passo); return true;
