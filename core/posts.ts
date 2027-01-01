@@ -17,6 +17,7 @@ import { dropNotices, erasePost, eyes, mutuals, paused } from './people';
 import { showsBirthday } from './birthdays';
 import { sore, tender } from './sinais';
 import { bool, Fault, id, int, list, none, obj, one, opt, text, url, type Infer } from './schema';
+import { naDuvida } from './porteiro';
 import { mediaIn, useMedia, withoutMediaTags } from './stories';
 import { clip, DAY, day, fold, hashtags, HOUR, links, mentions, newId } from './text';
 import { AUDIENCES, REACTIONS, RECUR, WORD_STYLES } from './types';
@@ -541,6 +542,8 @@ export const posts = {
   editPost: write('posts', obj({ /** Só numa agendada pela equipa. */ every: opt(one('nao', ...RECUR)), id, text: opt(text(5000)), audience: opt(one(...AUDIENCES)), comments: opt(one('todos', 'amigos', 'ninguem', 'mencionados')), hideCounts: opt(bool), place: opt(text(80)), at: opt(int(0, 9e15)), alt: opt(list(text(500), 10)), ai: opt(bool), sensitive: opt(bool), warn: opt(text(60)), but: opt(list(id, 100)), tagged: opt(list(id, 20)), /** Mudar o aspeto, a ordem, ou retirar. Não serve para juntar ficheiros. */ media: opt(list(mediaIn, 10)) }), (x, i) => {
     const p = postRow(x, i.id); if (!isMine(x, p)) ban('Só quem publicou pode editar.'); if (p.veil && (i.place || i.tagged?.length || i.media?.some((m) => m.tags?.length))) ban('Sem nome não dá para marcar pessoas nem indicar o local.'); const { id: _i, alt, at, text: t, but, tagged, media, every, ...rest } = i, kept = media?.flatMap(({ id: mid, kind: _k, ...e }) => { const o = p.media.find((k) => k.id === mid); if (!o) return []; const { alt: _a, filter: _f, from: _g, to: _t, captions: _c, ...file } = withoutMediaTags(o); const {tags,...edit}=e;return [{ ...file, ...edit, ...(o.kind==='foto'&&tags?.length&&{tags}) } as T.MediaUse]; }), gone = kept ? p.media.filter((k) => !kept.some((n) => n.id === k.id)).map((k) => k.id) : [];
     communityWords(x,p.group,t??p.text);
+    // O que o computador tapou só uma pessoa da equipa destapa.
+    if (rest.sensitive === false && p.media.some((m) => naDuvida(x, m.id))) ban('Esta imagem está à espera de que alguém da equipa a veja. Até lá fica tapada.');
     if(rest.place&&!allowsPostPlace(x,{...p,tagged:tagged??p.tagged}))ban('Remove o local: esta funcionalidade só pode incluir pessoas adultas.');
     if (kept && !kept.length && !(t ?? p.text) && !p.poll && !p.words && !p.event && !p.quote) throw new Fault('Assim a publicação fica vazia. Se já não a queres, apaga-a.');
     if (every) { if (p.status !== 'agendado' || !p.group || p.chain || rank(memberOf(x, p.group)) < 1) ban('Só dá para repetir o que a equipa de uma comunidade agenda.'); x.db.posts.patch(p.id, { every: every === 'nao' ? undefined : every }); }

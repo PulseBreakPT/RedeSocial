@@ -11,6 +11,7 @@ import { canEnter, endRoom } from './rooms';
 import { erasePost } from './people';
 import { showComment, WEIGHTS } from './posts';
 import { bool, Fault, id, int, none, obj, one, opt, text, url } from './schema';
+import { naDuvida } from './porteiro';
 import { flags, HURTS } from './palavras';
 import { reader } from './stories';
 import { DAY, day, fold, HOUR, links, newId } from './text';
@@ -82,9 +83,13 @@ function crowd(x: Ctx, target: string) {
 }
 /** Deteção automática. Nunca apaga sozinha: põe na fila para uma pessoa decidir. */
 export function screen(x: Ctx, target: string, what: 'publicacao' | 'comentario' | 'historia', owner: string, t: string, /** O que também se lê: cartões, opções de uma sondagem. */ more: string[] = []) {
+  // A deteção lê o que foi mesmo escrito, antes de se trocarem palavras.
+  for (const [now, was] of x.dito ?? []) { t = t.replace(now, () => was); more = more.map((k) => (k === now ? was : k)); }
   const f = fold(t), found = flags([t, ...more].filter(Boolean).join('\n')), all = [t, ...more].filter(Boolean).join('\n'), put = (reason: string, note: string) => file(x, { by: 'sistema', target, what, owner, reason, note, proof: all.slice(0, 600), auto: true }); for (const k of found) put(k.reason, k.note); if (what === 'comentario' && found.some((k) => HURTS.includes(k.reason))) crowd(x, target);
   if (links(t).length > 4) put('spam', 'Muitas ligações na mesma publicação'); const root = x.db.posts.get(target)?.mirror, same = f.length > 25 ? [...x.db.posts.by('author', owner), ...x.db.posts.by('veil', owner), ...x.db.comments.by('author', owner), ...x.db.comments.by('veil', owner)]/* A mesma publicação feita de uma vez em várias comunidades é uma só. */.filter((p) => p.id !== target && !(root && (p.id === root || ('mirror' in p && p.mirror === root))) && p.at > x.now - HOUR && fold(p.text) === f).length : 0; if (same >= 2) put('spam', `O mesmo texto ${same + 1} vezes numa hora`);
 }
+/** Uma imagem que uma pessoa tem de ver: o computador ficou na dúvida, ou não a conseguiu abrir. */
+export const porVer = (x: Ctx, what: What, target: string, note: string) => { const f = find(x, what, target); if (f) file(x, { by: 'sistema', target, what, owner: f.owner, reason: 'nudez', note, proof: f.proof.slice(0, 600), auto: true }); };
 reader.story = (x, s) => screen(x, s.id, 'historia', s.author, s.text, s.stickers.flatMap((k) => [k.text, ...(k.options ?? [])]));
 /** Sinais de conta falsa, cada um com a sua razão. */
 export function suspicion(x: Ctx, u: T.UserRow) {
@@ -295,6 +300,8 @@ export const mod = {
     if (i.do.startsWith('suspender') || i.do === 'encerrar') { const target = need(x.db.users.get(r.owner), 'Esta conta já não existe.'); if (target.status !== 'ativa' && !(target.status === 'suspensa' && (target.until ?? Infinity) <= x.now)) ban('A conta já está suspensa ou inativa.'); previous = { status: target.status, until: target.until }; appliedUntil = i.do === 'encerrar' ? undefined : x.now + (i.do === 'suspender7' ? 7 : 30) * DAY; x.db.users.patch(r.owner, { status: 'suspensa', until: appliedUntil }); }
     // Só as denúncias equivalentes e livres ficam ligadas à decisão, preservando o relato original.
     for (const k of x.db.reports.by('target', r.target)) if (k.state === 'aberta' && k.what === r.what && k.reason === r.reason && (k.id === r.id || (!k.on && !k.again && !k.up))) { x.db.reports.patch(k.id, { state: 'fechada', decision: i.do, mod: x.me, closed: x.now, decisionWhy: i.why, previous: k.id === r.id ? previous : undefined, appliedUntil, actionCase: k.id !== r.id ? r.id : undefined, log: addLog(x, k, `${LABEL[i.do]}: ${i.why}`) }); if(k.outside?.email){const msg=reportDecisionEmail(i.do!=='nada');x.env.write?.(k.outside.email,msg.subject,msg.body);} else if (!k.auto) notify(as(x, 'sistema'), k.by, 'moderacao', { href: '/definicoes/casos', key: k.id, text: i.do === 'nada' ? 'Analisámos a tua denúncia e não aplicámos uma medida. Consulta a fundamentação no teu historial.' : 'Analisámos a tua denúncia e tomámos medidas. Obrigado por avisares.' }); }
+    // Foi falso alarme: destapa-se, e a mesma imagem não volta a levantar dúvidas.
+    if (i.do === 'nada' && r.auto && r.reason === 'nudez' && r.what === 'publicacao') { const p = x.db.posts.get(r.target), ours = p?.media.filter((m) => naDuvida(x, m.id)) ?? []; if (ours.length) { for (const m of ours) x.db.media.patch(m.id, { nu: 0 }); if (!p!.warn) x.db.posts.patch(p!.id, { sensitive: undefined }); } }
     if (i.do !== 'nada') notify(as(x, 'sistema'), r.owner, 'moderacao', { href: '/definicoes/casos', key: r.id, text: 'Há uma decisão da equipa. Consulta a fundamentação no teu historial.' }); audit(x, `${LABEL[i.do]}: ${i.why}`, r.target); changed(x, [x.me, r.owner], 'mod', 'posts', 'me');
   }),
   /** O que a moderação decidiu sobre mim, com direito a recurso. */

@@ -58,7 +58,7 @@ export interface Happening { kind: 'amizade' | 'fotografia' | 'comunidade'; id: 
 export interface ListRow { id: string; user: string; name: string; people: string[]; at: number }
 
 export type MediaKind = 'foto' | 'video' | 'audio' | 'ficheiro';
-export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; at: number }
+export interface MediaRow { id: string; owner: string; kind: MediaKind; mime: string; name: string; size: number; w?: number; h?: number; dur?: number; ai?: boolean; /** Quanto parece ter nudez, de 0 a 100. Só existe depois de verificada. */ nu?: number; at: number }
 /** Edição não destrutiva: o ficheiro fica intacto e isto diz como o mostrar. */
 export interface MediaUse {
   id: string; kind: MediaKind; alt?: string; name?: string; size?: number; w?: number; h?: number; dur?: number;

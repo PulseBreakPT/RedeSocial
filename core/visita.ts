@@ -1,4 +1,5 @@
 // Entrar sem conta: responder a um encontro ou participar numa chamada, só com a ligação que alguém abriu de propósito.
+import { limpa } from './pudim';
 import { boxOf, closeBox, fresh, guestFace, guestsIn, leave } from './convidados';
 import { active, age, as, ban, canSeeGroup, changed, need, notify, write, type Ctx } from './ctx';
 import { endOf, eventRow, fillSeats, isHost, occupied, plusOf, say, seesEvent } from './events';
@@ -12,7 +13,7 @@ const KEY = /^[A-Za-z0-9_-]{32}$/, MOST = 100, QUEUE = 10, KEPT = 7 * DAY;
 const secret: Check<string> = (v, at) => { const s = raw(40)(v, at); if (!KEY.test(s)) throw new Fault('Esta ligação já não está aberta.', 'nada'); return s; };
 const closed = (): never => { throw new Fault('Esta ligação já não está aberta.', 'nada'); };
 /** Um nome que se lê. Sem ligações nem sinais que só servem para enganar quem o vê. */
-export function visitName(v: string) { const s = v.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim(); if (s.length < 2 || s.length > 40 || !/\p{L}/u.test(s) || /[@#<>/\\]|https?:|www\.|\.[a-z]{2,}(\b|$)/i.test(s)) throw new Fault('Escreve o teu nome, entre 2 e 40 letras, sem ligações.'); return s; }
+export function visitName(v: string) { const s = limpa(v.normalize('NFC')).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim(); if (s.length < 2 || s.length > 40 || !/\p{L}/u.test(s) || /[@#<>/\\]|https?:|www\.|\.[a-z]{2,}(\b|$)/i.test(s)) throw new Fault('Escreve o teu nome, entre 2 e 40 letras, sem ligações.'); return s; }
 const names = (t: string) => t.replace(/@[\p{L}\p{N}_.]+/gu, '@…');
 
 // ---------- encontros ----------
