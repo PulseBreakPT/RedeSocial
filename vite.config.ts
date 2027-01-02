@@ -39,6 +39,9 @@ const early: Plugin = {
   } },
 };
 
+/** A demonstração não envia emails: mostra só o código no ecrã. Os textos completos vão só para o servidor. */
+const semCorreio: Plugin = { name: 'largo:sem-correio', apply: 'build', enforce: 'pre', load: (id) => (!process.env.VITE_API && id.endsWith('/core/emailTemplates.ts') ? `const nada = () => ({ subject: '', body: '' }); export const verificationEmail = (_s, _p, code) => ({ subject: '', body: 'Código: ' + code }); export { ${['welcomeEmail', 'newDeviceEmail', 'credentialEmail', 'reportReceiptEmail', 'reportDecisionEmail', 'activityEmail', 'reservedSafetyEmail'].map((k) => `nada as ${k}`).join(', ')} };` : undefined) };
+
 /** Os ficheiros partilhados trazem no nome todas as páginas que os usam: fica só a primeira parte. */
 const short = (name: string) => name.split('~')[0]!.replace(/\.css$/, '');
 
@@ -49,7 +52,7 @@ export default defineConfig({
   plugins: [
     // O StyleX compila os estilos para classes atómicas; tem de correr antes do React.
     stylex.vite({ useCSSLayers: true, enableFontSizePxToRem: true, cssInjectionTarget: (f) => /arranque-/.test(f) }),
-    react(), credits, cssMin, early, paintFirst,
+    react(), semCorreio, credits, cssMin, early, paintFirst,
     {name:'largo:review-prefix-no-install',apply:'build',transformIndexHtml(html){return reviewPrefixBuild?html.replace(/<link\s+rel=["']manifest["'][^>]*\/?>(?:\r?\n)?/i,''):html;}},
     // Pages não dá controlo sobre todos os cabeçalhos HTTP. CSP e referrer em HTML para a demonstração.
     {name:'largo:demo-csp',apply:'build',transformIndexHtml(){if(process.env.VITE_API)return;return [{tag:'meta',attrs:{'http-equiv':'Content-Security-Policy',content:"default-src 'self';script-src 'self' 'wasm-unsafe-eval';style-src 'self' 'unsafe-inline';img-src 'self' data: blob: https://tile.openstreetmap.org;media-src 'self' blob:;connect-src 'self' https://api.met.no https://api.open-meteo.com https://geocoding-api.open-meteo.com;font-src 'self';worker-src 'self';base-uri 'none';form-action 'self';object-src 'none';frame-src 'none';require-trusted-types-for 'script';trusted-types lusorae"},injectTo:'head-prepend'},{tag:'meta',attrs:{name:'referrer',content:'no-referrer'},injectTo:'head-prepend'}];}},
@@ -64,7 +67,7 @@ export default defineConfig({
       { name: 'comum', test: /^(?!.*features\/montra\/).*(\/(src|core)\/|lucide-react)/, minShareCount: 24, priority: 2 },
       // Na demonstração o motor corre sempre aqui: os bocados pequenos que várias partes dele partilham vêm num pedido só.
       ...(process.env.VITE_API ? [] : [{ name: 'motor', test: /\/core\/(ctx|mentoria|staffAccess|storyBackgrounds|termsVersion|visita|vizinhas)\.ts$/, priority: 1 }]),
-      { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 3, priority: 1 },
+      { name: 'icones', test: /lucide-react\/dist\/esm\/icons\//, minShareCount: 5, priority: 1 },
     ] } } },
   },
   // O motor e o servidor correm no Node, como na rede real; só a interface precisa de um navegador a fingir, que custa tempo a abrir em cada ficheiro.

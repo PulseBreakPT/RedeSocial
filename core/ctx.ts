@@ -1,4 +1,5 @@
 // O que uma operação recebe, e as regras de quem pode ver e fazer o quê. Nenhuma outra peça decide permissões.
+import { ligadosA } from './acompanha';
 import { Fault, type Check } from './schema';
 import type { Db } from './store';
 import { DAY, fold, HANDLE, HOUR, MIN, newId } from './text';
@@ -73,7 +74,7 @@ export const DEFAULTS: T.Settings = {
 
 // ---------- ligações ----------
 export const edgeId = (kind: T.EdgeKind, from: string, to: string) => `${kind}:${from}>${to}`;
-export const has = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.has(edgeId(kind, from, to));
+export const has = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => ligadosA(x.db, kind, from).has(to);
 export const link = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.put({ id: edgeId(kind, from, to), kind, from, to, at: x.now });
 export const unlink = (x: Ctx, kind: T.EdgeKind, from: string, to: string) => x.db.edges.del(edgeId(kind, from, to));
 /** Desfaz tudo o que liga duas pessoas. */
@@ -88,7 +89,13 @@ export const blocked = (x: Ctx, a: string, b: string) => blocks(x,a,b) || blocks
 export const muted = (x: Ctx, who: string) => has(x, 'silencia', x.me, who);
 export const isStaff = (x: Ctx) => { const u=x.db.users.get(x.me); return !!u && active(x,u) && !u.memorial && age(u.birth,x.now)>=18 && x.staffVerified!==false && ['moderador','admin'].includes(u.role) && x.staffScope===x.me; };
 
-export const age = (birth: string, now: number) => {
+// A mesma data de nascimento pergunta-se milhares de vezes por pedido, e a resposta só muda com o dia.
+let idades = new Map<string, number>(), idadesDe = NaN;
+export const age = (birth: string, now: number): number => {
+  const d = Math.floor(now / DAY); if (!Number.isFinite(d)) return anos(birth, now); if (d !== idadesDe) { idades = new Map(); idadesDe = d; }
+  let n = idades.get(birth); if (n === undefined) { if (idades.size > 50_000) idades.clear(); idades.set(birth, n = anos(birth, now)); } return n;
+};
+const anos = (birth: string, now: number) => {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(birth)) return NaN;
   const b = new Date(birth+'T00:00:00Z'), n = new Date(now);
   if(!Number.isFinite(+b)||!Number.isFinite(+n)||b>n||b.toISOString().slice(0,10)!==birth)return NaN;

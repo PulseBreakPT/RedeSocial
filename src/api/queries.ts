@@ -63,6 +63,19 @@ const waiting = new Set<Topic>(); let timer: ReturnType<typeof setTimeout> | und
 /** Junta pedidos próximos: um gesto e o aviso do servidor sobre esse gesto dão uma só leitura. */
 export function touch(...topics: Topic[]) { topics.forEach((k) => waiting.add(k)); timer ??= setTimeout(() => { timer = undefined; const list = [...waiting]; waiting.clear(); for (const k of list) if (k === 'posts') void freshPosts(); else void queryClient.invalidateQueries({ queryKey: [k] }); }, import.meta.env.MODE === 'test' ? 0 : 90); }
 
+// O que outras pessoas fizeram. Com o site fora da vista, só se atualiza já o que dá sinal cá fora; o resto espera que se volte.
+const later = new Set<Topic>(), NOW: readonly Topic[] = ['notices', 'chats', 'me', 'rooms']; let waits = false;
+const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+/** Chegou uma mudança do servidor. */
+export function heard(...topics: Topic[]) {
+  if (!hidden()) { touch(...topics); return; }
+  const soon = topics.filter((k) => NOW.includes(k)); if (soon.length) touch(...soon); topics.forEach((k) => { if (!NOW.includes(k)) later.add(k); });
+  if (!waits && later.size) { waits = true; const on = () => { if (hidden()) return; document.removeEventListener('visibilitychange', on); waits = false; const all = [...later]; later.clear(); touch(...all); }; document.addEventListener('visibilitychange', on); }
+}
+const SHOWS_ONLINE = new Set<string>(['getPeople', 'getProfile', 'getChats', 'getChat'] satisfies OpName[]); let dots: ReturnType<typeof setTimeout> | undefined;
+/** Alguém entrou ou saiu. Só muda a bolinha de quem está cá: aniversários, listas e sugestões ficam como estavam. */
+export function presence() { dots ??= setTimeout(() => { dots = undefined; if (hidden()) { heard('people'); return; } void queryClient.invalidateQueries({ predicate: (x) => SHOWS_ONLINE.has(x.queryKey[1] as string) }); }, import.meta.env.MODE === 'test' ? 0 : 1500); }
+
 type Pages = InfiniteData<Page<Post>, string | undefined>;
 const steady = (k: readonly unknown[]) => k[1] === 'getFeed' || k[1] === 'getShorts';
 /** O feed não muda de ordem debaixo dos olhos de quem lê: só se atualiza o que já lá está. */

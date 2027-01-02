@@ -7,6 +7,7 @@ import { pageOf } from './paginas';
 import { likesOf, people, tellsNews } from './people';
 import { shownFriends } from './lacos';
 import { canComment, listed, rate, showComment, topicsOf } from './posts';
+import { candidatas } from './recentes';
 import { bool, id, int, list, none, obj, one, opt } from './schema';
 import { clip, DAY, fold, HOUR } from './text';
 import type * as T from './types';
@@ -20,7 +21,7 @@ const line = (p: T.PostRow) => clip(p.text || p.words?.lines[0] || p.poll?.optio
 /** Conversas onde faz sentido entrar: perguntas e publicações sem resposta, de gente com quem há alguma coisa em comum. */
 function openTalks(x: Ctx, n: number) {
   const me = need(x.db.users.get(x.me)), likes = likesOf(x), rows: { p: T.PostRow; score: number; why: T.Why }[] = [];
-  for (const p of x.db.posts.all()) {
+  for (const p of candidatas(x)) {
     if (p.author === x.me || p.short || p.repost || p.chain || p.at < x.now - FRESH || !listed(x, p) || !canComment(x, p) || (p.group ? !memberOf(x, p.group) : p.audience !== 'publico' && !friends(x, x.me, p.author))) continue;
     const a = x.db.users.get(p.author)!, pal = friends(x, x.me, a.id), said = x.db.comments.by('post', p.id); if (a.memorial || (!pal && minor(x, a)) || said.some((c) => c.author === x.me)) continue;
     const topic = topicsOf(p.text).some((k) => likes.has(k)), town = !!me.city && !!a.city && shows(x,a,'cidade') && fold(me.city) === fold(a.city), score = Number(topic) * 3 + Number(town) * 2.5 + Number(pal) * 2 + Number(!!p.group) * 1.5 + Number(asks(p)) * 3 + Number(!said.length) * 2 - (x.now - p.at) / (4 * DAY);
