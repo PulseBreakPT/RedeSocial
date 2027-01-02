@@ -17,7 +17,6 @@ import { openStart, Start } from '../features/Start';
 import { useNew, useNewReady } from '../lib/novo';
 import { Stories } from '../features/story/Rail';
 import { Today, useTodayReady } from '../features/Today';
-import { Town } from '../features/Town';
 import { t } from '../lib/i18n';
 import { fullDate } from '../lib/util';
 import { Pulso, usePulsoReady } from '../features/Pulso';
@@ -43,6 +42,7 @@ function Near({ margin, children }: { margin: number; children: ReactNode }) {
   return near ? <Suspense fallback={null}>{children}</Suspense> : <div aria-hidden="true" ref={observe} />;
 }
 const Cara = lazy(() => import('../features/FirstFace').then((m) => ({ default: m.NoFace })));
+const Town = lazy(() => import('../features/Town').then((m) => ({ default: m.Town })));
 const Novidades = lazy(() => import('../features/Novidades'));
 const Semana = lazy(() => import('../features/montra/Semana'));
 // Poucos e espaçados: o Início é das publicações. O que só serve hoje vem logo a seguir à primeira; o que pode esperar fica mais abaixo.
@@ -93,7 +93,7 @@ export default function Home() {
           <EyeOff size={16} aria-hidden />{t('Só por ver')}<X size={16} aria-hidden />
         </button></div>}
         {pulso && ready && !late && !fresh && <Pulso />}
-        {scope === 'perto' ? <Town /> : pulso && !ready ? <Warm /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? fresh ? FIRST : BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}
+        {scope === 'perto' ? <Suspense fallback={<Warm />}><Town /></Suspense> : pulso && !ready ? <Warm /> : <Feed key={`${scope}${unseen}`} scope={scope} unseen={unseen} between={scope === 'paraTi' ? fresh ? FIRST : BETWEEN : undefined} go={(k) => { pick(k); scrollTo({ top: 0 }); }} />}
       </Columns>
     </Page>
   );

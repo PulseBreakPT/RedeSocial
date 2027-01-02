@@ -3,7 +3,6 @@ import { canReadMedia } from '../../core/mediaAccess';
 import { effectiveUpload } from '../../core/adminConfig';
 // Demonstração sem servidor: o mesmo motor, a correr aqui, com os dados em IndexedDB e gente inventada a responder.
 import { accessOf, authCall, closeSessions, createVault, purge, sessionOf, type AuthEnv, type Vault } from '../../core/auth';
-import { react } from '../../core/demo/bots';
 import { PHOTOS } from './demoPhotos';
 import { ONLINE, party, seedWorld, welcome } from '../../core/demo/seed';
 import { halt } from '../../core/site';
@@ -24,6 +23,8 @@ import { toast } from '../ui/toast';
 import type { Backend } from './backend';
 
 const TOKENS = 'largo:contas', SKY = 'largo:tempo', VERSION = '3', MAX = 60 * 1024 * 1024;
+/** Os gestos a que a gente inventada responde. Quem só lê não descarrega as respostas dela. */
+const ANSWERED = new Set(['setFriend', 'publish', 'startGame', 'playGame', 'guessWord', 'planCall', 'enterCallLink', 'wave', 'setNote', 'comment', 'putKey', 'sendMessage', 'reactStory', 'follow', 'startRoom', 'joinGroup', 'inviteToGroup', 'inviteToEvent', 'askGuard']);
 const keep = { get: (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* navegação privada: vale só nesta visita */ } } };
 const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))), un = (s: string) => Uint8Array.from(atob(s), (k) => k.charCodeAt(0));
 const derive = async (p: string, salt: Uint8Array<ArrayBuffer>) => b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 150_000 }, await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits']), 256));
@@ -73,7 +74,7 @@ export async function demo(): Promise<Backend> {
   const pause = () => (testing ? undefined : new Promise((r) => setTimeout(r, 40 + Math.random() * 60)));
   const file = (id: string): string | Promise<string | undefined> => { const u = urls.get(id) ?? PHOTOS[id.replace(/-album$/, '')]; if (u) return u; const make = (b?: Blob) => { if (!b) return; const n = urls.get(id) ?? URL.createObjectURL(b.type ? b : new Blob([b], { type: db.media.get(id)?.mime ?? '' })); urls.set(id, n); return n; }; return store ? store.get<Blob>('ficheiros', id).then(make) : Promise.resolve(make(memory.get(id))); };
   return {
-    async rpc(name, input) { if (name === 'getNear' || (name === 'getFeed' && /"perto:/.test(JSON.stringify(input)))) await (towns ??= import('../../core/weather').catch(() => { towns = undefined; })); await pause(); await fetchOps(name); const x = ctx(), out = await call(x, name, input); react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep); return structuredClone(out); },
+    async rpc(name, input) { if (name === 'getNear' || (name === 'getFeed' && /"perto:/.test(JSON.stringify(input)))) await (towns ??= import('../../core/weather').catch(() => { towns = undefined; })); await pause(); await fetchOps(name); const x = ctx(), out = await call(x, name, input); if (ANSWERED.has(name)) await import('../../core/demo/bots').then((m) => m.react(x, me, name, (input ?? {}) as Record<string, unknown>, out, keep), () => { /* sem rede fica só sem resposta */ }); return structuredClone(out); },
     async auth(name, input) { await pause(); const a = enter(), out = await authCall(a, name, input), now = await mine(); if (now !== me) { me = now; if (name === 'register') welcome(ctx(), me); } await flush(); return out; },
     async upload(file, info) {
       if (!me) throw new Fault('Entra na tua conta para continuares.', 'entrar'); halt(ctx(), 'ficheiros'); const cap=effectiveUpload(ctx(),MAX); if(file.size>cap)throw new Fault(`Na demonstração os ficheiros vão até ${Math.floor(cap/1048576)} MB.`);
