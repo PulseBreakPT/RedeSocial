@@ -201,8 +201,8 @@ function SideNav({ news, menu, onMenu }: { news: boolean; menu: boolean; onMenu:
 function Tabs({ children, ...rest }: HTMLAttributes<HTMLElement>) {
   const { box, pill } = useGlide<HTMLElement>(':scope > [aria-current]', ':scope > [aria-expanded=true]');
   // A água chega depois da página; até lá, e sem ela, a barra é uma pastilha lisa.
-  useEffect(() => { if (typeof ResizeObserver === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('clip-path', 'path("M0 0Z")')) return; let end: (() => void) | undefined, on = true; void import('../ui/motor/mare').then((m) => { if (on && box.current) end = m.mare(box.current); }, () => {}); return () => { on = false; end?.(); }; }, [box]);
-  return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /><svg data-gota data-margem aria-hidden><path /></svg></nav>;
+  useEffect(() => { if (saving() || typeof ResizeObserver === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('clip-path', 'path("M0 0Z")')) return; let end: (() => void) | undefined, on = true; void import('../ui/motor/mare').then((m) => { if (on && box.current) end = m.mare(box.current); }, () => {}); return () => { on = false; end?.(); }; }, [box]);
+  return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /><svg data-gota data-margem width={0} height={0} style={{ position: 'absolute' }} aria-hidden><path /></svg></nav>;
 }
 function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
@@ -238,6 +238,8 @@ function Locked() { const m = useOnDemand(loadLocked, true); return m ? <m.Locke
 const inside = (v: '' | 'larga' | 'estreita') => { try { if (v) (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem('largo:dentro', v); else (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).removeItem('largo:dentro'); } catch { /* abre com a marca ao centro */ } };
 /** Primeiro o que a pessoa veio ver. O menu, os gestos e os efeitos chegam um segundo depois, ou quando se precisa deles. */
 function useLater() { const [on, set] = useState(import.meta.env.MODE === 'test'); useEffect(() => { const wait = setTimeout(() => set(true), 1000); return () => clearTimeout(wait); }, []); return on; }
+/** Quem poupa dados só vai buscar os avisos depois do primeiro toque: antes disso não fez nada que peça resposta. */
+function useTouched(later: boolean) { const [on, set] = useState(false); useEffect(() => { if (on || !later || !saving()) return; const go = () => set(true), how = { passive: true, capture: true } as const; addEventListener('pointerdown', go, how); addEventListener('keydown', go, how); return () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); }; }, [on, later]); return later && (on || !saving()); }
 let alive = false;
 function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { /* A demo não tem cofre: sem nada na lista, não há fila para carregar. */ if (!DEMO || outbox.get().length) void import('../lib/outbox').then((m) => m.flushOutbox(me.id), () => {}); }, [me.id]);
@@ -246,7 +248,7 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline(), news = useHomeNews(pathname);
   const [menu, setMenu] = useState<Seat>(), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films, inThread = /^\/(mensagens|direto)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asked = usePending(), asks = useOnDemand(loadAsks, !!asked || !saving()), rest = useOnDemand(loadRest, later), tudo = useOnDemand(loadTudo, !!menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
+  const later = useLater(), pull = useOnDemand(loadPull, later), touched = useTouched(later), toasts = useOnDemand(loadToasts, touched || notes.length > 0), asked = usePending(), asks = useOnDemand(loadAsks, !!asked || !saving()), rest = useOnDemand(loadRest, later), tudo = useOnDemand(loadTudo, !!menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => { let off: (() => void) | undefined, gone = false; void import('../lib/keys').then((m) => { if (!gone) off = m.listen({ go: (to) => void navigate(to), find, palette }); }, () => {}); return () => { gone = true; off?.(); }; }, [navigate]);
@@ -273,7 +275,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" data-sino style={iconLink} onClick={(e) => { if (zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
           </div>

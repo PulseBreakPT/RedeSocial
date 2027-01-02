@@ -1,24 +1,25 @@
 // Avisos curtos em pilha, o mais novo à frente.
 import * as stylex from '@stylexjs/stylex';
-import { Bell, CalendarDays, MessageCircle, UserRound, UsersRound, X, type LucideIcon } from 'lucide-react';
+import { Bell, Bookmark, CalendarCheck, CalendarDays, Check, Clock, Copy, Info, MessageCircle, Send, Trash2, TriangleAlert, UserRound, UsersRound, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { INK } from '../features/ink';
 import { t } from '../lib/i18n';
 import { deckTheme } from '../theme/themes';
-import { bp, c, ease } from '../theme/tokens.stylex';
+import { bp, c } from '../theme/tokens.stylex';
 import { Avatar, Go, Icon, IconButton } from '../ui/controls';
-import { parting, still } from '../ui/motion';
+import { tomDoAviso, type Tom } from '../ui/aviso-tom';
+import { daBarra, doSino, pinga } from '../ui/gota';
+import { still } from '../ui/motion';
 import { clearToast, type Note } from '../ui/toast';
 import './alerts.css';
 
-const grow = stylex.keyframes({ from: { opacity: 0, gridTemplateRows: '0fr' } });
 const empty = stylex.keyframes({ to: { strokeDashoffset: 1 } });
 const s = stylex.create({
   count: { position: 'relative', flexShrink: 0, color: c.link }, secs: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }, drain: { strokeDasharray: 1, transformOrigin: 'center', rotate: '-90deg', animationName: empty, animationTimingFunction: 'linear', animationFillMode: 'both' }, lasts: (animationDuration: string) => ({ animationDuration }),
   toastAct: { display: 'flex', alignItems: 'center', flexShrink: 0, minHeight: 40, paddingInline: 16, borderRadius: 99, fontWeight: 700, color: c.onAct, backgroundColor: { default: c.act, ':hover': c.actHover }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, transitionProperty: 'background-color', transitionDuration: '240ms' }, says: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere' },
   stack: { position: 'fixed', zIndex: 70, inset: 'auto', margin: 0, padding: 0, borderWidth: 0, overflow: 'visible', backgroundColor: 'transparent', left: '50%', bottom: { default: 28, [bp.compact]: 'calc(96px + env(safe-area-inset-bottom))' }, transform: 'translate(-50%, 0)', width: { default: 'max-content', [bp.phone]: 'calc(100vw - 24px)' }, maxWidth: { default: 'min(520px, calc(100vw - 32px))', [bp.phone]: 'none' }, pointerEvents: 'none' },
-  slot: { display: 'grid', justifyItems: { default: 'center', [bp.phone]: 'stretch' }, gridTemplateRows: '1fr', animationName: grow, animationDuration: '460ms', animationTimingFunction: ease.spring }, clip: { minHeight: 0, paddingTop: 8 },
-  toast: { display: 'flex', alignItems: 'center', gap: 16, minHeight: 60, minWidth: { default: 320, [bp.phone]: 0 }, paddingBlock: 8, paddingLeft: 24, paddingRight: 12, borderRadius: 24, borderWidth: 1, borderStyle: 'solid', borderColor: c.deck3, backgroundColor: 'var(--peca)', color: c.ink, fontSize: 16, fontWeight: 600, lineHeight: 1.35, boxShadow: c.float, pointerEvents: 'auto' },
+  slot: { display: 'grid', justifyItems: 'center', paddingTop: 8 },
+  toast: { position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, maxWidth: '100%', paddingBlock: 8, paddingInline: 8, borderRadius: 24, backgroundColor: 'var(--peca)', color: c.ink, fontSize: 16, fontWeight: 600, lineHeight: 1.35, boxShadow: 'var(--sobe)', pointerEvents: 'auto' }, alone: { paddingRight: 24 },
 });
 
 /** Quanto falta para já não se poder anular: um anel que se esvazia e os segundos. */
@@ -26,9 +27,11 @@ function Countdown({ ms }: { ms: number }) {
   const [left, setLeft] = useState(Math.round(ms / 1000)); useEffect(() => { const k = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000); return () => clearInterval(k); }, []);
   return <span aria-hidden {...stylex.props(s.count)}><svg width={28} height={28} viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth={2.5}><circle cx={14} cy={14} r={12} pathLength={1} {...stylex.props(s.drain, s.lasts(`${ms}ms`))} /></svg><span {...stylex.props(s.secs)}>{left}</span></span>;
 }
-const down = parting(12), rise = parting(-16);
+const DESENHO: Record<Tom, LucideIcon> = { erro: TriangleAlert, guardado: Bookmark, copiado: Copy, enviado: Send, tirado: Trash2, marcado: CalendarCheck, tempo: Clock, gente: UsersRound, feito: Check, nota: Info };
+const sobe = pinga(daBarra), cai = pinga(doSino);
 function Toast({ note }: { note: Note }) {
-  return <div {...stylex.props(s.slot)}><div {...stylex.props(s.clip)}><div ref={down} {...stylex.props(deckTheme, s.toast)}><span {...stylex.props(s.says)}>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div></div>;
+  const tom = tomDoAviso(note.text);
+  return <div {...stylex.props(s.slot)}><div ref={sobe} data-molha={tom} {...stylex.props(deckTheme, s.toast, !note.action && !note.to && s.alone)}><span aria-hidden className="v-gota"><Icon as={DESENHO[tom]} size={20} /></span><span {...stylex.props(s.says)}>{note.text}</span>{note.action && <Countdown ms={note.ms} />}{note.to && <Go to={note.to} onClick={() => clearToast(note.key)} style={s.toastAct}>{t('Abrir')}</Go>}{note.action && <button type="button" onClick={() => { note.action!.run(); clearToast(note.key); }} {...stylex.props(s.toastAct)}>{note.action.label}</button>}</div></div>;
 }
 const PAPER = { ...INK, '--float': c.float } as CSSProperties;
 /** O desenho e a cor dizem para onde o aviso leva. */
@@ -39,7 +42,7 @@ function Alert({ note }: { note: Note }) {
   const move = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; far.current = Math.min(0, e.clientY - from.current); e.currentTarget.style.translate = `0 ${far.current}px`; };
   const up = (e: PointerEvent<HTMLElement>) => { if (from.current === undefined) return; from.current = undefined; const el = e.currentTarget; if (far.current > -28) { el.style.translate = ''; if (!still()) el.animate([{ translate: `0 ${far.current}px` }, { translate: '0 0' }], { duration: 340, easing: 'ease-out' }); return; } if (still()) return clearToast(note.key); el.animate([{ translate: `0 ${far.current}px` }, { translate: '0 -140%', opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = () => clearToast(note.key); };
   const [, As, tone] = ABOUT.find(([at]) => note.to?.startsWith(at)) ?? ['', Bell, 'gente'];
-  return <div ref={rise} className="v-aviso" style={PAPER} onPointerDown={(e) => { if (e.pointerType === 'touch') { from.current = e.clientY; far.current = 0; } }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (far.current < -8) { e.preventDefault(); e.stopPropagation(); far.current = 0; } }}>
+  return <div ref={cai} data-molha="gente" className="v-aviso" style={PAPER} onPointerDown={(e) => { if (e.pointerType === 'touch') { from.current = e.clientY; far.current = 0; } }} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (far.current < -8) { e.preventDefault(); e.stopPropagation(); far.current = 0; } }}>
     <Go to={note.to ?? '/notificacoes'} draggable={false} onClick={() => clearToast(note.key)}><Avatar who={who} size={48} px={22} gap={2.5} seal={<span className="v-selo" data-tom={tone}><Icon as={As} size={12} /></span>} /><span className="v-diz"><b>{who.name}</b><small>{t('agora')}</small><span>{says}</span></span></Go><IconButton label={t('Fechar')} icon={X} size={16} onClick={() => clearToast(note.key)} />
   </div>;
 }

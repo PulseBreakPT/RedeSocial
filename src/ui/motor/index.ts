@@ -1,5 +1,6 @@
 // O motor de movimento do Largo. Um só observador e poucos ouvintes, carregados depois da página. Regras em docs/motor-de-movimento.md.
 import { motor } from '../../lib/motor';
+import { saving } from '../../lib/prefs';
 import { arrive, back, leave as fly } from './flight';
 import { startGlide } from './glide';
 import { startLiquid } from './liquido';
@@ -11,10 +12,11 @@ import { pressed } from '../bloom';
 import { adopt, dragSheet, leave, watchKeys } from './sheets';
 import { sound } from './som';
 import { measure } from './spring';
-import { glaze } from './vidro';
 import './motor.css';
 import './liquido.css';
 
+/** O vidro é só beleza: não se vai buscar a quem poupa dados. */
+const glaze = (root?: ParentNode) => { if (!saving()) void import('./vidro').then((m) => m.glaze(root), () => {}); };
 const grids = (el: Element) => { if (el.matches('[data-fluxo]')) watchGrid(el); el.querySelectorAll('[data-fluxo]').forEach(watchGrid); };
 function changed(list: MutationRecord[]) {
   lock();

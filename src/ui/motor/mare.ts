@@ -33,11 +33,13 @@ export function mare(nav: HTMLElement) {
   const eye = new MutationObserver(() => {
     const now = waiting(nav); for (const [el, n] of now) if (n > (seen.get(el) ?? 0)) splash(middle(el), 90); seen = now; wake();
   }); eye.observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-current', 'aria-expanded', 'data-mira', 'data-junta'] });
+  /** Um aviso saiu da barra, ou voltou para ela. */
+  const pingo = (e: Event) => { const { x: at, force } = (e as CustomEvent<{ x: number; force: number }>).detail, r = nav.getBoundingClientRect(); splash(((at - r.left) / (r.width || 1)) * w, force); }; nav.addEventListener('pinga', pingo);
   const down = (e: PointerEvent) => { if (!e.isPrimary) return; fx = local(e); finger = true; splash(fx, 60); }, move = (e: PointerEvent) => { if (finger && e.isPrimary) { fx = local(e); wake(); } }, up = () => { if (!finger) return; finger = false; splash(fx, -50); };
   // A página anda e a água fica para trás: inclina-se para o lado contrário e volta.
   const scroll = () => { const dy = between(scrollY - before, -60, 60); before = scrollY; if (Math.abs(dy) > 14) { splash(w * .22, dy * .5); splash(w * .78, -dy * .5); } };
   // De volta à aplicação, o que está por ver chama com a água, uma vez.
   const back = () => { if (document.hidden) return; for (const [el, n] of waiting(nav)) if (n && !el.hasAttribute('aria-current')) splash(middle(el), -80); wake(); };
   const quiet = { passive: true } as const; nav.addEventListener('pointerdown', down, quiet); addEventListener('pointermove', move, quiet); addEventListener('pointerup', up, quiet); addEventListener('pointercancel', up, quiet); addEventListener('scroll', scroll, quiet); document.addEventListener('visibilitychange', back);
-  return () => { off = true; cancelAnimationFrame(frame); size.disconnect(); eye.disconnect(); nav.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('scroll', scroll); document.removeEventListener('visibilitychange', back); nav.style.removeProperty('--forma'); delete nav.dataset.mare; };
+  return () => { off = true; cancelAnimationFrame(frame); size.disconnect(); eye.disconnect(); nav.removeEventListener('pointerdown', down); nav.removeEventListener('pinga', pingo); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('scroll', scroll); document.removeEventListener('visibilitychange', back); nav.style.removeProperty('--forma'); delete nav.dataset.mare; };
 }
