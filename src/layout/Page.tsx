@@ -17,7 +17,7 @@ import '../pages/social.css';
 
 const PAD = 'var(--margem)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
 const s = stylex.create({
-  frame: { flexShrink: 0, backgroundColor: c.deck, color: c.ink },
+  frame: { flexShrink: 0, color: c.ink },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 12, [bp.phone]: 4, [bp.short]: 0 }, paddingBottom: 12 },
   headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -12 }, paddingBottom: { default: 8, [bp.phone]: 8 } },
@@ -42,8 +42,8 @@ const s = stylex.create({
     '::after': { content: '""', position: 'absolute', insetInline: 0, insetBlock: -4 },
   },
   count: { minWidth: 20, paddingBlock: 4, paddingInline: 8, borderRadius: 99, fontSize: 12, fontWeight: 700, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
-  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'clip', borderRadius: '16px 16px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
-  under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
+  sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'clip', borderRadius: '24px 24px 0 0', backgroundColor: 'var(--mesa)', boxShadow: 'inset 0 1px var(--borda), 0 0 0 1px var(--risca), 0 -12px 32px -20px var(--s3)', color: c.ink },
+  under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' },
   inner: {
     display: 'flex', flexDirection: 'column', gap: 'var(--vao)', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: PAD, [bp.phone]: 0 }, paddingTop: { default: 8, [bp.phone]: 0 },
     paddingBottom: { default: 40, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
@@ -53,7 +53,7 @@ const on = stylex.create({
   tab: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: '#ffffff', ':hover': '#ffffff' }, fontWeight: 700 },
   pill: {
     position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none',
-    '::after': { content: '""', position: 'absolute', inset: 0, backgroundColor: c.solid, borderRadius: 99 },
+    '::after': { content: '""', position: 'absolute', inset: 0, backgroundColor: c.solid, backgroundImage: 'linear-gradient(#ffffff2e, #ffffff00 56%)', boxShadow: 'inset 0 1px #ffffff38', borderRadius: 99 },
   },
   count: { backgroundColor: '#ffffff33', color: '#ffffff' },
 });

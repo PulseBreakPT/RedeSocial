@@ -11,6 +11,7 @@ import { pressed } from '../bloom';
 import { adopt, dragSheet, leave, watchKeys } from './sheets';
 import { sound } from './som';
 import { measure } from './spring';
+import { glaze } from './vidro';
 import './motor.css';
 import './liquido.css';
 
@@ -21,12 +22,12 @@ function changed(list: MutationRecord[]) {
   for (const m of list) {
     if (m.target instanceof Element && m.target.matches('[data-fluxo]')) again.add(m.target);
     for (const n of m.removedNodes) if (n instanceof HTMLDialogElement && 'folha' in n.dataset && !n.isConnected) leave(n);
-    for (const n of m.addedNodes) if (n instanceof HTMLElement) { if (n.matches('dialog[data-folha]') && !n.inert) adopt(n); grids(n); if (n.closest('[role=log]')) landed(n); }
+    for (const n of m.addedNodes) if (n instanceof HTMLElement) { if (n.matches('dialog[data-folha]') && !n.inert) adopt(n); grids(n); if (n.parentElement?.id === 'root') glaze(n.parentElement); if (n.closest('[role=log]')) landed(n); }
   }
   again.forEach(regrid);
 }
 export function startMotor() {
   Object.assign(motor, { theme, swap, send, trace, sound }); const quiet = { passive: true, capture: true } as const;
   addEventListener('click', (e) => { point(e); pressed(e); heading(e); tapped(e); }, quiet); addEventListener('pointerdown', press, quiet); addEventListener('pointerdown', sideways, quiet); addEventListener('contextmenu', (e) => { if ((e.target as Element).closest?.('[data-abas]')) e.preventDefault(); }, true); addEventListener('pointerdown', dragSheet, quiet); addEventListener('pointerdown', measure, quiet); addEventListener('scroll', (e) => { if (e.target === document) { scrolled(); measure(); } }, quiet);
-  addEventListener('popstate', back, true); startGlide(); startLiquid(); motor.fly = fly; watchKeys(); watchLock(); watchTurns(); startPages(); grids(document.body); document.querySelectorAll<HTMLElement>('dialog[data-folha]').forEach(adopt); new MutationObserver(changed).observe(document.body, { childList: true, subtree: true });
+  addEventListener('popstate', back, true); startGlide(); startLiquid(); glaze(); motor.fly = fly; watchKeys(); watchLock(); watchTurns(); startPages(); grids(document.body); document.querySelectorAll<HTMLElement>('dialog[data-folha]').forEach(adopt); new MutationObserver(changed).observe(document.body, { childList: true, subtree: true });
 }

@@ -30,6 +30,7 @@ import { PARTIDO, VISTO, type Ponto } from '../features/pecas/ponto';
 import { Splash } from '../layout/Splash';
 import { Onda } from './Onda';
 import type { Lado } from './onda-contas';
+import { Agua } from '../ui/Agua';
 import './entry.css';
 
 // A pergunta de confirmação só precisa do diálogo quando há uma pergunta ativa.
@@ -164,6 +165,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   return (
     <div {...stylex.props(s.page)} data-lado={lado}>
       <div className="x-palco" data-leve={saving() || undefined}>
+        <Agua />
         <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={tone() === 'dark' ? lua : sol} width={44} height={44} alt="" />}<Wordmark /></div>
         <h1><span className="x-veu"><span>Uma conversa </span></span><em className="x-veu"><span>puxa outra.</span></em></h1>
         <p className="x-diz">{t('A rede social dos portugueses, cá dentro e lá fora. Sem anúncios, sem lojas, só gente.')}</p>

@@ -1,17 +1,18 @@
 [data-area], [data-barra], [data-corpo], [data-abas], .x-palco {
-  --folha: light-dark(#fff, #0b0d13);
+  --folha: light-dark(#fff, #0d1018);
   --rio: light-dark(#f8f9fa, #07080a);
-  --linha: light-dark(#edeff1, #292d36);
+  --linha: light-dark(#e3e9f4, #252b3a);
   --azul: light-dark(var(--marca), #aec1f7);
   --apoio: light-dark(#595d65, #c0c5d1);
 }
-/* O palco: a cor da moldura, em L com o menu do lado. Só o que está escolhido leva azul. */
-header[data-barra] { background: var(--alvor); }
-/* Uma luz suave do lado de onde vem o sol. */
-header[data-area] { background: radial-gradient(64% 120% at var(--luz-em) -24%, light-dark(#ffffff, #7f9dff24), #fff0 72%), linear-gradient(var(--alvor), var(--m)); }
-header[data-area], header[data-barra] {
-  &::before, &::after { content: none; }
-}
+/* O palco é a água que está por trás (ui/Agua.tsx). A barra é transparente no cimo e passa a vidro assim que alguma coisa lhe corre por baixo. */
+header[data-area] { background: none; }
+header[data-area] { &::before, &::after { content: none; } }
+header[data-barra] { background: none; }
+header[data-barra]::before { content: ''; position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--alvor) 84%, #0000); backdrop-filter: blur(20px) saturate(1.6); box-shadow: 0 1px var(--fio); }
+html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) header[data-barra]::before { backdrop-filter: none; background: var(--alvor); }
+@supports (animation-timeline: scroll()) { header[data-barra]::before { opacity: 0; animation: barra-vidro linear both; animation-timeline: scroll(root); animation-range: 0 72px; } }
+@keyframes barra-vidro { to { opacity: 1; } }
 [data-rasa]:has(> div:empty) { display: none; }
 [data-separadores] > button { justify-content: center; }
 @media (max-width: 640px) {

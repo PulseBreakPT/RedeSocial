@@ -8,7 +8,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 **Inteligência**
 1. «Para ti» vem por partes, com a tua gente primeiro.
 2. Nos Contactos podes ver apenas os amigos online e voltar à lista completa.
-3. O cartão de hoje junta anos, chamadas marcadas, festas e encontros de hoje e de amanhã.
+3. O cartão de hoje junta anos, chamadas marcadas, festas e encontros de hoje e de amanhã. «À tua espera» vem por ordem de urgência: primeiro o que tem hora, depois salas, convites que estão quase, perguntas a que não respondeste e pedidos. Aprende com o que abres, só enquanto a página está aberta, e deixas qualquer coisa para depois com um toque.
 4. A saudação muda com a hora do dia e passa para a coluna dos contactos em ecrãs largos.
 5. Ajuda quem chega, um passo de cada vez, e junta o que se perdeu e as conversas a meio. (novo)
 

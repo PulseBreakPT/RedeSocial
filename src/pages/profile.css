@@ -4,7 +4,7 @@
 .p-quem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-weight: 500; }
 .p-aqui { display: inline-flex; align-items: center; gap: 8px; color: light-dark(#0f6a3b, #6fe3a1); font-weight: 700; }
 .p-aqui::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-[data-area=perfil] .x-frase { padding: 0 16px; gap: 8px; font-size: 14px; letter-spacing: 0; background: var(--veu2); border-radius: 99px; }
+[data-area=perfil] .x-frase { padding: 0 16px; gap: 8px; font-size: 14px; letter-spacing: 0; color: var(--t); background: var(--veu2); border-radius: 99px; }
 [data-area=perfil] .x-frase:hover { background: var(--veu1); text-decoration: none; }
 /* No computador a nota fica por baixo da cara; no telemóvel, ao lado. */
 @media (min-width: 641px) {

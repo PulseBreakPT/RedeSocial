@@ -20,7 +20,7 @@
 .j-topo > button { min-width: 0; max-width: 100%; }
 [data-inicio] button:focus-visible { outline: 2px solid var(--azul); outline-offset: -2px; }
 [data-inicio] .j-fila { --margem: 0px; margin: 0; padding: 4px var(--margem) 8px; gap: 8px; }
-[data-inicio] .j-janela { --w: 88px; color: #fff; } /* Sobre a cor, o aro por ver é branco: azul em cima de verde ou de roxo fazia barulho. */ [data-inicio] [data-janela] { --novo: #fff; background-image: linear-gradient(160deg, #ffffff38, #fff0 60%); }
+[data-inicio] .j-janela { --w: 88px; color: #fff; } /* Sobre a cor, o aro por ver é branco: azul em cima de verde ou de roxo fazia barulho. */ [data-inicio] [data-janela] { --novo: #fff; background-image: radial-gradient(120% 70% at 84% 0, #ffffff5c, #fff0 70%), linear-gradient(#0000 46%, #0d101857); }
 /* O que já se viu fica claro, como o resto da página; a cor é de quem ainda tem novidades. */
 [data-inicio] .j-fila [data-janela][data-visto]:not(:has([data-imagem])) { background: light-dark(#eff3f9, #161921); color: var(--t); }
 /* Cada história é uma capa: a imagem ou a frase enche-a, a cara fica em cima e o nome em baixo. */
@@ -83,7 +83,7 @@
 @media (min-width: 641px) { [data-inicio] + div [data-p] > :not([data-ficha]) [data-conteudo] > div > [data-media] { width: calc(100% + 52px); max-width: none; margin-left: -52px; } }
 /* Ao lado, listas soltas em vez de caixas. */
 @media (min-width: 1081px) {
-  [data-inicio] + div [data-painel] { padding: 8px 16px 12px; border-radius: 0; background: none; box-shadow: none; } [data-inicio] + div [data-pedido] button:last-of-type { background-color: light-dark(#fff, #1d2027); } [data-inicio] + div [data-painel] + [data-painel] { border-top: 1px solid light-dark(#d5dae4, #1d2027); }
+  [data-inicio] + div [data-painel] { padding: 8px 16px 12px; border-radius: 0; background: none; box-shadow: none; } [data-inicio] + div [data-pedido] button:last-of-type { background-color: light-dark(#fff, #1d2027); } [data-inicio] + div [data-painel] + [data-painel] { border-top: 1px solid light-dark(#d5ddec, #2e3547); }
   /* As histórias mais baixas e os separadores na mesma linha: a primeira publicação aparece logo. */
   [data-inicio] > div { position: relative; }
   [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 92px; height: 128px; } [data-inicio] [data-janela] .j-previa { padding: 56px 8px 24px; } [data-inicio] [data-janela] .j-previa > span { -webkit-line-clamp: 2; max-height: 2.6em; }

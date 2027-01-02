@@ -1,0 +1,9 @@
+/* A ajuda que a caixa de publicar oferece ao perceber o que se escreve: uma gota que sobe e assenta. */
+.o-percebi-lugar:empty { display: contents; }
+.o-percebi { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 16px; background: var(--soft); color: var(--ink); animation: o-gota 460ms cubic-bezier(.3,.3,.1,1) backwards; transform-origin: 32px 0; }
+.o-percebi i { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--act); color: var(--on-act); animation: o-gota 460ms 80ms cubic-bezier(.3,.3,.1,1) backwards; }
+.o-percebi span:has(> b) { flex: 1 1 0; min-width: 0; } .o-percebi :is(b, small) { display: block; } .o-percebi b { font-size: 14px; font-weight: 700; line-height: 1.3; } .o-percebi small { overflow: hidden; color: var(--second); font-size: 13px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes o-gota { from { opacity: 0; transform: translateY(-12px) scale(.86, .7); } }
+html[data-calmo='1'] :is(.o-percebi, .o-percebi i) { animation: none; }
+@media (max-width: 400px) { .o-percebi { flex-wrap: wrap; } .o-percebi > button:first-of-type { order: 1; flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .o-percebi, .o-percebi i { animation: none; } }
