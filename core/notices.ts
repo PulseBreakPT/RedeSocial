@@ -36,8 +36,15 @@ function look(x: Ctx, n: T.NoticeRow, from?: string): Pick<T.Notice, 'face' | 'p
   const p = n.href.startsWith('/p/') ? x.db.posts.get(n.href.slice(3).split('?')[0]!) : undefined, pic = p && seesPost(x, p) ? p.media.find((m) => m.kind === 'foto')?.id : undefined;
   return { ...(face && { face }), ...(pic && { pic }) };
 }
+/** Um aviso traz um pedaço do texto: só se mostra enquanto a publicação se puder ver agora, e não quando o aviso nasceu.
+ * Não se apaga, para voltar se o autor a abrir outra vez. As decisões da moderação chegam sempre a quem dizem respeito. */
+function stillSees(x: Ctx, n: T.NoticeRow) {
+  if (n.kind === 'moderacao' || n.kind === 'recurso') return true;
+  const id = /^\/p\/([^/?#]+)/.exec(n.href)?.[1]; if (!id) return true;
+  const p = x.db.posts.get(id); return !!p && seesPost(x, p);
+}
 export const notices = {
-  getNotices: read('notices', none, (x) => x.db.notices.by('user', x.me).filter(n => !((n.until ?? 0) > x.now))
+  getNotices: read('notices', none, (x) => x.db.notices.by('user', x.me).filter(n => !((n.until ?? 0) > x.now) && stillSees(x, n))
     // Quem entretanto ficou bloqueado sai dos avisos antigos; um aviso só dessa pessoa desaparece.
     .map((n) => ({ ...n, by: n.who.filter((w) => w !== 'sistema' && !blocked(x, x.me, w)) })).filter((n) => n.by.length || !n.who.some((w) => w !== 'sistema'))
     // O que já se resolveu noutro sítio sai da lista.
@@ -61,7 +68,7 @@ export function wakeNotices(x: Ctx) {
   for (const n of x.db.notices.by('later','sim')) if(n.until!<=x.now){
     const {until:_u,digest,...row}=n;
     x.db.notices.put(row);
-    if(digest && !n.read) batches.set(n.user,(batches.get(n.user)??0)+1);
+    if(digest && !n.read && stillSees(as(x,n.user),n)) batches.set(n.user,(batches.get(n.user)??0)+1);
     else changed(x,[n.user],'notices');
   }
   for(const [id,count] of batches){

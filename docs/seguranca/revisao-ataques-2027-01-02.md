@@ -21,18 +21,23 @@ a toda esta classe:
 
 | Ataque típico | Estado no Lusorae | Onde se confirma |
 |---|---|---|
-| Segredos (chaves de API) no código do navegador | Imune. O `bundle` compilado não tem chaves; só duas `VITE_` booleanas. Os segredos existem só no servidor, lidos de variáveis de ambiente. | `vite.config.ts`, procura no `dist/` |
-| Base de dados aberta / sem autorização no servidor | Imune. Sem Supabase/Firebase. SQL parametrizado e autorização no servidor em cada operação. Varrimento de todas as operações como estranho, com controlo positivo. | `core/estranho.test.ts` |
+| Segredos (chaves de API) no código do navegador | Não encontrado. O `bundle` compilado não tem chaves; só duas `VITE_` booleanas. Os segredos existem só no servidor, lidos de variáveis de ambiente. | `vite.config.ts`, procura no `dist/` |
+| Base de dados aberta / sem autorização no servidor | Não encontrado. Sem Supabase/Firebase. SQL parametrizado e autorização no servidor em cada operação. Varrimento de todas as operações como estranho, com controlo positivo. | `core/estranho.test.ts` |
 | SSRF | Defendido. A pré-visualização de links recusa IPs internos após DNS e `redirects`, e não liga no arranque normal. O serviço de tempo só fala com `api.met.no`/`open-meteo`, com a terra como parâmetro codificado. | `server/services.ts`, `core/weather.ts` |
 | Injeção de `prompt` na IA | Risco baixo. A IA externa está desligada por omissão; `ask` só usa o que a pessoa pode ver e não chama o modelo; `assist` confirma o acesso antes, recusa conversas secretas e, sem IA, não envia texto nenhum. O modelo não tem ferramentas ligadas. | `core/discover.ts` |
 | Sem limites de pedidos / upload sem restrição | Defendido. Limites por IP e por conta; uploads com limite, `sniff` e quota; `ffmpeg` sem rede, com ambiente vazio e tempo contado. | `server/webSecurity.ts`, `server/nudez.ts` |
-| `.env` / `source maps` / mapas de código | Imune. `sourcemap:false`; sem `.map`/`.ts`/`.env` no `dist`; `privatePath` recusa esses caminhos. | `dist/`, `server/webSecurity.ts` |
+| `.env` / `source maps` / mapas de código | Não encontrado. `sourcemap:false`; sem `.map`/`.ts`/`.env` no `dist`; `privatePath` recusa esses caminhos. | `dist/`, `server/webSecurity.ts` |
 
 Também confirmado: sem `innerHTML`/`dangerouslySetInnerHTML` com dados de utilizador,
 CSP com Trusted Types (`require-trusted-types-for 'script'`), e sem `eval` ou
 `child_process` fora dos dois sítios controlados.
 
-**Conclusão:** não foi encontrada nenhuma falha de código nova. A aplicação está bem
+**Correção posterior, no mesmo dia:** a conclusão abaixo estava errada. Uma leitura mais funda encontrou uma falha de
+privacidade: o excerto de uma publicação continuava na lista de avisos de quem deixou de a poder ver. Encontrou
+também que a localização só era retirada das fotografias, e não dos vídeos e áudios. As duas estão corrigidas;
+ver [continuidade e recolhas](continuidade-e-recolhas.md). Não encontrar uma falha não prova que ela não exista.
+
+**Conclusão original:** não foi encontrada nenhuma falha de código nova nesta lista. A aplicação está bem
 acima da norma destes sites.
 
 ## 3. O que falta mesmo resolver (infraestrutura, não código)

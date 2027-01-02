@@ -11,10 +11,10 @@
 | Conteúdo, mensagens, anexos | Comunicar com a audiência escolhida | Até eliminação; mensagens de destinatários podem continuar acessíveis sem identidade pública do autor. Cópias já recebidas fora do serviço não são revogáveis. |
 | Notificações | Informar | 90 dias. |
 | Vistas de publicações | Histórico/relevância | 60 dias. |
-| Vistas, reações e respostas a histórias | Histórico e interações | Até eliminação da história ou da conta de quem viu; limpeza horária de órfãos. Exportação individual pela atividade. Rever prazo máximo de arquivo. |
+| Vistas, reações e respostas a histórias | Histórico e interações | 60 dias, ou antes se a história ou a conta de quem viu for eliminada; limpeza horária de órfãos. Exportação individual pela atividade. |
 | Comentários de direto | Interação em direto | 7 dias. |
 | Denúncias encerradas | Segurança, decisões e recursos | 730 dias após última decisão/resposta registada, preservando casos em contestação; contacto externo removido após 182 dias. |
-| Backups | Continuidade e recuperação | Cópias lógicas opcionais cifradas, sem sessões nem binários de media; máximo 20 por diretório. Conservação, cobertura de media, cópia externa e eliminação/restauro ainda exigem política operacional real. |
+| Backups | Continuidade e recuperação | Cópias lógicas opcionais cifradas, sem sessões nem binários de media; máximo 20 por diretório e 30 dias. O que se apagou ou fechou depois da cópia volta a ser retirado no arranque, se o registo de apagados estiver configurado (ver [continuidade](continuidade-e-recolhas.md)). Cobertura de media, cópia externa e eliminação/restauro ainda exigem política operacional real. |
 
 A exportação pessoal e eliminação estão em `core/people.ts` e `core/auth.ts`; expiração em `core/tick.ts` e `core/mod.ts`. Eliminar credenciais, sessões, media próprias e relações aplicáveis, preservando apenas registos necessários e autorizados. A auditoria integral de todas as tabelas novas, texto livre, ficheiros órfãos, logs e backups deve continuar por alteração. Não garantir anonimização irreversível de mensagens que possam identificar o autor pelo próprio conteúdo.
 

@@ -230,7 +230,7 @@ export const people = {
   setFriend: write('people', obj({ who: id, on: bool, note: opt(text(120)) }), (x, i) => {
     const u = user(x, i.who);
     if (u.id === x.me) ban('Já és a tua melhor companhia.');
-    if (!i.on) { /* Um «não» fica guardado um mês, sem dizer nada a ninguém: quem pediu não pode insistir já. */ if (has(x, 'pedido', u.id, x.me)) { link(x, 'recusou', x.me, u.id); x.db.edges.patch(edgeId('recusou', x.me, u.id), { until: x.now + 30 * DAY }); } if (friends(x, x.me, u.id)) x.db.hides.put({ id: `${x.me}:${u.id}`, user: x.me, target: u.id, at: x.now }); /* Quem deixei de ter como amigo não me volta a ser sugerido. */ part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts'); return; }
+    if (!i.on) { /* Um «não» fica guardado um mês, sem dizer nada a ninguém: quem pediu não pode insistir já. */ if (has(x, 'pedido', u.id, x.me)) { link(x, 'recusou', x.me, u.id); x.db.edges.patch(edgeId('recusou', x.me, u.id), { until: x.now + 30 * DAY }); } if (friends(x, x.me, u.id)) x.db.hides.put({ id: `${x.me}:${u.id}`, user: x.me, target: u.id, at: x.now }); /* Quem deixei de ter como amigo não me volta a ser sugerido. */ part(x, x.me, u.id); changed(x, [x.me, u.id], 'people', 'posts', 'notices', 'reels'); return; }
     if (friends(x, x.me, u.id)) return; if (u.memorial) ban('Esta conta está em memória.'); if (has(x, 'bloqueia', x.me, u.id)) ban('Desbloqueia primeiro esta pessoa.');
     if (has(x, 'pedido', u.id, x.me)) { if(!canRequestFriend(x,u.id,x.me))ban('Este pedido já não está autorizado.'); befriend(x, x.me, u.id); notify(x, u.id, 'aceite', { href: `/perfil/${x.db.users.get(x.me)!.handle}`, key: x.me }); changed(x, [x.me, u.id], 'people', 'posts', 'reels'); return; }
     if (has(x, 'pedido', x.me, u.id)) { if(!canRequestFriend(x,x.me,u.id))ban('Desculpa, não podes pedir amizade a esta pessoa.'); if (i.note) x.db.edges.patch(edgeId('pedido', x.me, u.id), { note: i.note }); return; }
@@ -269,13 +269,15 @@ export const people = {
       if(i.on){if(x.db.users.has(id))part(x,x.me,id);if(!has(x,'bloqueia',x.me,id))link(x,'bloqueia',x.me,id);}
       else unlink(x,'bloqueia',x.me,id);
     }
-    changed(x, [x.me, i.who, ...(x.env.linkedAccounts?.(i.who)??[])], 'people', 'posts', 'chats', 'reels', 'albums', 'rooms');
+    changed(x, [x.me, i.who, ...(x.env.linkedAccounts?.(i.who)??[])], 'people', 'posts', 'chats', 'reels', 'albums', 'rooms', 'notices');
   }, true),
   setLink: write('people', obj({ who: id, kind: one('silencia', 'restringe', 'proximo', 'favorito', 'aviso', 'oculta'), on: bool, days: opt(int(1, 365)) }), (x, i) => {
     const u = user(x, i.who), k = toggles[i.kind];
     if (i.on && k === 'proximo' && !friends(x, x.me, u.id)) ban('Nos próximos só entram amigos teus.');
     (i.on ? link : unlink)(x, k, x.me, u.id); if (i.on && (k === 'silencia' || k === 'restringe')) x.db.edges.patch(edgeId(k, x.me, u.id), { until: i.days ? x.now + i.days * DAY : undefined });
     changed(x, [x.me], 'people', 'posts', 'reels');
+    // Quem saiu dos próximos, ou deixou de ver as minhas histórias, refresca o que tem aberto. Não fica a saber porquê.
+    if ((k === 'proximo' && !i.on) || (k === 'oculta' && i.on)) changed(x, [u.id], 'posts', 'reels', 'notices');
   }),
   getBlocked: read('people', obj({ kind: one('bloqueia', 'silencia', 'restringe', 'proximo', 'favorito', 'oculta') }), (x, i) => x.db.edges.by('from', `${i.kind}:${x.me}`).map((e) => ({ ...person(x, e.to), ...(e.until && { until: e.until }) }))),
 
@@ -312,6 +314,8 @@ export const people = {
     if (u.place && (settings.mapa === 'ninguem' || (i.mapa==='amigos' && u.settings.mapa!=='amigos'))) x.db.users.patch(x.me, { place: undefined });
     x.db.users.patch(x.me, { settings });
     changed(x, [x.me], 'me', 'people', 'posts');
+    // Fechar o perfil vale logo para quem o seguia sem ser amigo.
+    if (settings.privado && !u.settings.privado) changed(x, x.db.edges.by('to', `segue:${x.me}`).map((e) => e.from).filter((k) => !friends(x, x.me, k)), 'people', 'posts', 'reels', 'notices');
     return meView(x);
   }, true),
 

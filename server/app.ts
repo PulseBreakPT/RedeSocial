@@ -36,6 +36,9 @@ import { selectDatabaseBackend, type Config } from './config';
 import { espreita } from '../core/porteiro';
 import { porRever, reveAntigo } from '../core/mod';
 import { alivia, leveId, porAliviar } from './leve';
+import { acabaTroca, estadoLimpeza, inicia, limpa, limpaAntigo, limpavel, porLimpar, semRisco, varreRestos } from './limpa';
+import { cabe, disco, ESPACO, pastas } from './espaco';
+import { apagados, apagadosConfig, type Apagados } from './apagados';
 import { findFfmpeg, watcher } from './nudez';
 import * as ext from './services';
 import { internalFault, securityWatch, type SecuritySignal } from './securityWatch';
@@ -53,7 +56,7 @@ import { assertWebConfig, canonicalOrigin, clientIP, formContent, jsonContent, p
 const STATUS = { invalido: 400, entrar: 401, proibido: 403, nada: 404, limite: 429, conflito: 409 } as const;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.ico': 'image/x-icon' };
 
-export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather']; nudez?: Env['nudez']; releaseReady?: () => boolean } = {}) {
+export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'preview'>> & { deliver?: AuthEnv['deliver']; ai?: Env['ai']; weather?: Env['weather']; nudez?: Env['nudez']; releaseReady?: () => boolean; /** Só para ensaios: a parte ocupada do disco. */ discoUsado?: () => Promise<number | undefined> } = {}) {
   const backend=selectDatabaseBackend(cfg);
   if(cfg.bindHost&&!['127.0.0.1','::1','0.0.0.0','::'].includes(cfg.bindHost))throw new Error('LARGO_BIND_HOST deve ser um endereço local ou wildcard explícito.');
   const origin = assertWebConfig(cfg),reviewScope=reviewCookieScope(cfg,origin),publicRoot=publicRootConfig(cfg,origin),codeDigest=otpDigest(cfg.otpKey),totpProtection=protectTotp(cfg.totpKey,[cfg.otpKey,cfg.backupKey]);
@@ -65,12 +68,19 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   // não executa tarefas de fundo e não aceita pedidos da aplicação.
   let released = !cfg.releaseStage, accepting = false;
   const releaseReady = () => !cfg.releaseStage || (services.releaseReady ?? (()=>releaseActivated(cfg.releaseStage!)))();
-  const wrote = (table: string, id: string, row: unknown) => { queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
+  const eraseCfg = apagadosConfig(cfg.erasureDir,cfg.erasureKey,!!cfg.erasureInit,[cfg.otpKey,cfg.totpKey,cfg.backupKey]); let diary: Apagados | undefined;
+  if(cfg.production&&!eraseCfg)console.warn('LUSORAE_ERASURE_DIR e LUSORAE_ERASURE_KEY não configuradas; repor uma cópia antiga pode trazer de volta o que já se apagou.');
+  const wrote = (table: string, id: string, row: unknown) => { diary?.saw(table, id, row); queue.push({ table, id, json: row === null ? null : JSON.stringify(row) }); };
   assertPrivateStorage(cfg);
   const pg = backend==='postgresql' ? await postgres(cfg) : undefined, store = pg?.store ?? await sqlite(cfg.dir), files = pg && cfg.mediaInDb ? pg.files : disk(cfg.media), db = createDb(wrote), vault = createVault(wrote);
   await store.load((t, row) => { const table = t.startsWith('s_') ? (vault as never as Record<string, { load(r: unknown): void }>)[t.slice(2)] : tableOf(db, t); const k = table && modern(t, row); if (k) table.load(k as never); });
   /** Se a gravação falhar o processo termina: mais vale reiniciar com o que está gravado do que responder com dados que se vão perder. */
-  const settle = async (): Promise<void> => { if(!released)return; while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',internalFault(e,'','gravar')); process.exit(1); }).finally(() => { busy = undefined; }); await busy; } };
+  const settle = async (): Promise<void> => { if(!released)return; while (!closed && (queue.length || busy)) { if (busy) { await busy; continue; } diary?.flush(); const list = queue; queue = []; busy = store.save(list).catch((e) => { console.error('Falha ao gravar dados',internalFault(e,'','gravar')); process.exit(1); }).finally(() => { busy = undefined; }); await busy; }
+    // Só se dá uma conta por apagada depois de a base e os ficheiros o estarem.
+    if (!closed && diary?.waiting() && !dropping.size) diary.confirm(); };
+  /** Ficheiros por apagar. O que falhar fica aqui e tenta-se outra vez. */
+  const dropping = new Set<string>();
+  const sweepFiles = async () => { const ids = [...dropping]; if (!ids.length) return; try { await files.drop(ids); ids.forEach((k) => dropping.delete(k)); } catch (e) { console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name); } };
 
   // ---------- pessoas ligadas ----------
   const live = new Map<string, Set<WebSocket>>(), bySession = new Map<string, Set<WebSocket>>(), gone = new Map<string, NodeJS.Timeout>();
@@ -99,24 +109,29 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     emit(to, e) { const m = JSON.stringify(e); for (const u of to) for (const s of live.get(u) ?? []) if(!authorisedSocket(s))s.close(4001); else if(s.readyState===1&&s.bufferedAmount<2_000_000)s.send(m); },
     push(user, n) { if (live.has(user)||adultBetaRestricted(ctx(user),db.users.get(user))) return; void push.send(user, n); const u = db.users.get(user), c = vault.creds.get(user), key = `${user}:${n.tag}`, now = Date.now(); if (u?.settings.email && c?.email && c.emailOk && (cfg.smtp || services.deliver) && (mailed.get(key) ?? 0) < now - 6 * 36e5) { if (mailed.size > 50_000) mailed.clear(); mailed.set(key, now); const msg=activityEmail(cfg.site,origin); void deliver(c.email,msg.subject,msg.body).catch(() => {}); } },
     ...((cfg.smtp || services.deliver) && { write: (to: string, subject: string, text: string) => { void deliver(to, `${subject} | ${cfg.site}`, text).catch((e: Error) => console.error('Falha ao enviar email',cfg.production?'':e.name)); } }),
-    dropMedia(ids) { if (ids.length) void files.drop(ids.flatMap((k) => [k, leveId(k)])).catch((e) => console.error('Falha ao apagar ficheiros',cfg.production?'':(e as Error).name)); },
+    dropMedia(ids) { if (!ids.length) return; ids.forEach((k) => dropping.add(k).add(leveId(k))); void sweepFiles().then(settle); },
+    prepareAccountErasure: (u, at) => diary?.prepare(u, at),
     closeAccount(u) { for (const s of purge(vault, u)) for (const w of bySession.get(s) ?? []) w.close(4001); },
     signOut(u) { const out = closeSessions(vault, u); for (const s of out) for (const w of bySession.get(s) ?? []) w.close(4001); return out.length; }, access: (u) => accessOf(vault, u),
     childSafetyAlertStatus:reservedAlerts.status,
-    status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai], ['Deteção de nudez em fotografias', services.nudez ? true : !!eyes?.state().photos], ['Deteção de nudez em vídeos', services.nudez ? true : !!eyes?.state().videos]] }),
+    status: () => ({ kind: 'servidor', since: Date.now() - process.uptime() * 1000, store: pg ? 'Postgres' : 'SQLite', memory: process.memoryUsage().rss, sockets: [...live.values()].reduce((t, l) => t + l.size, 0), queue: queue.length, minutes: pulse(), services: [['Limpeza de dados em vídeos e áudios', !!ffmpeg], ['Vídeos e áudios antigos já limpos', Object.values(estadoLimpeza(db, vault.kv)).every((n) => !n)], ['Espaço em disco', (usedNow ?? 0) < ESPACO.aviso], ['Registo do que foi apagado', !!diary?.ok()], ['Email', methods.email], ['SMS', methods.sms], ['Notificações push', !!push.key], ['Entrar com Google', methods.google], ['Entrar com Apple', methods.apple], ['Ajuda com IA', !!ai], ['Deteção de nudez em fotografias', services.nudez ? true : !!eyes?.state().photos], ['Deteção de nudez em vídeos', services.nudez ? true : !!eyes?.state().videos]] }),
   };
   // Quantos pedidos por minuto, quantos falharam do nosso lado e quanto demoraram. Só somas, e só da última hora.
   const beats = new Map<number, { n: number; bad: number; ms: number; denied:number; limited:number }>(), beatOf = (ms: number, status: number) => { const k = Math.floor(Date.now() / MIN), b = beats.get(k) ?? { n: 0, bad: 0, ms: 0, denied:0, limited:0 }; beats.set(k, { n: b.n + 1, bad: b.bad + Number(status>=500), ms: b.ms + ms, denied:b.denied+Number([400,401,403,409,413,415].includes(status)),limited:b.limited+Number(status===429) }); if (beats.size > 61) for (const o of beats.keys()) if (o < k - 60) beats.delete(o); }, pulse = () => { const k = Math.floor(Date.now() / MIN); return Array.from({ length: 60 }, (_, i) => { const b = beats.get(k - 59 + i); return { n: b?.n ?? 0, bad: b?.bad ?? 0, ms: b ? Math.round(b.ms / b.n) : 0, denied:b?.denied??0, limited:b?.limited??0 }; }); };
   const ctx = (me = ''): Ctx => ({ db, env, me, now: Date.now() });
   const methods: Methods = { server: true, adultBetaOnly:cfg.adultBetaOnly, email: !!cfg.smtp || !!services.deliver, sms: !!cfg.twilio, google: !!cfg.google, apple: !!cfg.apple, passkeys: true, push: push.key, ai: !!ai, ice: publicIce(cfg.ice), maxUpload: cfg.maxUpload };
   const hit = rateLimiter(cfg.limits);
-  let alertMail = 0;
+  let alertMail = 0; const halted = new AbortController();
   const watch = securityWatch(db, (s: SecuritySignal) => {
     console.warn('Alerta de segurança:', s.kind, s.count);
     const fresh = raiseSecuritySignal(as(ctx(), 'sistema'), s), to = cfg.admin;
     // Fora da aplicação vai só o aviso de que há um alerta, no máximo um por hora.
     if (fresh && to?.includes('@') && methods.email && alertMail <= Date.now()) { alertMail = Date.now() + 60 * MIN; void deliver(to, `Alerta de segurança | ${cfg.site}`, `Há um alerta de segurança novo. Abre a administração, em Segurança, para o veres: ${origin}/administracao?ver=seguranca`).catch(() => console.error('Falha ao enviar o alerta de segurança.')); }
   });
+  // Sem esta ferramenta não se sabe tirar a localização: mais vale não aceitar do que a mostrar.
+  const ffmpeg = findFfmpeg(); if (cfg.production && !ffmpeg) console.error('Sem ffmpeg: os vídeos e os áudios ficam recusados, menos WebM e OGG, porque não se lhes consegue tirar a localização.');
+  const measure = disco(pastas(cfg)); let usedNow: number | undefined, diskMail = 0;
+  const room = async () => { usedNow = await (services.discoUsado ?? measure)(); if (usedNow !== undefined && usedNow >= ESPACO.aviso && diskMail <= Date.now()) { diskMail = Date.now() + 24 * 60 * MIN; console.error(`Disco a ${Math.round(usedNow * 100)}%.`); if (cfg.admin?.includes('@') && methods.email) void deliver(cfg.admin, `Espaço no servidor | ${cfg.site}`, `O disco do servidor está a ${Math.round(usedNow * 100)}%. A 85% os vídeos, os áudios e os ficheiros ficam em pausa, e a 95% todos os envios. Liberta espaço antes disso.`).catch(() => console.error('Falha ao enviar o alerta de espaço.')); } return usedNow; };
   const uploads = new Map<string, { n: number; bytes: number }>(); let uploading = 0, authenticating = 0, visiting = 0, photoProcessing=0;
 
   // ---------- pedidos ----------
@@ -179,7 +194,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   }
   async function upload(q: IncomingMessage, r: ServerResponse, url: URL, me: string, session: string) {
     const x=ctx(me), authorised=()=>{const u=db.users.get(me),ses=vault.sessions.get(session),now=Date.now();if(!active(ctx(me),u)||adultBetaRestricted(ctx(me),u)||u.memorial||!ses||ses.user!==me||!sessionValid(ses,now))throw new Fault('Esta conta não pode enviar ficheiros.','proibido');const current={...ctx(me),staffVerified:staffSessionVerified(vault,ses,now)};requireTermsForUgc(current);return current;};
-    halt(authorised(),'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN);
+    halt(authorised(),'ficheiros'); hit(`ficheiro:${me}`, 60, 10 * MIN); const used=await room(); cabe(used,false);
     const cap = effectiveUpload(x,cfg.maxUpload), length = q.headers['content-length'] === undefined ? undefined : Number(q.headers['content-length']);
     if (length !== undefined && (!Number.isSafeInteger(length) || length < 1 || length > cap)) throw new Fault('O tamanho do ficheiro é inválido ou excede o limite.');
     const current = uploads.get(me) ?? { n: 0, bytes: 0 }, remaining = cfg.quota - db.media.by('owner',me).reduce((t,m)=>t+m.size,0) - current.bytes;
@@ -193,9 +208,14 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       const first=Buffer.concat(head); if (!first.length) throw new Fault('O ficheiro está vazio.');
       const num=(k:string,max:number)=>{const v=Number(url.searchParams.get(k));return Number.isFinite(v)&&v>0&&v<=max?v:undefined;}, id=newId('md'), t=sniff(first,q.headers['content-type']??''), asFile=url.searchParams.get('ficheiro')==='1';
       const incoming=(async function*(){let received=first.length;try{yield first;for(;;){const {value,done}=await it.next();if(done)return;received+=(value as Buffer).length;if(received>budget)throw new Fault('O ficheiro excede o limite.');yield value as Buffer;}}finally{await it.return?.();}})();
+      const moving=!asFile&&limpavel(t.mime)&&(!!ffmpeg||!semRisco(t.mime)); cabe(used,asFile||t.kind!=='foto');
+      if(!asFile&&(t.mime==='image/avif'||t.mime==='image/heic'))throw new Fault('Este formato de fotografia ainda não dá. Guarda-a em JPEG e envia outra vez, ou manda-a como ficheiro.');
+      if(moving&&!ffmpeg)throw new Fault('De momento não conseguimos preparar vídeos nem áudios. Podes tentar mais tarde.','limite');
       const isWebp=t.mime==='image/webp'&&!asFile,isJpeg=t.mime==='image/jpeg'&&!asFile,isGif=t.mime==='image/gif'&&!asFile;if(isWebp||isJpeg||isGif){if(length!==undefined&&length>PHOTO_MAX)throw new Fault('As fotografias JPEG, WebP e GIF podem ter até 12 MB. Reduz a imagem antes de a enviar.','limite');if(photoProcessing>=4)throw new Fault('Há fotografias em processamento. Tenta novamente em breve.','limite');photoProcessing++;photoReserved=true;}
       const safe=t.mime==='image/png'&&!asFile?privatePng(incoming,budget):isWebp?privateWebp(incoming,budget):isJpeg?privateJpeg(incoming,budget):isGif?privateGif(incoming,budget):incoming;
-      const size=await files.put(id,Readable.from(safe),budget).catch((e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;});
+      const grande=(e:Error)=>{throw e.message==='grande'?new Fault('O ficheiro excede o limite.'):e;};
+      const size=moving?await limpa(ffmpeg!,Readable.from(safe),{mime:t.mime,head:first,max:budget,stop:halted.signal},(clean,n)=>files.put(id,clean(),n)).catch((e:Error)=>{if(e instanceof Fault)throw e;throw new Fault(t.kind==='video'?'Não conseguimos preparar este vídeo. Experimenta outra vez ou escolhe outro.':'Não conseguimos preparar este áudio. Experimenta outra vez ou escolhe outro.');})
+        :await files.put(id,Readable.from(safe),budget).catch(grande);
       try { halt(authorised(),'ficheiros'); if(size>effectiveUpload(ctx(me),cfg.maxUpload)) throw new Fault('O ficheiro excede o limite.'); }
       catch(e){await files.drop([id]);throw e;}
       const w=num('w',20000),h=num('h',20000),dur=num('dur',36000),row=db.media.put({id,owner:me,kind:asFile?'ficheiro':t.kind,mime:t.mime,name:sharedMediaName(asFile?'ficheiro':t.kind,url.searchParams.get('name')??undefined,t.mime),size,at:Date.now(),...(w&&{w}),...(h&&{h}),...(dur&&{dur}),...((url.searchParams.get('ai')==='1'||madeByAi(first))&&{ai:true})}); await settle(); json(r,200,row);
@@ -324,7 +344,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
       nextReview=Date.now()+86400000;
       void inactiveAccounts(as(ctx(),'sistema'),vault,deliver).then(settle).catch(()=>console.error('Falha na revisão de contas inativas.'));
     }
-    sweepVault(vault, Date.now()); void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.')); void settle(); }, 15_000);
+    sweepVault(vault, Date.now()); void room(); void sweepFiles(); void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.')); void settle(); }, 15_000);
   // A primeira escrita do candidato só acontece após o marcador de ativação.
   // O modo normal mantém a inicialização anterior, antes de abrir o socket.
   let activation:Promise<void>|undefined;
@@ -332,6 +352,13 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     if(draining||activation||!releaseReady())return activation;
     released=true;
     activation=(async()=>{
+      // Abre-se só aqui, quando o processo anterior já largou os dados: dois a escrever no mesmo diário estragavam-no.
+      if(eraseCfg){
+        try{diary=apagados(eraseCfg,db,vault.kv);}catch(e){console.error((e as Error).message);throw e;}
+        const n=diary.replay(as(ctx(),'sistema'),(u)=>{closeSessions(vault,u);},(u)=>{purge(vault,u);});
+        if(n.contas||n.conteudos||n.bloqueios)console.warn(`Reposto o que se tinha apagado ou fechado depois da cópia: ${n.contas} contas, ${n.conteudos} conteúdos, ${n.bloqueios} bloqueios.`);
+      }
+      inicia(vault.kv,Date.now()); await settle(); await acabaTroca(db,vault.kv,files); varreRestos();
       for(const m of db.roomMembers.all())dropFromRooms(ctx(m.user),m.user);
       await settle();
       if(!draining){void reservedAlerts.tick(as(ctx(),'sistema')).catch(()=>console.error('Falha na fila reservada de alertas.'));accepting=true;}
@@ -352,9 +379,12 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     revising=espreita(ctx(),new Set([m.id])).then(()=>{reveAntigo(as(ctx(),'sistema'),m.id);return settle();}).catch(()=>console.error('Falha ao rever um ficheiro antigo.')).finally(()=>{revising=undefined;});
   },cfg.reviseEvery??20_000).unref();
   // As cópias leves dos vídeos fazem-se pela mesma ordem de ideias: uma de cada vez, sem ninguém à espera.
-  const ffmpeg=findFfmpeg(),tried=new Set<string>(),halted=new AbortController();let easing:Promise<void>|undefined;
+  const tried=new Set<string>();let easing:Promise<void>|undefined;
   const ease=ffmpeg?setInterval(()=>{
-    if(easing||revising||draining||!accepting)return;const m=porAliviar(db,tried);if(!m)return;tried.add(m.id);
+    if(easing||revising||draining||!accepting)return;
+    // Primeiro, os vídeos e áudios antigos que ainda trazem os dados do aparelho.
+    const old=porLimpar(db,vault.kv);if(old){easing=limpaAntigo(ffmpeg,db,vault.kv,files,old,settle,halted.signal).then((ok)=>{if(!ok&&!draining)console.error('Um ficheiro antigo ficou por limpar.');}).catch(()=>{if(!draining)console.error('Falha ao trocar um ficheiro antigo pela cópia limpa.');}).finally(()=>{easing=undefined;});return;}
+    const m=porAliviar(db,tried);if(!m)return;tried.add(m.id);
     easing=alivia(ffmpeg,files,m,halted.signal).then(async(leve)=>{if(!db.media.has(m.id)){await files.drop([leveId(m.id)]);return;}db.media.patch(m.id,{leve});await settle();}).catch(()=>{if(!draining)console.error('Falha ao fazer a cópia leve de um vídeo.');}).finally(()=>{easing=undefined;});
   },cfg.reviseEvery??20_000).unref():undefined;
   function stop():Promise<void>{
