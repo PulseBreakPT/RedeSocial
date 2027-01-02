@@ -55,7 +55,7 @@ html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) :is([data-barra
 @media (prefers-reduced-motion: reduce) { [data-folha]::backdrop { animation: none; } }
 html[data-expande] [data-pagina-conversa] { view-transition-name: conversa; }
 
-html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-abas]::before { backdrop-filter: none !important; }
+html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) [data-vidro] { backdrop-filter: none !important; }
 
 /* A barra de baixo encolhe a ler e volta ao subir. `--c` vai de 0 a 1 e vem de nav.ts: só há deslocação, escala e opacidade. */
 a, img, video { -webkit-touch-callout: none; }

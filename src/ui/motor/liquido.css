@@ -12,9 +12,8 @@
 
 /* A gota por trás do sítio onde estás, na barra de baixo. */
 [data-abas] > [data-gota] { pointer-events: none !important; transition: none; }
-/* A margem da água: um risco fino que acompanha o contorno. O sítio onde estás sobe com ela. */
-[data-margem] { position: absolute; z-index: 1; inset: -14px 0 0; width: 100%; height: calc(100% + 14px); overflow: visible; fill: none; stroke: var(--risca); stroke-width: 1; }
-[data-abas]:not([data-mare]) [data-margem], [data-abas][data-junta] [data-margem] { display: none; }
+/* A água da barra pinta-se numa tela por cima do vidro. Com um menu aberto, toma a cor dele. */
+[data-abas]:not([data-mare]) > [data-margem] { display: none; } [data-abas][data-mare] > [data-vidro] { background: none !important; } [data-abas][data-junta] > [data-margem] { color: var(--peca) !important; outline-color: #0000 !important; }
 [data-abas] > :is(a, button) > * { transition: translate 460ms cubic-bezier(.16,1,.3,1); } [data-abas][data-mare]:not([data-junta]) > :is([aria-current], [aria-expanded=true]) > * { translate: 0 -3px; }
 /* O ícone sobe 3 e a mancha 6: ficam 5 pontos em cima e 5 em baixo. */ [data-abas][data-mare]:not([data-junta]) > span[data-gota] { --sobe: 6px; }
 /* Um número novo pinga do ícone. */

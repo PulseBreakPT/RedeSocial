@@ -1,7 +1,7 @@
 // A água no cimo do site. Uma folha de mar vista de cima, com a luz da hora a partir-se lá no fundo; mexe-se quando o rato passa, quando se toca e quando chega uma novidade.
 // Desenha-se em metade do tamanho, a 30 imagens por segundo, e pára assim que não se vê. Sem folga ou com «Menos movimento» fica uma só imagem, parada.
 import { still } from './motion';
-import { rich } from './motor/spring';
+import { ocupado, rich } from './motor/spring';
 
 const DROPS = 6, LIFE = 2.6, SCALE = .5, STEP = 1000 / 31;
 export interface Drop { x: number; y: number; at: number; amp: number }
@@ -32,14 +32,15 @@ export function sea(host: HTMLElement) {
   gl.attachShader(pen, build(gl.VERTEX_SHADER, VERT)); gl.attachShader(pen, build(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pen); if (!gl.getProgramParameter(pen, gl.LINK_STATUS)) return;
   gl.useProgram(pen); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pen, 0, 'v'); gl.vertexAttribPointer(gl.getAttribLocation(pen, 'v'), 2, gl.FLOAT, false, 0, 0);
   const at = (n: string) => gl.getUniformLocation(pen, n), U = { r: at('r'), t: at('t'), s: at('s'), f: at('f'), a: at('a'), b: at('b'), l: at('l'), p: at('p') };
-  let drops: Drop[] = [], frame = 0, last = 0, clock = 12, seen = true, over = 0, goal: number[] = [], now: number[] = [], force = 1, sun = .5;
+  /** Entre duas imagens não pede nada ao navegador: pedir já o punha a trabalhar. */
+  let espera: ReturnType<typeof setTimeout> | undefined, drops: Drop[] = [], frame = 0,  last = 0, clock = 12, seen = true, over = 0, goal: number[] = [], now: number[] = [], force = 1, sun = .5;
   const tint = () => { const k = getComputedStyle(host); goal = [...channels(k.color), ...channels(k.backgroundColor), ...channels(k.outlineColor)]; if (!now.length) now = [...goal]; force = parseFloat(k.getPropertyValue('--mar-f')) || 1; sun = (parseFloat(k.getPropertyValue('--luz-em')) || 50) / 100; };
   const draw = () => {
     now = now.map((v, i) => v + (goal[i]! - v) * .08); const t = performance.now() / 1000, p = new Float32Array(DROPS * 4); drops = drops.filter((d) => t - d.at < LIFE); drops.forEach((d, i) => p.set([d.x, d.y, t - d.at, d.amp], i * 4));
     gl.uniform2f(U.r, cv.width, cv.height); gl.uniform1f(U.t, clock * .42 + 23); gl.uniform1f(U.s, sun); gl.uniform1f(U.f, force); gl.uniform3f(U.a, now[0]!, now[1]!, now[2]!); gl.uniform3f(U.b, now[3]!, now[4]!, now[5]!); gl.uniform3f(U.l, now[6]!, now[7]!, now[8]!); gl.uniform4fv(U.p, p); gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  const calm = () => still() || !rich(), run = (ms: number) => { frame = 0; if (!seen || document.hidden) return; if (ms - last >= STEP) { clock += Math.min(.1, (ms - last) / 1000); last = ms; draw(); } if (!calm()) frame = requestAnimationFrame(run); };
-  const wake = () => { if (calm()) { now = [...goal]; draw(); } if (!frame && seen && !calm()) { last = performance.now() - STEP; frame = requestAnimationFrame(run); } };
+  const calm = () => still() || !rich(), run = (ms: number) => { frame = 0; if (!seen || document.hidden) return; if (ocupado()) last = ms; else if (ms - last >= STEP) { clock += Math.min(.1, (ms - last) / 1000); last = ms; draw(); } if (!calm()) espera = setTimeout(() => { espera = undefined; frame = requestAnimationFrame(run); }, STEP - 12); };
+  const wake = () => { if (calm()) { now = [...goal]; draw(); } if (!frame && !espera && seen && !calm()) { last = performance.now() - STEP; frame = requestAnimationFrame(run); } };
   const fit = () => { const w = Math.max(1, Math.round(host.clientWidth * SCALE)), h = Math.max(1, Math.round(host.clientHeight * SCALE)); if (cv.width === w && cv.height === h) return; cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); draw(); };
   const ripple = (x: number, y: number, amp = 1) => { if (calm()) return; drops = pour(drops, { x, y, at: performance.now() / 1000, amp }); wake(); };
   const spot = (e: PointerEvent) => { const r = host.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return x >= 0 && y >= 0 && x <= r.width && y <= r.height ? [x, y] as const : undefined; };
@@ -47,7 +48,7 @@ export function sea(host: HTMLElement) {
   // Com a folha por cima já não há água à vista.
   const scrolled = () => { const is = scrollY < host.clientHeight || getComputedStyle(host).position !== 'fixed'; if (is !== seen) { seen = is; if (is) wake(); } }, quiet = { passive: true, capture: true } as const;
   const size = new ResizeObserver(fit), look = new MutationObserver(() => { tint(); wake(); }), gone = (e: Event) => { e.preventDefault(); stop(); };
-  function stop() { cancelAnimationFrame(frame); size.disconnect(); look.disconnect(); removeEventListener('pointerdown', press, quiet); removeEventListener('pointermove', move, quiet); removeEventListener('scroll', scrolled, quiet); document.removeEventListener('visibilitychange', wake); cv.remove(); }
+  function stop() { cancelAnimationFrame(frame); clearTimeout(espera); size.disconnect(); look.disconnect(); removeEventListener('pointerdown', press, quiet); removeEventListener('pointermove', move, quiet); removeEventListener('scroll', scrolled, quiet); document.removeEventListener('visibilitychange', wake); cv.remove(); }
   tint(); host.append(cv); fit(); size.observe(host); look.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-hora', 'data-calmo', 'data-efeitos', 'data-leve'] });
   addEventListener('pointerdown', press, quiet); addEventListener('pointermove', move, quiet); addEventListener('scroll', scrolled, quiet); document.addEventListener('visibilitychange', wake); cv.addEventListener('webglcontextlost', gone); scrolled(); wake();
   return { ripple, stop: () => { stop(); gl.getExtension('WEBGL_lose_context')?.loseContext(); } };

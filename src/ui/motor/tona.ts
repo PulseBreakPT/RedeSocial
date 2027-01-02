@@ -1,7 +1,7 @@
 // Cada botão é feito da mesma água que a barra de baixo: levanta-se por baixo do rato ou do dedo, corre atrás dele, afunda onde se carrega e balança ao largar.
 // O corpo do botão passa para uma peça por trás do que ele diz, recortada pela superfície. Quando a água assenta, a peça sai e fica o botão de sempre.
 import { alto, bate, calma, COLUNAS, contorno, energia, ondula } from './mare-contas';
-import { between, tick } from './spring';
+import { between, ocupado, tick } from './spring';
 
 /** O espaço por cima do botão para onde a água pode subir. */
 export const FOLGA = 9;
@@ -54,7 +54,8 @@ function run(now: number) {
     const parada = Math.abs(c.to - c.x) < .2 && Math.abs(c.vx) < 2 && Math.abs(up - c.amp) < .05 && Math.abs(c.va) < .5 && energia(c.agua) < .08;
     if (parada && !up) { seca(el, c); continue; } viva ||= !parada; desenha(c);
   }
-  if (document.hidden) for (const [el, c] of corpos) seca(el, c);
+  // O botão abriu um menu ou uma janela: é essa a água que se vê, e a dele assenta já.
+  if (document.hidden || ocupado()) for (const [el, c] of corpos) seca(el, c);
   if (viva && corpos.size) frame = requestAnimationFrame(run); else { frame = 0; last = 0; }
 }
 const acorda = () => { if (!frame && corpos.size) { last = 0; frame = requestAnimationFrame(run); } };

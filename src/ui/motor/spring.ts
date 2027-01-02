@@ -43,6 +43,12 @@ export function pace() {
 /** Onde iria parar se se largasse agora, entre os sítios possíveis. */
 export const land = (x: number, speed: number, stops: number[]) => { const goal = x + speed * 180; return stops.reduce((a, b) => (Math.abs(b - goal) < Math.abs(a - goal) ? b : a)); };
 
+// ---------- a vez de cada um ----------
+let ate = 0;
+/** Um menu ou uma janela está a abrir ou a fechar: por instantes, a folga toda é para ele. */
+export const ocupa = () => { ate = performance.now() + 120; };
+export const ocupado = () => performance.now() < ate;
+
 // ---------- o que o aparelho aguenta ----------
 let low = false, bad = 0, good = 0, busy = 0;
 /** Desfoques, luz, profundidade e ondas só entram quando há folga para eles. */

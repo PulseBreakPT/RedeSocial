@@ -104,10 +104,11 @@ const s = stylex.create({
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 32px)', maxWidth: 420, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', padding: 4, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    // Tem 14 pontos a mais em cima: é até onde a água sobe (`ui/motor/mare.ts`, que escreve o recorte em --forma). A sombra fica noutra peça, porque o recorte a cortava.
-    '::before': { content: '""', position: 'absolute', inset: '-14px 0 0', zIndex: -1, clipPath: 'var(--forma, inset(14px 0 0 round 99px))', backgroundColor: 'light-dark(#ffffffdb, #12151edb)', backdropFilter: 'var(--lente, blur(18px) saturate(1.7))' },
+    // O vidro fica quieto e a água pinta-se por cima, numa tela só dela (`ui/motor/mare.ts`): recortá-lo em cada imagem obrigava o navegador a refazer a página toda.
     '::after': { content: '""', position: 'absolute', inset: 0, zIndex: -2, borderRadius: 99, pointerEvents: 'none', boxShadow: '0 2px 4px var(--s1), var(--lado) 12px 24px -8px var(--s2), calc(var(--lado) * 2) 28px 48px -20px var(--s3)' },
   },
+  /* A água, com 14 pontos a mais para onde ela pode subir. `color` é o corpo, `outline-color` o risco da margem. */ sea: { position: 'absolute', insetInline: 0, bottom: 0, top: -14, zIndex: -1, width: '100%', height: 'calc(100% + 14px)', color: 'light-dark(#ffffffdb, #12151edb)', outlineWidth: 0, outlineStyle: 'solid', outlineColor: 'var(--risca)', pointerEvents: 'none' },
+  glass: { position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, pointerEvents: 'none', backgroundColor: 'light-dark(#ffffffdb, #12151edb)', backdropFilter: 'var(--lente, blur(18px) saturate(1.7))' },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, /* A barra é estreita: com a letra maior, o nome cresce só até onde cabe numa linha. */ fontSize: { default: 'min(0.75rem, 3.1vw, 14px)', '@media (max-width: 350px)': 0, [bp.short]: 0 }, whiteSpace: 'nowrap', fontWeight: 500, color: c.muted, textAlign: 'center' },
   drop: { position: 'absolute', left: 0, top: 0, zIndex: -1, opacity: 0, borderRadius: 99, backgroundColor: 'light-dark(#2a5cea1f, #8fa9ff2b)', pointerEvents: 'none' },
@@ -203,8 +204,8 @@ function Tabs({ children, ...rest }: HTMLAttributes<HTMLElement>) {
   // A água levanta o sítio onde estás, e a mancha por trás dele acompanha.
   useEffect(() => { const eye = new MutationObserver(() => place(false)); eye.observe(box.current!, { attributes: true, attributeFilter: ['data-mare', 'data-junta'] }); return () => eye.disconnect(); }, [box, place]);
   // A água chega depois da página; até lá, e sem ela, a barra é uma pastilha lisa.
-  useEffect(() => { if (saving() || typeof ResizeObserver === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('clip-path', 'path("M0 0Z")')) return; let end: (() => void) | undefined, on = true; void import('../ui/motor/mare').then((m) => { if (on && box.current) end = m.mare(box.current); }, () => {}); return () => { on = false; end?.(); }; }, [box]);
-  return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /><svg data-gota data-margem width={0} height={0} style={{ position: 'absolute' }} aria-hidden><path /></svg></nav>;
+  useEffect(() => { if (saving() || typeof ResizeObserver === 'undefined' || typeof Path2D === 'undefined') return; let end: (() => void) | undefined, on = true; void import('../ui/motor/mare').then((m) => { if (on && box.current) end = m.mare(box.current); }, () => {}); return () => { on = false; end?.(); }; }, [box]);
+  return <nav ref={box} {...rest}><i data-vidro aria-hidden {...stylex.props(s.glass)} /><canvas data-margem width={0} height={0} aria-hidden {...stylex.props(s.sea)} />{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /></nav>;
 }
 function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);

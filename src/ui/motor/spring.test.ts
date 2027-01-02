@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { judge, land, pace, rubber, tick, TIME } from './spring';
+import { judge, land, ocupa, ocupado, pace, rubber, tick, TIME } from './spring';
 
 it('a mola chega ao destino e pára', () => { let x = 0, v = 0; for (let i = 0; i < 90; i++) [x, v] = tick(x, v, 100, 1 / 60); expect(x).toBeCloseTo(100, 0); expect(Math.abs(v)).toBeLessThan(1); });
 it('inverter a meio não dá salto', () => {
@@ -26,3 +26,4 @@ it('o movimento dá para ver e não faz esperar', () => {
   expect(quick).toEqual([]);
 });
 it('a mola chega sem passar do sítio', () => { let x = 0, v = 0, top = 0; for (let i = 0; i < 90; i++) { [x, v] = tick(x, v, 100, 1 / 60); top = Math.max(top, x); } expect(top).toBeLessThan(101); });
+it('enquanto um menu se mexe o resto espera, e logo depois volta', () => { const agora = vi.spyOn(performance, 'now').mockReturnValue(1000); try { expect(ocupado()).toBe(false); ocupa(); expect(ocupado()).toBe(true); agora.mockReturnValue(1200); expect(ocupado()).toBe(false); } finally { agora.mockRestore(); } });
