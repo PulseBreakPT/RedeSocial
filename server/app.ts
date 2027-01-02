@@ -16,7 +16,7 @@ import { Readable } from 'node:stream';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { accessOf, authCall, closeSessions, createVault, digest, external, purge, sessionOf, sessionValid, staffSessionVerified, sweepVault, token, warmLoginDummy, type AuthEnv, type Methods } from '../core/auth';
-import { active, adultBetaRestricted, as, changed, friendIds, type Ctx, type Env } from '../core/ctx';
+import { active, adultBetaRestricted, as, friendIds, type Ctx, type Env } from '../core/ctx';
 import { peekMedia } from '../core/porta';
 import { canReadMedia } from '../core/mediaAccess';
 import { madeByAi, sniff } from '../core/files';
@@ -321,7 +321,7 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
   server.requestTimeout = 5 * MIN; server.headersTimeout = 15_000; server.keepAliveTimeout = 5000; server.maxHeadersCount = 100;
 
   // ---------- tempo real ----------
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }), presence = (u: string) => changed(ctx(u), friendIds(ctx(u), u), 'people', 'chats');
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }), /* Quem já abriu o site antes desta versão lê só os assuntos; os outros sabem que é só a bolinha. */ presence = (u: string) => { const to = friendIds(ctx(u), u).filter((f) => live.has(f)); if (to.length) env.emit(to, { t: 'mudou', topics: ['people', 'chats'], id: 'presenca' }); };
   const connections = new Map<WebSocket,{user:string;session:string}>(), authorisedSocket=(w:WebSocket)=>{const c=connections.get(w),s=c&&vault.sessions.get(c.session),u=c&&db.users.get(c.user);return !!c&&!!s&&s.user===c.user&&sessionValid(s,Date.now())&&active(ctx(c.user),u)&&!adultBetaRestricted(ctx(c.user),u)&&!u.memorial;};
   const refuse=(socket:import('node:stream').Duplex,code:number,label:string)=>{beatOf(0,code);socket.end(`HTTP/1.1 ${code} ${label}\r\nConnection: close\r\n\r\n`);};
   server.on('upgrade',(q,socket,head)=>{track((async()=>{

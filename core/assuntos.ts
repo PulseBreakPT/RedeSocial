@@ -55,7 +55,7 @@ function weigh(text: string): string[] {
 const seen = new Map<string, string[]>();
 /** As etiquetas de um texto e, a seguir, os assuntos de que fala, do mais claro para o menos. */
 export function topicsOf(t: string): string[] {
-  if (!t) return []; const had = seen.get(t); if (had) return had; const out = [...new Set([...hashtags(t), ...weigh(t)])]; if (seen.size > 6000) seen.clear(); seen.set(t, out); return out;
+  if (!t) return []; const had = seen.get(t); if (had) return had; const out = [...new Set([...hashtags(t), ...weigh(t)])]; if (seen.size > 30_000) seen.clear(); seen.set(t, out); return out;
 }
 
 /** Palavras que dizem quase o mesmo, para uma pesquisa perceber a intenção. */

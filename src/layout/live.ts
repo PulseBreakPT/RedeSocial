@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { backend, rpc, type Live } from '../api/backend';
 import {REVIEW_PREFIX_BUILD} from '../api/reviewScope';
-import { queryClient, setOnline, touch, useGet, useMe } from '../api/queries';
+import { heard, presence, queryClient, setOnline, touch, useGet, useMe } from '../api/queries';
 import { ringing } from '../features/call-state';
 import { t } from '../lib/i18n';
 import { lives } from '../lib/lives';
@@ -34,11 +34,11 @@ export function useLive() {
   useEffect(() => {
     let was = true;
     const on = (e: Live) => {
-      if (e.t === 'mudou') touch(...e.topics);
+      if (e.t === 'mudou') { if (e.id === 'presenca') presence(); else heard(...e.topics); }
       if (e.t === 'novo') fresh.set((l) => (l.some((k) => k.post === e.post) ? l : [...l, { post: e.post, who: e.who }]));
       if (e.t === 'escreve') { typing.set((l) => writingNow(l, e.chat, { add: e.who })); setTimeout(() => typing.set((l) => writingNow(l, e.chat, {})), 5100); }
       if (e.t === 'mensagem') { typing.set((l) => writingNow(l, e.chat, { drop: e.from })); touch('chats'); if (e.quiet || e.from === id) { ears.forEach((f) => f(e)); return; } if (sound) ring('message'); if (!seeing(`/mensagens/${e.chat}`)) { toast(`${e.name}: ${spoken(e.text)}`, { to: `/mensagens/${e.chat}`, raw: true, who: e.face }); outside(e.name, spoken(e.text), `/mensagens/${e.chat}`, e.chat); } }
-      if (e.t === 'aviso') { touch('notices', 'people'); if (sound) ring('notice'); const says = `${e.who} ${t(e.what)}${e.name ? ` (${subject(e.name)})` : ''}`.trim(); toast(says, { to: e.href, raw: true, who: e.face }); outside('Lusorae', says, e.href, e.notice); }
+      if (e.t === 'aviso') { heard('notices', ...(/^\/(perfil|amigos|aniversarios|definicoes)\b/.test(e.href) ? ['people' as const] : [])); if (sound) ring('notice'); const says = `${e.who} ${t(e.what)}${e.name ? ` (${subject(e.name)})` : ''}`.trim(); toast(says, { to: e.href, raw: true, who: e.face }); outside('Lusorae', says, e.href, e.notice); }
       if (e.t === 'toca') ringing.set(e.room); if (e.t === 'parou' && ringing.get() === e.room) ringing.set(null);
       if (e.t === 'saiu') location.reload();
       ears.forEach((f) => f(e));

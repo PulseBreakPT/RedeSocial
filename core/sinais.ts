@@ -63,7 +63,9 @@ export const LATE = 3 * HOUR;
 
 // ---------- fora da montra ----------
 /** Luto e desespero não são para mostrar a quem anda só a passear. */
-export const sore = (text: string) => tender(text) || distress(text);
+/** O Explorar e as tendências leem os mesmos textos a cada pedido: cada um só se avalia uma vez. */
+const sores = new Map<string, boolean>();
+export const sore = (text: string) => { let s = sores.get(text); if (s === undefined) { if (sores.size > 30_000) sores.clear(); sores.set(text, s = tender(text) || distress(text)); } return s; };
 
 // ---------- o que se pede numa pesquisa ----------
 export interface Sought { /** O que sobra para procurar. */ q: string; from?: number; to?: number; kind?: 'foto' | 'video'; /** A altura, como foi escrita. */ when?: string }

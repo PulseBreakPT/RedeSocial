@@ -14,6 +14,7 @@ import { eligibleParticipation, eventAssociationVisible, forgetGuest, tripOf } f
 import { topicsOf, visibleReaction } from './posts';
 import { hiddenLikes } from './ordering';
 import { forgetMarks } from './marcas';
+import { daPraca, foldCurto } from './recentes';
 import { bool, Fault, id, int, list, none, num, obj, one, opt, text, url } from './schema';
 import { siteStrips } from './site';
 import { permissionsFor } from './staffAccess';
@@ -153,6 +154,14 @@ const HOLDS: Record<(typeof PARTS)[number], string[]> = { perfil: ['conta', 'def
 /** Silenciar e restringir por uns dias: passado o prazo, volta tudo ao normal sozinho. */
 const swept = new WeakMap<object, number>();
 export function endPauses(x: Ctx) { if ((swept.get(x.db) ?? 0) > x.now - 10 * 6e4) return; swept.set(x.db, x.now); for (const e of x.db.edges.all()) if ((e.until && e.until <= x.now) || (/* Um pedido sem resposta há dois meses já não é um pedido. */ e.kind === 'pedido' && e.at < x.now - 60 * DAY)) { x.db.edges.del(e.id); changed(x, e.kind === 'pedido' ? [e.from, e.to] : [e.from], 'people', 'posts', 'reels'); } }
+/** Quantas pessoas se pesam a fundo nas sugestões. */
+const SUGERE = 600;
+const chegados = new WeakMap<object, { at: number; ids: Set<string> }>();
+/** Quem chegou há menos tempo. Refaz-se de dez em dez minutos, porque pôr toda a gente por ordem custa caro. */
+function novatos(x: Ctx): ReadonlySet<string> {
+  const all = x.db.users; if (all.size <= SUGERE) return new Set(all.all().map((u) => u.id)); const had = chegados.get(x.db); if (had && x.now >= had.at && x.now - had.at < 10 * 6e4) return had.ids;
+  const ids = new Set(all.all().sort((a, b) => b.at - a.at).slice(0, SUGERE / 2).map((u) => u.id)); chegados.set(x.db, { at: x.now, ids }); return ids;
+}
 export const people = {
   getMe: read('me', none, (x) => meView(x)),
   getProfile: read('people', obj({ who: text(60, 1), by: opt(id) }), (x, i) => {
@@ -177,17 +186,22 @@ export const people = {
       for(const who of e.here) if(eligibleParticipation(x,e,who)&&eventAssociationVisible(x,e,who)) add(who,4,'encontro');
     }
     for (const m of x.db.members.by('user', `membro:${x.me}`)) for (const o of x.db.members.by('group', `membro:${m.group}`).slice(0, 200)) if(groupAssociationVisible(x,x.db.groups.get(m.group),o.user))add(o.user, 1, 'grupos', m.group);
-    for (const u of x.db.users.all().slice(0, 3000)) if (u.id !== x.me) { if (me.city && u.city && shows(x,u,'cidade') && fold(me.city) === fold(u.city)) add(u.id, 1, 'cidade'); if (me.work && u.work && shows(x,u,'trabalho') && fold(me.work) === fold(u.work)) add(u.id, 1, 'trabalho'); if (!score.has(u.id)) add(u.id, 0.1, 'novo'); }
+    // Numa rede pequena, toda a gente entra na conta. Depois, só quem chegou há menos tempo: senão, quem é novo nunca aparecia.
+    const fresh = novatos(x), few = fresh.size === x.db.users.size;
+    for (const u of x.db.users.all()) if (u.id !== x.me) { if (me.city && u.city && foldCurto(me.city) === foldCurto(u.city) && shows(x,u,'cidade')) add(u.id, 1, 'cidade'); if (me.work && u.work && foldCurto(me.work) === foldCurto(u.work) && shows(x,u,'trabalho')) add(u.id, 1, 'trabalho'); if (!score.has(u.id) && (few || fresh.has(u.id))) add(u.id, 0.1, 'novo'); }
     // Interesses: os meus, contra o que cada um publica à vista de toda a gente. Nada se tira do que é só para amigos.
     const likes = likesOf(x), met = new Map<string, Set<string>>();
-    if (likes.size) for (const p of x.db.posts.all()) if (p.author !== x.me && !p.veil && p.status === 'publicado' && p.audience === 'publico' && !p.group && p.at > x.now - 90 * DAY && seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
+    if (likes.size) for (const p of daPraca(x, 3000, (k) => k.author !== x.me && !k.veil && k.audience === 'publico' && !k.group, x.now - 90 * DAY)) if (seesPost(x, p)) for (const k of topicsOf(p.text)) if (likes.has(k)) met.set(p.author, (met.get(p.author) ?? new Set()).add(k));
     for (const [u, l] of met) add(u, Math.min(2.5, 0.8 + l.size * 0.6), 'interesses');
+    const fits = (who: string) => { const u = x.db.users.get(who); return active(x, u) && !u.memorial && u.id !== x.me && !friends(x, x.me, u.id) && !has(x, 'pedido', x.me, u.id) && !has(x, 'pedido', u.id, x.me) && !blocked(x, x.me, u.id) && !x.db.hides.has(`${x.me}:${u.id}`) && !minor(x, u); };
+    // Contar os amigos de cada pessoa é o que mais demora: só se faz às mais prováveis.
+    if (score.size > SUGERE) { const best = [...score].filter(([u]) => fits(u)).sort((a, b) => b[1].n - a[1].n).slice(0, SUGERE); score.clear(); for (const [u, s] of best) score.set(u, s); }
     for(const [who,s] of score) {
       const seen=me.impressions?.[who];
       if(seen && seen.count>=5 && x.now-seen.at<30*DAY) score.delete(who);
       else {const u=x.db.users.get(who);if(canSeeLinks(x,u))s.n+=1/(1+linkIds(x,u,'amigos').length/20);}
     }
-    return [...score].map(([u, s]) => ({ u: x.db.users.get(u), s })).filter(({ u }) => active(x, u) && !u!.memorial && u!.id !== x.me && !friends(x, x.me, u!.id) && !has(x, 'pedido', x.me, u!.id) && !has(x, 'pedido', u!.id, x.me) && !blocked(x, x.me, u!.id) && !x.db.hides.has(`${x.me}:${u!.id}`) && !minor(x, u!))
+    return [...score].filter(([u]) => fits(u)).map(([u, s]) => ({ u: x.db.users.get(u), s }))
       .sort((a, b) => b.s.n - a.s.n).slice(0, 30).map(({ u, s }) => { const both = mutuals(x, u!.id).filter(open), club = x.db.groups.get(s.club); return { ...person(x, u!), mutual: both.length, why: s.why, all: [...s.all], by: both.slice(0, 3).map((k) => person(x, k)), ...(club && { club: club.name }) }; });
   }),
   seenSuggestion: write('people',obj({who:id}),(x,i)=>{
