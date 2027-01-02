@@ -1,4 +1,4 @@
-import { quiet, NOTICE_GROUP, ban, blocked, canRequestFriend, changed, need, friends, has, person, read, seesPost, validGroupInvite, write, type Ctx } from './ctx';
+import { as, quiet, NOTICE_GROUP, ban, blocked, canRequestFriend, changed, need, friends, has, person, read, seesPost, validGroupInvite, write, type Ctx } from './ctx';
 import { endOf, seesEvent, validEventInvite } from './events';
 import { canEnter } from './rooms';
 import { seesLive } from './marcas';
@@ -74,6 +74,6 @@ export function wakeNotices(x: Ctx) {
   for(const [id,count] of batches){
     changed(x,[id],'notices');
     const u=x.db.users.get(id);
-    if(u && !quiet(x,u.settings) && !u.settings.soProximos) x.env.push(id,{title:'Resumo do Lusorae',text:count+' avisos por ver',group:'interacoes',tag:'resumo',href:'/avisos'});
+    if(u && !quiet(x,u.settings) && !u.settings.soProximos) x.env.push(id,{title:'Resumo do Lusorae',text:count===1?'1 aviso por ver':count+' avisos por ver',group:'interacoes',tag:'resumo',href:'/avisos'});
   }
 }

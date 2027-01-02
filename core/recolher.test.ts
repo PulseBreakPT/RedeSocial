@@ -8,13 +8,13 @@ import type { Live } from './types';
 
 const SEGREDO = 'almofariz-de-teste';
 function world() {
-  const db = createDb(), sent: { to: string[]; e: Live }[] = []; let now = new Date(2026, 11, 1, 12).getTime();
-  const env: Env = { online: (u) => u !== 'gil', emit: (to, e) => { sent.push({ to, e }); }, push: () => {}, dropMedia: () => {}, limits: false, after: (_, fn) => fn() };
+  const db = createDb(), sent: { to: string[]; e: Live }[] = [], pushed: { to: string; text: string }[] = []; let now = new Date(2026, 11, 1, 12).getTime();
+  const env: Env = { online: (u) => u !== 'gil', emit: (to, e) => { sent.push({ to, e }); }, push: (to, n) => { pushed.push({ to, text: n.text }); }, dropMedia: () => {}, limits: false, after: (_, fn) => fn() };
   const ctx = (me: string): Ctx => ({ db, env, me, now }), as = <K extends OpName>(me: string, name: K, input: In<K>) => { now += 1000; return call(ctx(me), name, input) as Promise<Out<K>>; };
   for (const id of ['ana', 'rui', 'eva', 'gil']) createUser(ctx(''), { name: id, handle: id, id, birth: '1990-05-05' });
   const befriend = async (a: string, b: string) => { await as(a, 'setFriend', { who: b, on: true }); await as(b, 'setFriend', { who: a, on: true }); };
   const media = (who: string, id: string) => { db.media.put({ id, owner: who, kind: 'foto', mime: 'image/webp', name: '', size: 10, at: now }); return { id, kind: 'foto' as const, w: 10, h: 10 }; };
-  return { db, as, sent, befriend, media, now: () => now, pass: (ms: number) => { now += ms; }, tick: () => tick(ctx('')) };
+  return { db, as, sent, pushed, befriend, media, now: () => now, pass: (ms: number) => { now += ms; }, tick: () => tick(ctx('')) };
 }
 type World = ReturnType<typeof world>;
 /** Tudo o que esta pessoa consegue ler, operação a operação, com os números que já conhecia. */
@@ -55,6 +55,11 @@ describe('fechar uma publicação vale para o que já tinha sido preparado', () 
   it('um aviso adiado não traz de volta o que se fechou', async () => {
     const { w, id } = await open(), [n] = await w.as('rui', 'getNotices', undefined); await w.as('rui', 'snoozeNotice', { id: n!.id, until: w.now() + 36e5 });
     await w.as('ana', 'editPost', { id, audience: 'eu' }); w.pass(2 * 36e5); w.tick(); expect(JSON.stringify(await w.as('rui', 'getNotices', undefined))).not.toContain(SEGREDO);
+  });
+  it('o resumo do dia só conta o que ainda se pode ver', async () => {
+    const { w, id } = await open(), other = (await w.as('ana', 'publish', { text: 'Outra coisa', audience: 'amigos', media: [] })).id; w.db.notices.by('user', 'rui').forEach((n) => w.db.notices.del(n.id));
+    for (const p of [id, other]) w.db.notices.put({ id: `r-${p}`, user: 'rui', kind: 'publicou', who: ['ana'], key: p, at: w.now(), read: false, href: `/p/${p}`, text: 'x', until: w.now() + 36e5, digest: true });
+    await w.as('ana', 'editPost', { id, audience: 'eu' }); w.pushed.length = 0; w.pass(2 * 36e5); w.tick(); expect(w.pushed.filter((p) => p.to === 'rui').map((p) => p.text)).toEqual(['1 aviso por ver']);
   });
   it('avisa os aparelhos abertos de quem perdeu, sem dizer o quê, e não incomoda quem continua a ver', async () => {
     const { w, id } = await open(); w.sent.length = 0; await w.as('ana', 'editPost', { id, audience: 'eu' });
