@@ -318,7 +318,8 @@ export async function start(cfg: Config, services: Partial<Pick<typeof ext, 'pre
     // A ligação fechada por si só não prova que o motor terminou a escrita.
     track(pending);
   });
-  server.requestTimeout = 5 * MIN; server.headersTimeout = 15_000; server.keepAliveTimeout = 5000; server.maxHeadersCount = 100;
+  // O nginx guarda as ligações paradas até 60 segundos. O Node tem de as guardar mais tempo: se as fechasse primeiro, um pedido que lá fosse a entrar nesse instante perdia-se num 502.
+  server.requestTimeout = 5 * MIN; server.headersTimeout = 15_000; server.keepAliveTimeout = 75_000; server.maxHeadersCount = 100;
 
   // ---------- tempo real ----------
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }), /* Quem já abriu o site antes desta versão lê só os assuntos; os outros sabem que é só a bolinha. */ presence = (u: string) => { const to = friendIds(ctx(u), u).filter((f) => live.has(f)); if (to.length) env.emit(to, { t: 'mudou', topics: ['people', 'chats'], id: 'presenca' }); };
