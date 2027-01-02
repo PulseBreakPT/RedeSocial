@@ -1,6 +1,6 @@
 /* O que ainda está a seguir, e o que falhou. */
 .v-envio { align-self: flex-end; display: grid; justify-items: end; gap: 4px; max-width: min(78%, 520px); margin-top: 8px; }
-.v-bolha { overflow: hidden; max-width: 100%; border-radius: 16px; background: var(--minha, light-dark(#2a5cea, #2a50c8)); color: #fff; font-size: 16px; line-height: 1.4; } .v-bolha > p { padding: 8px 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.v-bolha { overflow: hidden; max-width: 100%; border-radius: 16px; background: var(--minha, light-dark(#2a5cea, #1f49c8)); color: #fff; font-size: 16px; line-height: 1.4; } .v-bolha > p { padding: 8px 12px; white-space: pre-line; overflow-wrap: anywhere; }
 .v-vista { position: relative; width: 300px; max-width: 100%; margin-top: -12px; } @media (max-width: 640px) { .v-vista { width: 250px; } }
 .v-vista > [data-media], .v-vista > button { opacity: .72; transition: opacity 340ms; } .v-vista > .v-roda { position: absolute; top: calc(50% + 7px); left: 50%; translate: -50% -50%; }
 .v-vista:not(:has(.v-roda)) > * { opacity: 1; } [data-falhou] .v-vista > * { opacity: .5; }

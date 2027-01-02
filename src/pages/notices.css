@@ -5,7 +5,7 @@
 .q-chamou button:hover { background: var(--veu1); } .q-chamou button[aria-pressed=true] { background: #2a5cea; color: #fff; }
 .q-chamou b { max-width: 100%; margin-top: 8px; overflow: hidden; font-size: 14px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
 .q-chamou small { display: flex; align-items: center; gap: 4px; color: var(--t2); font-size: 12px; } .q-chamou [aria-pressed=true] small { color: #fff; }
-.q-chamou small i { width: 8px; height: 8px; border-radius: 50%; background: light-dark(#2a5cea, #8fabff); } .q-chamou [aria-pressed=true] small i { background: #fff; }
+.q-chamou small i { width: 8px; height: 8px; border-radius: 50%; background: light-dark(#2a5cea, #86b2ff); } .q-chamou [aria-pressed=true] small i { background: #fff; }
 .q-chamou ul { padding-block: 8px 8px; margin-left: -24px; } .q-chamou .r-selo:not([data-tom=gosto], .r-reagiu) { background: #2a5cea; color: #fff; }
 .n-so { display: flex; flex-wrap: wrap; gap: 8px; } .n-so :is(a, button) { background: var(--folha); }
 @media (max-width: 640px) { .q-chamou button { width: 84px; padding: 8px 4px; } .q-chamou ul { padding-block: 4px 8px; margin-left: -16px; } .n-so { padding: 0 var(--margem); } [data-area=notificacoes] ~ div .r-calma { margin: 0 var(--margem); } }

@@ -15,7 +15,7 @@ import { toast } from '../ui/toast';
 const LOOK: Record<Sky, [LucideIcon, string]> = { limpo: [Sun, 'Céu limpo'], poucas: [CloudSun, 'Algumas nuvens'], nublado: [Cloud, 'Céu nublado'], nevoeiro: [CloudFog, 'Nevoeiro'], chuviscos: [CloudDrizzle, 'Chuva fraca'], chuva: [CloudRain, 'Chuva'], neve: [CloudSnow, 'Neve'], trovoada: [CloudLightning, 'Trovoada'] };
 export const skyIcon = (sky: Sky, night: boolean) => (night && sky === 'limpo' ? Moon : night && sky === 'poucas' ? CloudMoon : LOOK[sky][0]);
 /** A cor de cada céu: a primeira para a folha clara, a segunda para fundos escuros. */
-const HUE: Record<Sky | 'noite', [string, string]> = { limpo: ['#bd7a00', '#ffc64d'], poucas: ['#bd7a00', '#ffd27a'], nublado: ['#5f7896', '#b4c6dc'], nevoeiro: ['#6b7a86', '#bcc7d0'], chuviscos: ['#2f7dbd', '#8cc6f5'], chuva: ['#2563c9', '#86b2ff'], neve: ['#17869f', '#9be6f6'], trovoada: ['#7a4cc9', '#c6a8ff'], noite: ['#5364c6', '#bccaff'] };
+const HUE: Record<Sky | 'noite', [string, string]> = { limpo: ['#bd7a00', '#ffc64d'], poucas: ['#bd7a00', '#ffd27a'], nublado: ['#5f7896', '#b9c6e6'], nevoeiro: ['#6b7a86', '#c0c5d1'], chuviscos: ['#2f7dbd', '#8cc6f5'], chuva: ['#2563c9', '#86b2ff'], neve: ['#17869f', '#9be6f6'], trovoada: ['#7a4cc9', '#c6a8ff'], noite: ['#5364c6', '#bccaff'] };
 const hue = (sky: Sky, night: boolean) => HUE[night && (sky === 'limpo' || sky === 'poucas') ? 'noite' : sky];
 export const skyTint = (sky: Sky, night: boolean) => `light-dark(${hue(sky, night).join(', ')})`;
 export const skyName = (sky: Sky) => t(LOOK[sky][1]);

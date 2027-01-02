@@ -31,7 +31,7 @@
 [data-inicio] .j-criar { align-items: center; background: light-dark(#e9efff, #161921); color: var(--t); }
 [data-inicio] .j-nome { font-size: .875rem; }
 [data-inicio] [data-janela] .j-nome { justify-content: start; margin-top: auto; }
-[data-inicio] .j-fila [data-visto]:has([data-imagem]) { --visto: #ffffff8c; color: #fff; } [data-inicio] [data-visto]:not(:has([data-imagem])) { --visto: light-dark(#b9c2d4, #565b68); } [data-inicio] [data-visto] .j-previa { opacity: .7; }
+[data-inicio] .j-fila [data-visto]:has([data-imagem]) { --visto: #ffffff8c; color: #fff; } [data-inicio] [data-visto]:not(:has([data-imagem])) { --visto: light-dark(#c0c5d1, #565b68); } [data-inicio] [data-visto] .j-previa { opacity: .7; }
 [data-inicio] .j-seta { top: calc(50% + 12px); left: -8px; }
 [data-inicio] .j-seta[data-d] { left: auto; right: -8px; }
 .j-repetir { min-height: 44px; color: var(--azul); font-weight: 600; }

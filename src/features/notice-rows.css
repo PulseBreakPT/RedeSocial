@@ -55,7 +55,7 @@
 
 /* Deslizar com o dedo: verde para a direita, já vi; vermelho para a esquerda, apaga. */
 .r-corre { touch-action: pan-y; }
-.r-aviso[data-puxa] { overflow: hidden; background: #127a44; } .r-aviso[data-puxa=esquerda] { background: #c5203e; }
+.r-aviso[data-puxa] { overflow: hidden; background: #127a44; } .r-aviso[data-puxa=esquerda] { background: #c8203a; }
 .r-aviso[data-puxa]:not([data-novo]) > .r-corre { background: var(--paper); }
 .r-atras { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 16px; color: #fff; } [data-puxa=esquerda] > .r-atras { justify-content: flex-end; }
 
@@ -70,7 +70,7 @@
 .r-fila .r-gestos { flex: none; margin: 0; padding: 0 16px 12px; } .r-fila .r-gestos > * { flex: 1 1 0; min-width: max-content; min-height: 44px; }
 
 .r-calma { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 4px 4px 16px; border-radius: 16px; background: var(--realce); color: var(--t); font-size: 14px; font-weight: 600; box-shadow: var(--pousa); }
-.r-calma span { flex: 1; min-width: 0; } .r-calma button { min-height: 40px; padding: 0 16px; border-radius: 12px; background: var(--veu1); color: var(--t); font-weight: 700; }
+.r-calma span { flex: 1; min-width: 0; } .r-calma button { min-height: 40px; padding: 0 16px; border-radius: 99px; background: var(--veu1); color: var(--t); font-weight: 700; }
 .r-calma button:hover { background: var(--veu2); } .r-calma button:focus-visible { outline: 2px solid var(--t); outline-offset: -2px; }
 
 @media (max-width: 640px) {

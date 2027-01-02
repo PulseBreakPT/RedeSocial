@@ -12,7 +12,7 @@
 @media print { [data-moldura] :is(a, button, small), .x-factos, .x-indice, .x-seguinte, .x-lido, .l-casos, nav { display: none !important; } details::details-content { content-visibility: visible; height: auto; opacity: 1; } .x-texto { zoom: 1 !important; } }
 @media (max-width: 640px) { .x-texto:not([data-letra=normal]) .x-indice { margin-inline: -12px; padding-inline: 12px; } }
 .x-lido { display: none; }
-@supports (animation-timeline: scroll()) { .x-lido { display: block; position: fixed; z-index: 9; inset: 0 0 auto; height: 4px; background: #5b85ff; transform-origin: 0 50%; scale: 0 1; animation: x-ler linear both; animation-timeline: scroll(); } }
+@supports (animation-timeline: scroll()) { .x-lido { display: block; position: fixed; z-index: 9; inset: 0 0 auto; height: 4px; background: #5b84ff; transform-origin: 0 50%; scale: 0 1; animation: x-ler linear both; animation-timeline: scroll(); } }
 .x-factos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .x-factos > span { margin-right: 8px; font-size: 14px; }
 .x-indice { display: flex; gap: 8px; margin-bottom: 16px; padding-block: 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -56,7 +56,7 @@ h2:hover > .x-ancora, .x-ancora:focus-visible { opacity: 1; }
 .q-queixa [data-escolhas] > button { width: 100%; min-height: 56px; justify-content: flex-start; padding: 8px 16px; border-radius: 12px; text-align: left; white-space: normal; }
 .q-queixa [data-urgente] { background: #a3221b; color: #fff; }
 /* Procurar é a primeira coisa que se faz na ajuda: o campo está no palco. */
-.lt-procura { max-width: 720px; margin-top: 16px; } .lt-procura input { min-height: 64px; border: 0; border-radius: 16px; background: light-dark(#f3f6fc, #13151b); color: var(--t); font-size: 20px; } .lt-procura input::placeholder { color: var(--t2); opacity: 1; } .lt-procura label { display: grid; align-items: center; } .lt-procura label svg { position: absolute; top: 0; bottom: 0; margin-block: auto; color: var(--t2); }
+.lt-procura { max-width: 720px; margin-top: 16px; } .lt-procura input { min-height: 64px; border: 0; border-radius: 99px; background: light-dark(#f3f6fc, #13151b); color: var(--t); font-size: 20px; } .lt-procura input::placeholder { color: var(--t2); opacity: 1; } .lt-procura label { display: grid; align-items: center; } .lt-procura label svg { position: absolute; top: 0; bottom: 0; margin-block: auto; color: var(--t2); }
 .lt-grupo { display: flex; align-items: center; gap: 8px; } .lt-grupo i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; background: var(--selo); color: var(--selo-t); }
 .lt-fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 [data-folhas] > section.lt-fim { background: var(--realce); color: var(--t); }

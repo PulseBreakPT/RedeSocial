@@ -4,7 +4,7 @@
 .y-luz { position: absolute; inset: 0 0 auto; height: 232px; mask: linear-gradient(#000 24%, transparent); }
 .y-cimo { position: relative; display: grid; justify-items: center; gap: 4px; padding-top: 24px; text-align: center; }
 .y-cimo h2 { margin-top: 8px; font: 700 25px/1.15 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
-.y-estado { color: var(--t2); font-size: 14px; } .y-estado[data-ca] { color: light-dark(#0f6a3b, #6fe3a1); font-weight: 700; }
+.y-estado { color: var(--t2); font-size: 14px; } .y-estado[data-ca] { color: light-dark(#01692c, #6fe3a1); font-weight: 700; }
 .y-frase { max-width: 32ch; margin-top: 8px; font-size: 16px; line-height: 1.4; text-wrap: balance; overflow-wrap: anywhere; }
 .y-gestos { position: relative; display: flex; gap: 8px; } .y-gestos > :first-child { flex: 1; } .y-gestos > :last-child { background: var(--veu2); }
 .y-factos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: 16px; background: var(--veu1); overflow: hidden; }

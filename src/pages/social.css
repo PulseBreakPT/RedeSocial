@@ -3,7 +3,7 @@
   --rio: light-dark(#f8f9fa, #07080a);
   --linha: light-dark(#e3e9f4, #252b3a);
   --azul: light-dark(var(--marca), #aec1f7);
-  --apoio: light-dark(#595d65, #c0c5d1);
+  --apoio: light-dark(#565b68, #c0c5d1);
 }
 /* O palco é a água que está por trás (ui/Agua.tsx). A barra é transparente no cimo e passa a vidro assim que alguma coisa lhe corre por baixo. */
 header[data-area] { background: none; }

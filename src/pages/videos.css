@@ -37,7 +37,7 @@
 @media (max-width: 1239px) { .z-fala { display: none; } }
 @media (prefers-reduced-motion: reduce) { .z-disco, .z-fala { animation: none; } }
 /* Dois toques: o coração salta do sítio onde se tocou e sobe a desaparecer. */
-.z-coracao { position: absolute; z-index: 3; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: #ff6b95; pointer-events: none; filter: drop-shadow(0 4px 16px #0f111780); animation: z-gosta .9s cubic-bezier(.3,.3,.1,1) both; } @keyframes z-gosta { 0% { opacity: 0; transform: rotate(var(--vira)) scale(.3); } 20% { opacity: 1; transform: rotate(var(--vira)) scale(1.15); } 32%, 60% { opacity: 1; transform: rotate(var(--vira)) scale(1); } 100% { opacity: 0; transform: translateY(-72px) rotate(var(--vira)) scale(1.2); } }
+.z-coracao { position: absolute; z-index: 3; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: #ff7393; pointer-events: none; filter: drop-shadow(0 4px 16px #0f111780); animation: z-gosta .9s cubic-bezier(.3,.3,.1,1) both; } @keyframes z-gosta { 0% { opacity: 0; transform: rotate(var(--vira)) scale(.3); } 20% { opacity: 1; transform: rotate(var(--vira)) scale(1.15); } 32%, 60% { opacity: 1; transform: rotate(var(--vira)) scale(1); } 100% { opacity: 0; transform: translateY(-72px) rotate(var(--vira)) scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { .z-coracao { animation: z-gosta-quieto .9s both; } @keyframes z-gosta-quieto { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
 /* O filme maior e de cantos largos, as ações em discos à medida do polegar e a conversa numa folha à parte. */
 @media (min-width: 761px) and (min-height: 501px) {
