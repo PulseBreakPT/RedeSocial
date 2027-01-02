@@ -49,3 +49,15 @@ test('transição lógica faseada só é permitida a partir da versão legada ex
  assert.equal(verifyReview(stageChange,{...stageApproval,to:'c'.repeat(40)},now),false);
  assert.equal(verifyReview(stageChange,{...stageApproval,expiresAt:now},now),false);
 });
+
+test('segunda transição exige origem real, par exato, prova versionada e nenhuma migração física',()=>{
+ const f='f3f37b4d72bd9a1f45424f98fe314464c58ecd05';
+ const c={from:f,to,changed:'core/store.ts\ncore/types.ts\ncore/schema.ts\nscripts/staged-release-ops.sh\nscripts/release-floor.sh\nscripts/staged-release-550-compat.test.mjs'};
+ const r={...stageApproval,from:f,ticket:'PR-551'};
+ assert.equal(verifyReview(c,r,now),true);
+ assert.equal(verifyReview({...c,from},{...r,from},now),false);
+ assert.equal(verifyReview(c,{...r,to:'c'.repeat(40)},now),false);
+ assert.equal(verifyReview(c,{...r,rollback:'legacy'},now),false);
+ assert.equal(verifyReview({...c,changed:c.changed+'\nserver/storage.ts'},r,now),false);
+ assert.equal(verifyReview({...c,changed:c.changed.replace('scripts/staged-release-550-compat.test.mjs','docs/x')},r,now),false);
+});
