@@ -27,6 +27,7 @@ function browser(origin: string | null = ORIGIN) {
 const until = async (f: () => unknown) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise((r) => setTimeout(r, 20)); } throw new Error('não aconteceu'); }, join2 = async (h: string) => { const b = browser(); await b.auth('register', { termsVersion:TERMS, name: `Pessoa ${h}`, handle: h, birth: '1990-01-01', contact: `${h}@mail.pt`, password: `segredo-forte-fiavel-${h}` }); return { ...b, id: (await b.auth('state')).me as string }; };
 beforeAll(async () => { mkdirSync(cfg.web); for (const [n, v] of [['index.html', 'moldura'], ['ajuda.html', '<link rel="canonical" href="%SITE%/ajuda">'], ['apagar-conta.html','<link rel="canonical" href="%SITE%/apagar-conta"><h1>Apagar conta Lusorae</h1>'], ['robots.txt', 'Sitemap: %SITE%/sitemap.xml'], ['sitemap.xml', '<loc>%SITE%/ajuda</loc>']] as const) writeFileSync(join(cfg.web, n), v); app = await start(cfg, opt); }); afterAll(async () => { await app.stop(); rmSync(dir, { recursive: true }); });
 
+it('guarda as ligações paradas mais tempo do que o nginx (60 s), para nenhum pedido se perder num 502',async()=>{const r=await fetch(base()+'/saude');expect(r.status).toBe(200);expect(Number(/timeout=(\d+)/.exec(r.headers.get('keep-alive')??'')?.[1])).toBeGreaterThan(60);});
 it('liga explicitamente ao loopback e recusa um endereço de bind inválido',async()=>{expect(app.address).toBe('127.0.0.1');await expect(start({...cfg,bindHost:'example.invalid'},opt)).rejects.toThrow(/LARGO_BIND_HOST/);});
 
 describe('contas', () => {
