@@ -66,14 +66,14 @@ export function useGlide<T extends HTMLElement>(selector: string, antes?: string
   const place = useCallback((snap: boolean) => {
     const p = pill.current, on = antes && box.current?.querySelector<HTMLElement>(antes) || box.current?.querySelector<HTMLElement>(selector); if (!p) return;
     if (!on) { p.style.opacity = '0'; return; }
-    const shown = p.style.opacity === '1', jump = !shown || snap && !aCaminho(p), x = on.offsetLeft, y = on.offsetTop, w = on.offsetWidth, h = on.offsetHeight, goal = `${x} ${y} ${w} ${h}`; if (shown && p.dataset.em === goal) return;
+    const shown = p.style.opacity === '1', jump = !shown || snap && !aCaminho(p), /* Quando o que está escolhido sobe, a marca cresce com ele: nada sai de dentro dela. */ up = parseFloat(getComputedStyle(p).getPropertyValue('--sobe')) || 0, x = on.offsetLeft, y = on.offsetTop - up, w = on.offsetWidth, h = on.offsetHeight + up, goal = `${x} ${y} ${w} ${h}`; if (shown && p.dataset.em === goal) return;
     // A marca é uma gota: a frente chega primeiro, a traseira apanha-a, e entre as duas fica um pescoço. Ao chegar, bate e assenta.
     p.dataset.em = goal; p.style.transition = 'none'; p.style.opacity = '1'; verte(p, [x, y, w, h], jump);
   }, [selector, antes]);
   useLayoutEffect(() => place(false));
   // Ao mudar de tamanho acompanha logo, sem deslizar; mas a escolha também muda o tamanho da fila, e isso não pode cortar a gota a meio do caminho. A primeira chamada do observador é só o tamanho inicial.
   useEffect(() => { let first = true; const eye = new ResizeObserver(() => { if (!first) place(true); first = false; }); eye.observe(box.current!); void document.fonts?.ready.then(() => place(true)); return () => eye.disconnect(); }, [place]);
-  return { box, pill };
+  return { box, pill, place };
 }
 
 /** Quando o esqueleto sai, fica uma cópia dele a desvanecer por cima enquanto o conteúdo entra. */

@@ -32,12 +32,19 @@ let wide = false;
 export const openStart = () => { wide = true; };
 /** O que faltava da última vez, e a quem. O último passo costuma dar-se noutra página. */
 let left: { who: string; last: boolean } | undefined;
+/** Quem já os acabou, neste aparelho: a esse não se guarda lugar nenhum. */
+const KEY = 'largo:passos';
+const finished = (who: string) => { try { return localStorage.getItem(KEY) === who; } catch { return true; } };
+const remember = (who: string, over: boolean) => { try { if (over) localStorage.setItem(KEY, who); else if (finished(who)) localStorage.removeItem(KEY); } catch { /* fica por lembrar */ } };
+/** O lugar da linha, com a altura certa, enquanto não se sabe qual é o passo: o feed não desce quando ela chega. */
+const Lugar = () => <Card><Pad><div aria-hidden style={{ visibility: 'hidden' }}><Line between gap={8}><span><Text as="span" kind="strong">{'\u00a0'}</Text><Text as="span" kind="muted">{'\u00a0'}</Text></span><Line gap={2}><Button small disabled>{'\u00a0'}</Button><IconButton label="" icon={X} size={18} disabled /></Line></Line></div></Pad></Card>;
 export function Start() {
-  const [open, setOpen] = useState(wide), [skip, setSkip] = useState<Step[]>([]), { data } = useQuery({ ...q('getStart', { skip }), refetchOnMount: 'always', placeholderData: (old) => old }), settle = useDo('settle');
+  const [open, setOpen] = useState(wide), [skip, setSkip] = useState<Step[]>([]), { data, isLoading } = useQuery({ ...q('getStart', { skip }), refetchOnMount: 'always', placeholderData: (old) => old }), settle = useDo('settle');
   const me = useMe(), [done, setDone] = useState(false);
   useEffect(() => { if (data) left = { who: me.id, last: data.steps.every((k) => data.done[k] || k === data.next) }; else if (data === null && left) { if (left.who === me.id && left.last) { setDone(true); feel('certo'); } left = undefined; } }, [data, me.id]);
+  useEffect(() => { if (data !== undefined) remember(me.id, data === null); }, [data, me.id]);
   const bye = () => { left = undefined; settle.mutate(undefined); };
-  if (!data) return done ? <Card label={t('Para te sentires em casa')}><Fim title={t('Já és cá de casa, {name}', { name: firstName(me.name) })} onClose={() => setDone(false)}>{t('Os primeiros passos estão dados. O resto é conversa.')}</Fim></Card> : null; const { next } = data, [title, about] = SAY[next], n = data.steps.filter((k) => data.done[k]).length;
+  if (!data) return done ? <Card label={t('Para te sentires em casa')}><Fim title={t('Já és cá de casa, {name}', { name: firstName(me.name) })} onClose={() => setDone(false)}>{t('Os primeiros passos estão dados. O resto é conversa.')}</Fim></Card> : isLoading && !open && !finished(me.id) ? <Lugar /> : null; const { next } = data, [title, about] = SAY[next], n = data.steps.filter((k) => data.done[k]).length;
   return <Card label={t('Para te sentires em casa')}><Pad>{!open ? <Line between gap={8}><span><Text as="span" kind="strong">{t(title)}</Text><Text as="span" kind="muted">{t('Passo {n} de {total}', { n: n + 1, total: data.steps.length })}</Text></span><Line gap={2}><Button small onClick={() => { wide = true; setOpen(true); }}>{t('Começar')}</Button><IconButton label={t('Já me oriento')} icon={X} size={18} onClick={bye} /></Line></Line> : <Stack gap={12}>
     <Stack gap={4}><Heading small action={<IconButton label={t('Já me oriento')} icon={X} size={18} onClick={bye} />}>{t(title)}</Heading><Text kind="muted">{t(about)}</Text></Stack>
     <Body key={next} d={data} />

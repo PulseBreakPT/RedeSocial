@@ -36,7 +36,7 @@
 [data-inicio] .j-seta[data-d] { left: auto; right: -8px; }
 .j-repetir { min-height: 44px; color: var(--azul); font-weight: 600; }
 .j-criar .j-previa { position: relative; margin: auto; }
-.j-criar i { position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px light-dark(#e9efff, #161921); }
+.j-criar i { color: #fff; position: absolute; right: -4px; bottom: -4px; padding: 4px; border-radius: 50%; background: #2a5cea; box-shadow: 0 0 0 3px light-dark(#e9efff, #161921); }
 .j-criar svg { display: block; stroke-width: 3; }
 [data-inicio] .j-janela { box-shadow: inset 0 1px #ffffff47, 0 1px 2px var(--s2), var(--lado) 12px 20px -12px var(--s3); } [data-inicio] .j-criar { box-shadow: var(--ergue); }
 [data-inicio] .j-osso { background: var(--veu1); }
@@ -63,7 +63,7 @@
   [data-inicio] .j-fila { --margem: 16px; }
   [data-inicio] :is([data-janela], .j-criar, .j-osso) { --w: 84px; }
   /* As opções do feed ficam na linha das histórias. */
-  [data-inicio] [data-vistas] { position: absolute; right: 16px; top: 2px; padding: 0; }
+  [data-inicio] [data-vistas] { position: absolute; right: 16px; top: -2px; padding: 0; }
   /* Os separadores do Início vivem na barra, ao lado do símbolo. */
   [data-zona=""] [data-palavra], [data-zona=""] form[role=search] label { display: none; }
   [data-zona=""] > div { gap: 4px; }
