@@ -10,8 +10,8 @@ const heart = (x: number, y: number, k: number) => <path transform={`translate($
 const eyes = <path d="M8.3 9.5v.6M15.7 9.5v.6" strokeWidth={2.6} />;
 
 export const REACTION: Record<Reaction, [string, LucideIcon]> = {
-  gosto: ['Gosto', face('#d9305b', '#fff', heart(12, 12.2, 1))],
-  adoro: ['Adoro', face('#ffc233', '#3a2300', <><g fill="#d9305b">{heart(7.8, 9.4, 0.58)}{heart(16.2, 9.4, 0.58)}</g><path d="M7.5 14.5q4.5 4.5 9 0" fill="none" /></>)],
+  gosto: ['Gosto', face('#d42a55', '#fff', heart(12, 12.2, 1))],
+  adoro: ['Adoro', face('#ffc233', '#3a2300', <><g fill="#d42a55">{heart(7.8, 9.4, 0.58)}{heart(16.2, 9.4, 0.58)}</g><path d="M7.5 14.5q4.5 4.5 9 0" fill="none" /></>)],
   riso: ['Que riso', face('#ffc233', '#3a2300', <><path d="m6.5 9.8 2-1.6 2 1.6M13.5 9.8l2-1.6 2 1.6" fill="none" /><path d="M7.5 13.5h9a4.5 4.5 0 0 1-9 0Z" stroke="none" /></>)],
   uau: ['Uau', face('#ffc233', '#3a2300', <>{eyes}<path d="M7 6.3q1-.9 2.3-.6M17 6.3q-1-.9-2.3-.6" fill="none" strokeWidth={1.5} /><ellipse cx="12" cy="15.5" rx="2.3" ry="2.9" stroke="none" /></>)],
   triste: ['Triste', face('#2a5cea', '#fff', <>{eyes}<path d="M8.3 16.7q3.7-3.4 7.4 0" fill="none" /></>)],

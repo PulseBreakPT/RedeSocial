@@ -104,7 +104,7 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 
 :root {
   --marca: #2a5cea;
-  --vez: 12px;
+  --vez: 99px;
   --vao: 8px;
   /* A grelha: uma só margem de cada lado, onde começam a barra, o título, os separadores e os cartões. Dentro de um cartão, mais 16. */
   --margem: 24px;

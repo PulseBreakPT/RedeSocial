@@ -106,6 +106,8 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   }, [step]);
   const [f, setF] = useState({ name: params.get('nome') ?? '', handle: undefined as string | undefined, birth: '', contact: '', password: '', who: '', code: '', ...(step==='criar' && !flow && kept.read<{ name: string; handle: string; birth: string; contact: string }>('registo')) }), set = (x: Partial<typeof f>) => setF((o) => ({ ...o, ...x })), user = f.handle ?? offer(f.name), swap = useAuthDo('switchTo', { done: () => void enter() });
   useEffect(() => { document.title = `${t('Entrar')} | ${BRAND}`; }, []);
+  // A água da entrada vem depois, e só para quem tem rede e aparelho de sobra.
+  const page = useRef<HTMLDivElement>(null); useEffect(() => { if (saving() || typeof ResizeObserver === 'undefined') return; let end: (() => void) | undefined, on = true; void import('./entrada-agua').then((k) => { if (on && page.current) end = k.entrada(page.current); }, () => {}); return () => { on = false; end?.(); }; }, []);
   useEffect(()=>{const root=document.getElementById('root');if(!root)return;const observer=new MutationObserver(check);function check(){if(root?.querySelector('[data-dica]')){observer.disconnect();void import('../ui/tip').then(m=>m.startTips(true)).catch(()=>{});}}observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['data-dica']});check();return()=>observer.disconnect();},[]);
   // Ler os Termos a meio não apaga o que já se escreveu. A palavra-passe nunca se guarda.
   useKeep('registo', { name: f.name, handle: f.handle, birth: f.birth, contact: f.contact }, step==='criar' && !registrationClosed);
@@ -163,7 +165,7 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
   };
   const now = FORMS[step], closedForm = registrationClosed && step === 'criar', login = step === 'entrar' || step === 'criar' && !closedForm, social = login && (!flow || registrationClosed) && (m.google || m.apple || m.passkeys && step === 'entrar');
   return (
-    <div {...stylex.props(s.page)} data-lado={lado}>
+    <div ref={page} {...stylex.props(s.page)} data-lado={lado}>
       <div className="x-palco" data-leve={saving() || undefined}>
         <Agua />
         <div className="x-assinatura">{saving() ? <Mark size={44} /> : <img data-marca src={tone() === 'dark' ? lua : sol} width={44} height={44} alt="" />}<Wordmark /></div>
@@ -174,8 +176,8 @@ function EntryForm({ state }: { state: AuthOut<'state'> }) {
           <div className="en-marcado"><b><small>sáb.</small>{SAT}</b><span><strong>Jantar de sábado</strong><small>Às 20:00, vão 6 pessoas</small></span><em>Vou</em></div></div>
       </div>
       <main {...stylex.props(s.sheet)}><Onda lado={step === 'criar' && !registrationClosed ? 'dir' : 'esq'} onTapado={setLado} /><Stack gap={16} style={s.form}>
-        {DEMO && step === 'criar' && !closedForm && <p className="en-demo"><strong>{t('Isto é uma demonstração.')}</strong> {t('As pessoas que vais ver são inventadas e já fazem de tuas amigas. O que escreveres fica só neste navegador.')}</p>}
         {login && !deleting && !registrationClosed && !flow && <div role="group" aria-label={t('Tens conta?')} className="en-modo">{([['criar', t('Conta nova')], ['entrar', t('Já tenho conta')]] as const).map(([k, name]) => <button key={k} type="button" aria-pressed={step === k} onClick={() => { if (step !== k) go(k)(); }}>{name}</button>)}</div>}
+        {DEMO && step === 'criar' && !closedForm && <p className="en-demo"><strong>{t('Isto é uma demonstração.')}</strong> {t('As pessoas que vais ver são inventadas e já fazem de tuas amigas. O que escreveres fica só neste navegador.')}</p>}
         {(came || called && step === 'criar') && !deleting && <Text><span role="status">{came ? t(came) : called}</span></Text>}
         {login && !deleting && state.accounts.length > 0 && <div><Text kind="strong">{t('Quem costuma entrar aqui')}</Text><ul>{state.accounts.map((a) => <Row key={a.id} flat lead={<Avatar who={a} size={40} />} title={a.name} sub={`@${a.handle}`} onClick={() => swap.mutate({ user: a.id })} />)}</ul></div>}
         {registrationClosed && !deleting && (step === 'entrar' || closedForm) && <Text kind="muted"><span role="status">{t('As inscrições estão temporariamente fechadas.')}</span></Text>}

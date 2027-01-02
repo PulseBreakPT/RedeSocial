@@ -6,7 +6,7 @@
 .ex-alta a > span:nth-child(2) { display: grid; flex: 1; min-width: 0; } .ex-alta b { overflow: hidden; font-size: 20px; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; } .ex-alta small { color: var(--t2); font-size: 13px; }
 .ex-alta a:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
 .ex-alta li:first-child a { min-height: 120px; padding: 16px 16px; background: light-dark(#2a5cea, #ffffff); color: light-dark(#ffffff, #08090d); } .ex-alta li:first-child a::before { content: none; } .ex-alta li:first-child a:hover { background: light-dark(#1f49c8, #eceff4); }
-.ex-alta li:first-child a > span:first-child { width: auto; padding-right: 8px; font-size: 95px; letter-spacing: -.08em; } .ex-alta li:first-child b { font: 700 39px/1.35 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; } .ex-alta li:first-child small { color: light-dark(#eef3ff, #3f444b); font-size: 14px; }
+.ex-alta li:first-child a > span:first-child { width: auto; padding-right: 8px; font-size: 95px; letter-spacing: -.08em; } .ex-alta li:first-child b { font: 700 39px/1.35 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.055em; } .ex-alta li:first-child small { color: light-dark(#eef3ff, #3f4450); font-size: 14px; }
 @media (max-width: 640px) {
   .ex-alta { padding: 0 16px 16px; } .ex-alta a { padding-inline: 12px; } .ex-alta a > span:first-child { width: 24px; font-size: 20px; } .ex-alta b { font-size: 16px; }
   .ex-alta li:first-child a { min-height: 92px; padding: 12px; } .ex-alta li:first-child a > span:first-child { font-size: 76px; } .ex-alta li:first-child b { font-size: 25px; }

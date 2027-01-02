@@ -7,5 +7,5 @@
 @media (max-width: 640px) { .x-razoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x-razoes button { min-height: 76px; gap: 12px; } }
 .dn-passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dn-passos li { position: relative; display: grid; align-content: start; gap: 4px; padding-top: 24px; line-height: 1.35; } .dn-passos li:not(:last-child)::before { content: ''; position: absolute; top: 15px; left: 40px; right: 0; height: 2px; border-radius: 99px; background: light-dark(#e9ecf1, #292d36); }
-.dn-passos i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: light-dark(#edeff3, #1d2027); font-size: 14px; font-style: normal; font-weight: 700; } .dn-passos [data-feito] i { background: #0f7a43; color: #fff; }
+.dn-passos i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: light-dark(#edeff3, #1d2027); font-size: 14px; font-style: normal; font-weight: 700; } .dn-passos [data-feito] i { background: #127a44; color: #fff; }
 .dn-passos small { color: light-dark(#565b68, #c0c5d1); font-size: 13px; }

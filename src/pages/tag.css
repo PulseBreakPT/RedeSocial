@@ -3,7 +3,7 @@
 /* Oito semanas de movimento, com o número por cima de cada uma. */
 .et-semanas { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; height: 180px; padding: 0 16px 16px; }
 .et-semanas > span { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-width: 0; text-align: center; } .et-semanas b { color: var(--t2); font-size: 13px; font-variant-numeric: tabular-nums; }
-.et-semanas i { min-height: 4px; border-radius: 8px; background: light-dark(#a9bdf0, #e4e7ee); } .et-semanas [data-agora] i { background: light-dark(#2a5cea, #5b84ff); } .et-semanas [data-agora] b { color: var(--t); }
+.et-semanas i { min-height: 4px; border-radius: 8px; background: light-dark(#aec1f7, #e4e7ee); } .et-semanas [data-agora] i { background: light-dark(#2a5cea, #5b84ff); } .et-semanas [data-agora] b { color: var(--t); }
 .et-perto { display: grid; gap: 8px; padding: 0 16px 16px; } .et-perto > b { font-size: 14px; }
 .et-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .et-barra > :first-child { min-width: 0; }
 @media (max-width: 640px) { .et-semanas { height: 148px; padding: 0 16px 12px; } .et-perto { padding: 0 16px 12px; } .et-barra { padding: 12px 16px 4px; } }

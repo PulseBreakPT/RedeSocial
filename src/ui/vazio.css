@@ -1,2 +1,2 @@
 /* Ainda não há nada: o que falta e o que se pode fazer, numa linha. Sem desenho nenhum. */
-.vz-sinal { flex: none; align-self: flex-start; display: grid; color: light-dark(#4b5059, #c0c5d1); } .vz-diz { flex: 1 1 200px; min-width: 0; } .vz-diz p { margin-top: 4px; font-size: 14px; }
+.vz-sinal { flex: none; align-self: flex-start; display: grid; color: light-dark(#4a505d, #c0c5d1); } .vz-diz { flex: 1 1 200px; min-width: 0; } .vz-diz p { margin-top: 4px; font-size: 14px; }

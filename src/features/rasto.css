@@ -8,14 +8,14 @@
 .ac-quadros strong { position: relative; display: -webkit-box; padding-right: 16px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font: 700 16px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .ac-quadros [data-foto] strong { margin-top: auto; padding: 0; -webkit-line-clamp: 2; font-size: 14px; }
 .ac-de { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; } .ac-de b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; } .ac-de small { grid-column: 1 / -1; margin-top: 4px; font-size: 12px; }
-.ac-de i, .ac-foi > i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0f1117; color: #fff; } .ac-de i[data-gosto] { background: #c8232c; }
-.ac-foi { color: light-dark(#595d65, #c0c5d1) !important; font-size: 14px; }
+.ac-de i, .ac-foi > i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0f1117; color: #fff; } .ac-de i[data-gosto] { background: #c41525; }
+.ac-foi { color: light-dark(#565b68, #c0c5d1) !important; font-size: 14px; }
 .ac-quadros > li > button { position: absolute; top: 8px; right: 8px; width: 32px; min-width: 32px; height: 32px; min-height: 32px; border-radius: 50%; background: #0f1117b3; color: #fff; }
-.ac-quadros > li > button::before { content: ''; position: absolute; inset: -8px; } .ac-quadros > li > button:hover { background: #c8232c; }
+.ac-quadros > li > button::before { content: ''; position: absolute; inset: -8px; } .ac-quadros > li > button:hover { background: #c41525; }
 /* O que escrevi: a publicação citada e a minha fala por baixo, do meu lado. */
 .ac-falas { display: grid; gap: 16px; padding: 0 16px 16px; } .ac-falas > li { display: grid; gap: 8px; min-width: 0; }
 .ac-cita { display: flex; gap: 8px; justify-self: start; max-width: 85%; min-width: 0; padding: 8px 16px; border-radius: 16px 16px 16px 6px; background: light-dark(#f6f7f9, #13151b); transition: background-color .22s; } a.ac-cita:hover { background: light-dark(#edeff1, #1d2027); } a.ac-cita:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
-.ac-cita > span:last-child { display: grid; min-width: 0; font-size: 14px; line-height: 1.4; } .ac-cita > span > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: light-dark(#4b5059, #c0c5d1); overflow-wrap: anywhere; }
-.ac-minha { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; } .ac-minha > span { display: grid; gap: 4px; max-width: 78%; min-width: 0; padding: 8px 16px; border-radius: 16px 16px 6px 16px; background: light-dark(#2a5cea, #2a50c8); color: #fff; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; } .ac-minha small { color: #c0c5d1; font-size: 12px; }
+.ac-cita > span:last-child { display: grid; min-width: 0; font-size: 14px; line-height: 1.4; } .ac-cita > span > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: light-dark(#4a505d, #c0c5d1); overflow-wrap: anywhere; }
+.ac-minha { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; } .ac-minha > span { display: grid; gap: 4px; max-width: 78%; min-width: 0; padding: 8px 16px; border-radius: 16px 16px 6px 16px; background: light-dark(#2a5cea, #1f49c8); color: #fff; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; } .ac-minha small { color: #c0c5d1; font-size: 12px; }
 @media (max-width: 640px) { .ac-quadros { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 16px 16px; } .ac-quadros > li > :is(a, .ac-foi) { padding: 8px; } .ac-falas { padding: 0 16px 12px; } .ac-cita { max-width: 92%; } }
 @media (prefers-reduced-motion: reduce) { .ac-foto, .ac-quadros > li > a { transition: none; } }

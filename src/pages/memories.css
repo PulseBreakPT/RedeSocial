@@ -11,6 +11,6 @@
 .x-amigos a { display: grid; justify-items: center; gap: 4px; height: 100%; padding: 16px 8px 12px; border-radius: 16px; background: light-dark(#f8f8fa, #13151b); text-align: center; transition: background-color .22s; }
 .x-amigos a:hover { background: light-dark(#f1f2f5, #1c2027); }
 .x-amigos b { margin-top: 8px; font-size: 16px; letter-spacing: -.02em; }
-.x-amigos small { color: light-dark(#595d65, #c0c5d1); font-size: 13px; }
+.x-amigos small { color: light-dark(#565b68, #c0c5d1); font-size: 13px; }
 .x-amigos a:focus-visible { outline: 2px solid #2a5cea; outline-offset: 2px; }
 @media (max-width: 640px) { .q-hoje { padding: 4px 0 8px; } .q-hoje b { font-size: 76px; } .q-hoje span { font-size: 25px; } .q-ano b { font-size: 61px; } .x-amigos { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding-inline: 16px; } }

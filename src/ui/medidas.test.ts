@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
-/** 6 em etiquetas pequenas, 8 e 12 em campos e botões, 16 em cartões, 24 em folhas; 99 é redondo. 1 a 5 não existem. */
+/** 6 em etiquetas pequenas, 8 e 12 em peças dentro de cartões, 16 em cartões, 24 em folhas; 99 é o que se carrega, se escolhe ou se procura: botões, separadores, respostas e pesquisas são sempre uma pílula. 1 a 5 não existem. */
 const FAMILY = new Set([0, 6, 8, 12, 16, 24, 99]);
 test('os cantos são todos da mesma família', () => {
   const odd: string[] = [];

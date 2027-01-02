@@ -28,6 +28,6 @@ export function light(d: Date) {
   const [rise, set] = sun(d), h = d.getHours() + d.getMinutes() / 60;
   return h > rise - 0.6 && h < rise + 1.2 ? 'aurora' : h > set - 1.2 && h < set + 0.8 ? 'poente' : h > rise && h < set ? 'dia' : 'noite';
 }
-const GLOW = { aurora: '#ffb9a3', dia: '#ffffff', poente: '#ffb765', noite: '#9fb2ff' };
+const GLOW = { aurora: '#ffb9a3', dia: '#ffffff', poente: '#ffb679', noite: '#9db6ff' };
 /** Acerta a luz da moldura pela hora de quem está a ver: `data-hora` escolhe a cor do cimo (theme/global.css). */
 export function shine() { const now = light(new Date()); document.body.style.setProperty('--ceu', GLOW[now]); document.documentElement.dataset.hora = now; }

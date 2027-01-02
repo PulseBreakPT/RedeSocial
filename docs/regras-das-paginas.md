@@ -519,7 +519,7 @@ As que dizem «(novo)» nasceram com este documento; as outras já se cumpriam e
 1. Avisa na hora se a idade não chega ou se é preciso um responsável. (novo)
 2. Propõe o nome de utilizador e diz se está livre.
 3. Se tiver dono, sugere outros parecidos.
-4. Mede a força da palavra-passe enquanto escreves.
+4. Mede a força da palavra-passe enquanto escreves, e o botão enche de água à medida que o formulário fica certo.
 5. Mostra as contas que já usaste neste aparelho.
 
 **Lógica**

@@ -48,7 +48,7 @@ const Out = ({ to, children }: { to: string; children: string }) => <a href={to}
 
 const tint = (tom: string) => ({ '--tom': tom }) as CSSProperties;
 /** Do azul do gelo ao vermelho do pico do verão. O número vai sempre escrito ao lado. */
-const HEAT: [number, string][] = [[2, '#4a7fe0'], [9, '#2b9cc4'], [16, '#2f9f6e'], [22, '#dba11c'], [28, '#e5762a'], [99, '#d4412f']], heat = (n: number) => HEAT.find(([k]) => n <= k)![1];
+const HEAT: [number, string][] = [[2, '#4a7fe0'], [9, '#2b9cc4'], [16, '#2f9f6e'], [22, '#e0a82e'], [28, '#e5762a'], [99, '#d4412f']], heat = (n: number) => HEAT.find(([k]) => n <= k)![1];
 const SkyIcon = ({ sky, night, size }: { sky: Sky; night: boolean; size: number }) => { const As = skyIcon(sky, night); return <As aria-hidden size={size} strokeWidth={1.9} className="t-icone" data-ceu={sky} data-noite={night || undefined} style={tint(skyTint(sky, night))} />; };
 /** Do mínimo ao máximo do dia, na escala da semana toda: vê-se logo qual é o dia mais quente. */
 function Span({ d, from, to }: { d: Weather['days'][number]; from: number; to: number }) { const at = (n: number) => `${((n - from) / Math.max(1, to - from)) * 100}%`; return <span className="t-faixa"><span>{degrees(d.low)}</span><i aria-hidden style={{ '--de': at(d.low), '--ate': `calc(100% - ${at(Math.max(d.high, d.low + 1))})`, '--frio': heat(d.low), '--quente': heat(d.high) } as CSSProperties} /><span>{degrees(d.high)}</span></span>; }

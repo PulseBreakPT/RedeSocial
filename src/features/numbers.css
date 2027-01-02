@@ -1,12 +1,12 @@
 /* Os números de quem publica: um valor em grande, o caminho dos dias e o que resultou. */
 .ac-alcance { display: grid; gap: 16px; padding: 8px 16px 16px; color: var(--t); }
 .ac-grande { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; } .ac-grande > b { font: 700 95px/.84 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.08em; font-variant-numeric: tabular-nums; } .ac-grande > span { display: grid; gap: 4px; } .ac-grande strong { font-size: 20px; letter-spacing: -.03em; }
-.ac-alcance small { display: block; color: var(--t2); font-size: 13px; line-height: 1.35; } .ac-alcance small[data-sobe] { color: light-dark(#0f6a3b, #6fd39a); } .ac-alcance > p { color: var(--t2); font-size: 14px; }
+.ac-alcance small { display: block; color: var(--t2); font-size: 13px; line-height: 1.35; } .ac-alcance small[data-sobe] { color: light-dark(#01692c, #6fd492); } .ac-alcance > p { color: var(--t2); font-size: 14px; }
 .ac-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; } .ac-quando { max-width: 280px; } .ac-dois > div { display: grid; grid-template-rows: 1fr auto minmax(36px, auto); padding: 12px; border-radius: 16px; background: light-dark(#ffffff, #13151b); }
 .ac-dois dt { display: flex; align-items: center; gap: 8px; color: var(--t2); font-size: 13px; font-weight: 600; } .ac-dois dd { margin: 8px 0 4px; font: 700 39px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .n-dias { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 196px; border-bottom: 1px solid light-dark(#b9c6e6, #2d303a); }
 .n-dias button { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; border-radius: 6px 6px 0 0; }
-.n-dias button::before { content: ''; width: 100%; max-width: 40px; height: max(2px, calc(var(--parte) * 100%)); margin-inline: auto; border-radius: 6px 6px 0 0; background: light-dark(#a9bdf0, #e4e7ee); transition: background-color .22s; }
+.n-dias button::before { content: ''; width: 100%; max-width: 40px; height: max(2px, calc(var(--parte) * 100%)); margin-inline: auto; border-radius: 6px 6px 0 0; background: light-dark(#aec1f7, #e4e7ee); transition: background-color .22s; }
 .n-dias button:hover::before { background: light-dark(#7f9dee, #a0b6f6); } .n-dias button[aria-pressed=true]::before { background: light-dark(#2a5cea, #5b84ff); }
 .n-dias button:focus-visible { outline: 2px solid #5b84ff; outline-offset: 2px; }
 .n-eixo { display: flex; justify-content: space-between; margin-top: -12px; font-size: 13px; color: var(--t2); }
@@ -16,7 +16,7 @@
 .n-melhor em { flex: none; width: 24px; font: 700 31px/1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.06em; text-align: center; font-variant-numeric: tabular-nums; }
 .n-melhor i { flex: none; display: grid; place-items: center; width: 80px; height: 80px; border-radius: 12px; overflow: hidden; background: light-dark(#1f49c8, #191b22); color: #fff; }
 .n-melhor b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.n-melhor small { font-size: 13px; color: light-dark(#5b5f67, #b3b3b3); }
+.n-melhor small { font-size: 13px; color: light-dark(#565b68, #b0b6c3); }
 @media (prefers-reduced-motion: reduce) { .n-dias button::before { transition: none; } }
 @media (max-width: 640px) { .ac-alcance { padding: 4px 16px 12px; } .ac-grande > b { font-size: 76px; } .n-dias { gap: 2px; height: 148px; } .ac-dois dd { font-size: 31px; } .n-melhor i { width: 64px; height: 64px; } .n-melhor em { font-size: 25px; } }
 /* Um zero não merece o ecrã todo. */
