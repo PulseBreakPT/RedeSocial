@@ -18,7 +18,7 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
   .i-vistas { display: flex; gap: 4px; padding: 4px 16px 8px; overflow-x: auto; scrollbar-width: none; }
   .i-vistas button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 99px; color: var(--t2); font-size: 14px; font-weight: 700; white-space: nowrap; transition: background-color .22s; }
   .i-vistas button:hover { background: var(--veu1); } .i-vistas button[aria-pressed=true] { background: #2a5cea; color: #fff; } .i-vistas button:focus-visible { outline: 2px solid var(--t); outline-offset: -2px; }
-  .i-vistas b { min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--veu2); font-size: 12px; line-height: 20px; text-align: center; }
+  .i-vistas b { min-width: 20px; padding: 0 8px; border-radius: 99px; background: var(--veu2); font-size: 12px; line-height: 20px; text-align: center; }
 }
 @media (max-width: 760px) {
   [data-caixa] { --chao: var(--folha); }
@@ -50,12 +50,12 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 .i-fixas .i-gestos { top: 4px; right: 4px; translate: none; } .i-fixas .i-gestos > :not(:first-child) { display: none; }
 
 /* Alturas: hoje, ontem, esta semana. Ficam à vista enquanto se percorre o que é delas. */
-.i-altura { position: sticky; top: -8px; z-index: 2; padding: 8px 12px 8px; background: var(--chao); color: var(--muted); font: 700 13px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.01em; }
+.i-altura { position: sticky; top: -8px; z-index: 2; padding: 8px; background: var(--chao); color: var(--muted); font: 700 13px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.01em; }
 [data-linhas-caixa] { display: grid; gap: 2px; }
 .i-linha { position: relative; border-radius: 16px; }
 .i-corre { position: relative; display: flex; align-items: center; border-radius: 16px; background: var(--chao); touch-action: pan-y; }
 .i-corre > input[type=checkbox] { flex: none; width: 24px; height: 24px; margin-left: 12px; }
-.i-corre > a { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 64px; padding: 4px 12px; border-radius: 16px; color: var(--ink); transition: background-color .22s; }
+.i-corre > a { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; padding: 4px 8px; border-radius: 16px; color: var(--ink); transition: background-color .22s; }
 .i-corre > a:hover { background: var(--inset); }
 .i-diz { flex: 1; display: grid; gap: 4px; min-width: 0; }
 .i-nome { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 16px; line-height: 1.25; letter-spacing: -.01em; } .i-nome strong { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } .i-nome svg { flex: none; color: var(--muted); }
@@ -64,7 +64,7 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 [data-viva] { color: light-dark(#0f6a3b, #43cf89) !important; font-weight: 600; }
 .i-fim { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; min-width: 40px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; } .i-fim > :nth-child(2) { min-height: 22px; align-items: center; }
 .i-fim:not(:has(> :nth-child(2)))::after { content: ''; height: 22px; }
-.i-conta { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; } .i-conta[data-calada] { background: light-dark(#565b68, #2d303a); }
+.i-conta { min-width: 22px; height: 22px; padding: 0 8px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; } .i-conta[data-calada] { background: light-dark(#565b68, #2d303a); }
 /* Por ler: a frase inteira a preto e a hora a azul. */
 [data-nova-mensagem] .i-nome strong { font-weight: 700; } [data-nova-mensagem] .i-fala { color: var(--ink); font-weight: 600; } [data-nova-mensagem] .i-fim time { color: var(--link); font-weight: 700; }
 .i-corre > a[aria-current=page], .i-fixas a[aria-current=page] { background: #2a5cea; } .i-corre > a[aria-current=page] :is(span, time, svg, strong, em), .i-fixas a[aria-current=page] :is(strong, small) { color: #fff !important; } .i-corre > a[aria-current=page] em[data-deve] { background: #ffffff33; } a[aria-current=page] .i-conta { background: #fff; color: #1f49c8; }
@@ -79,7 +79,7 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 [data-puxa] { overflow: clip; } [data-puxa] > .i-corre { box-shadow: 0 0 0 1px var(--edge); }
 
 /* Pedidos: na lista, uma linha que leva até eles; lá dentro, cada um é um cartão com a resposta à largura toda. */
-.i-pedem { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 64px; margin-bottom: 8px; padding: 8px 12px; border-radius: 16px; background: var(--inset); color: var(--ink); text-align: left; transition: background-color .22s; } .i-pedem:hover { background: var(--hover); }
+.i-pedem { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-bottom: 8px; padding: 8px; border-radius: 16px; background: var(--inset); color: var(--ink); text-align: left; transition: background-color .22s; } .i-pedem:hover { background: var(--hover); }
 .i-pedem > span:nth-child(2) { flex: 1; display: grid; min-width: 0; font-size: 14px; line-height: 1.35; } .i-pedem :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .i-pedem small { color: var(--muted); font-size: 13px; } .i-pedem > svg { flex: none; color: var(--muted); }
 .i-pedem:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .i-pedidos { display: grid; gap: 8px; margin-bottom: 8px; }

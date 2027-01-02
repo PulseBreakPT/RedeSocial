@@ -10,7 +10,7 @@ import { swallow } from './swallow';
 import './menu.css';
 
 const s = stylex.create({
-  menu: { pointerEvents: 'auto', position: 'fixed', inset: 'auto', margin: 0, padding: 6, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, transitionProperty: 'overlay, display', transitionDuration: '340ms', transitionBehavior: 'allow-discrete' },
+  menu: { pointerEvents: 'auto', position: 'fixed', inset: 'auto', margin: 0, padding: 4, minWidth: 232, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: 'min(70dvh, 560px)', overflowY: 'auto', borderWidth: 1, borderStyle: 'solid', borderColor: c.edge, borderRadius: 24, backgroundColor: c.paper, color: c.ink, boxShadow: c.float, transitionProperty: 'overlay, display', transitionDuration: '340ms', transitionBehavior: 'allow-discrete' },
   tall: { maxHeight: 'calc(100dvh - 16px)', padding: 12 },
   at: (left: number, top: number, transformOrigin: string) => ({ left, top, transformOrigin }),
 });

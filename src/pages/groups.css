@@ -1,6 +1,6 @@
 /* As tuas comunidades, no palco: a cara de cada uma em grande, com o que há de novo. */
-.q-casas .x-casas { gap: 8px; }
-.q-casas .x-fila.x-casas li { flex: 0 0 88px; } .q-casas .x-casas [data-cara] { zoom: .7; }
+.q-casas .x-casas { gap: 8px; margin-left: -4px; } .q-casas .x-fila.x-casas li > button { align-self: start; }
+.q-casas .x-fila.x-casas li { flex: 0 0 76px; } .q-casas .x-casas [data-cara] { zoom: .7; }
 .q-casas .x-casas a { color: var(--t); } .q-casas .x-fila.x-casas li > button { color: var(--t); }
 .q-casas .x-fila.x-casas b { font-size: 14px; }
 .x-casas em { zoom: 1.4; background: #2a5cea; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }

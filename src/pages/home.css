@@ -1,5 +1,5 @@
 /* O Início: as histórias no palco, em capas ao alto, e por baixo a conversa. */
-[data-inicio], [data-inicio] + div, [data-barra][data-zona=""] { --largura: 1040px; --margem: clamp(20px, 2.2vw, 32px); }
+[data-inicio], [data-inicio] + div, [data-barra][data-zona=""] { --largura: 1040px; }
 [data-inicio] > div, [data-inicio] + div [data-corpo], [data-barra][data-zona=""] > div {
   width: 100%; max-width: var(--largura); margin: 0 auto; padding-inline: var(--margem);
 }
@@ -69,7 +69,7 @@
   [data-zona=""] > div { gap: 4px; }
   [data-zona=""] .c-topo { flex: 1; }
   #topo-nome [data-separadores] { margin: 0; padding: 0; gap: 0; }
-  #topo-nome [data-separadores] > button { padding-inline: clamp(6px, 2.6vw, 12px); font-size: 1rem; letter-spacing: -.02em; }
+  #topo-nome [data-separadores] > button { padding-inline: clamp(8px, 2.6vw, 12px); font-size: 1rem; letter-spacing: -.02em; }
 }
 @media (max-width: 370px) { #topo-nome [data-separadores] > button { font-size: .875rem; } }
 

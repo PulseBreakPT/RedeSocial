@@ -7,4 +7,4 @@
 .y-capsula h2 { font: 700 20px/1.2 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; } .y-capsula p { margin-top: 4px; color: var(--t2); font-size: 14px; }
 .y-capsula > footer { display: grid; gap: 12px; }
 
-@media (max-width: 640px) { .y-capsula { min-height: 192px; padding: 12px; border-radius: 16px; } .y-capsula > .y-opcoes { top: 12px; right: 8px; } }
+@media (max-width: 640px) { .y-capsula { min-height: 192px; padding: 16px; border-radius: 16px; } .y-capsula > .y-opcoes { top: 12px; right: 8px; } }

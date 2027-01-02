@@ -42,7 +42,7 @@ const s = stylex.create({
     boxShadow: { default: 'var(--macio)', ':active': 'var(--cava)', ':disabled': 'none' },
     backgroundColor: { default: c.hover, ':hover:not(:disabled)': c.edge }, color: { default: c.ink, ':disabled': c.muted },
   },
-  text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 10 },
+  text: { backgroundColor: { default: 'transparent', ':hover': c.hover }, color: { default: c.muted, ':hover': c.ink }, paddingInline: 12 },
   /** O principal quando se repete em cada linha: azul, mas baixo, para o azul forte continuar a ser um só. */
   soft: { boxShadow: { default: 'var(--macio)', ':active': 'var(--cava)', ':disabled': 'none' }, backgroundColor: { default: c.soft, ':hover:not(:disabled)': c.edge, ':disabled': c.hover }, color: { default: c.link, ':disabled': c.muted } },
   tint: { color: c.link },
@@ -51,7 +51,7 @@ const s = stylex.create({
   no: { backgroundImage: { default: 'linear-gradient(#ffffff24, #ffffff00 56%)', ':disabled': 'none' }, boxShadow: { default: 'var(--brilho)', ':active': 'inset 0 1px 3px #0005', ':disabled': 'none' }, backgroundColor: { default: say.no, ':hover:not(:disabled)': say.noHover, ':disabled': c.hover }, color: { default: c.onSolid, ':disabled': c.muted } },
   danger: { backgroundColor: { default: say.noSoft, ':disabled': c.hover }, color: { default: c.danger, ':disabled': c.muted } },
   bad: { color: c.danger },
-  small: { minHeight: { default: 32, [TOUCH]: 36 }, paddingBlock: 6, paddingInline: 12, fontSize: 13 },
+  small: { minHeight: { default: 32, [TOUCH]: 36 }, paddingBlock: 4, paddingInline: 12, fontSize: 13 },
   full: { width: '100%' },
   // O recorte encolhe o botão até ficar uma barra; em repouso é maior do que ele, para não cortar o foco.
   morph: { position: 'relative', clipPath: 'inset(-6px round 99px)' },
@@ -80,13 +80,13 @@ const s = stylex.create({
   dot: { borderRadius: '50%', backgroundColor: c.live },
   // Em direto: um aro à volta da cara e, quando ela é grande que chegue, a palavra por baixo.
   air: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'light-dark(#c8203a, #ff6b7f)', outlineOffset: 2 },
-  airWord: { position: 'absolute', zIndex: 1, left: '50%', bottom: -8, translate: '-50% 0', paddingInline: 6, borderRadius: 99, backgroundColor: '#c8203a', color: '#ffffff', fontSize: 12, fontWeight: 700, lineHeight: '16px', letterSpacing: 0, whiteSpace: 'nowrap' },
+  airWord: { position: 'absolute', zIndex: 1, left: '50%', bottom: -8, translate: '-50% 0', paddingInline: 8, borderRadius: 99, backgroundColor: '#c8203a', color: '#ffffff', fontSize: 12, fontWeight: 700, lineHeight: '16px', letterSpacing: 0, whiteSpace: 'nowrap' },
   // Cada secção é um cartão pousado na mesa.
   card: { borderRadius: 16, backgroundColor: 'var(--folha)', backgroundImage: 'var(--reflexo)', boxShadow: 'var(--pousa)' },
   field: { display: 'grid', gap: 8, fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: c.second },
   hint: { fontSize: 13, fontWeight: 400, color: c.muted },
   input: {
-    width: '100%', minHeight: 44, paddingBlock: 10, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 16,
+    width: '100%', minHeight: 44, paddingBlock: 8, paddingInline: 12, borderWidth: 1, borderStyle: 'solid', borderRadius: 16,
     borderColor: { default: c.rule, ':hover': c.field, ':focus-visible': c.link }, backgroundColor: { default: c.hover, ':focus-visible': c.paper }, color: c.ink,
     fontSize: 16, fontWeight: 400, lineHeight: 1.45, outline: 'none', boxShadow: { default: 'var(--cava)', ':focus-visible': `0 0 0 4px ${c.soft}` }, transitionProperty: 'border-color, box-shadow', transitionDuration: '320ms', transitionTimingFunction: ease.out,
     '::placeholder': { color: c.faint, opacity: 1 },
@@ -95,7 +95,7 @@ const s = stylex.create({
   heading: { display: 'flex', /* O atalho fica na linha do título, mesmo com letra grande. */ flexWrap: { default: 'wrap', [bp.phone]: 'nowrap' }, alignItems: 'center', justifyContent: 'space-between', gap: '4px 12px', minHeight: 28 },
   h2: { fontSize: { default: 25, [bp.phone]: 20 }, minWidth: 0, fontWeight: 700, lineHeight: 1.16, letterSpacing: '-.033em', color: c.ink },
   h2Small: { fontSize: 20, letterSpacing: '-.025em' },
-  empty: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingBlock: 24, paddingInline: 24, color: c.muted, fontSize: 16, lineHeight: 1.45 },
+  empty: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingBlock: 24, paddingInline: 16, color: c.muted, fontSize: 16, lineHeight: 1.45 },
   emptyText: { maxWidth: '44ch', textWrap: 'pretty' },
   emptyAction: { flexShrink: 0 },
   figure: { fontFamily: font.figures, fontWeight: 600, fontVariantNumeric: 'tabular-nums' },
@@ -177,7 +177,7 @@ export const Count = ({ n }: { n: number }) => (n > 0 ? <span aria-hidden {...st
 export type Face = Pick<Person, 'name' | 'tone' | 'photo' | 'floor'> & { id?: string; online?: boolean };
 /** Os seis tamanhos de uma cara. O maior é o das capas: perfil, comunidade, nós dois. */
 export type FaceSize = 24 | 28 | 32 | 40 | 48 | 60 | 64 | 80 | 96 | 128;
-export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 3, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
+export function Avatar({ who, size = 40, square, presence, seal, px = 22, gap = 4, up, shut }: { who: Face; size?: FaceSize; square?: boolean; presence?: boolean; /** O que se encosta à borda, com `px` de diâmetro. */ seal?: ReactNode; px?: number; gap?: number; up?: boolean; /** O selo está escondido: a cara fica inteira. */ shut?: boolean }) {
   const lit = lives.use(), /* Só onde se diria que está cá, e em grande que chegue: numa pilha de caras, o aro tapava as vizinhas. */ air = !!presence && size > 39 && !square && !seal && !!lit[who.id ?? ''], here = !air && presence && who.online && (!seal || shut), shape = stylex.props(s.avatar, FACES[who.tone] ?? FACES[0], square && s.square, s.size(size), air && s.air), src = useMediaUrl(who.photo);
   // A cara abre-se à volta do que leva encostado: assenta bem em qualquer fundo, sem um anel a fingir a cor dele.
   const mark = { size, px, gap, square, up }, dot = { size, px: size / 4, gap: 2 }, cut = here ? dot : seal && !shut ? mark : undefined;

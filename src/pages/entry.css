@@ -9,9 +9,9 @@
 .x-palco h1 { grid-row: 3; font: 700 clamp(2.4rem,6vw,5.95rem)/1 Manrope,sans-serif; letter-spacing: -.065em; }
 .x-palco em { display: block; color: var(--azul); font-style: normal; }
 @media (max-width: 760px) {
-  .x-palco { position: static; height: auto; padding: max(20px,env(safe-area-inset-top)) 16px; }
+  .x-palco { position: static; height: auto; padding: max(16px,env(safe-area-inset-top)) 16px; }
   .x-assinatura { font-size: 25px; }
-  .x-palco { gap: 16px; padding-bottom: 20px; }
+  .x-palco { gap: 16px; padding-bottom: 16px; }
 }
 @media (max-width: 640px) {
   .x-entra { position: sticky; z-index: 2; bottom: 0; margin-inline: -16px; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--folha-cor, light-dark(#fff, #0b0d13)) 14px); }
@@ -43,7 +43,7 @@
   color: light-dark(#2a5cea, #aec1f7); background: light-dark(#f5f8ff, #202b46);
 }
 .x-senha > div { margin-top: 8px; }
-.x-palco + main .flut input { min-height: 56px; padding-top: 23px; border-radius: 16px; }
+.x-palco + main .flut input { min-height: 56px; padding-top: 24px; border-radius: 16px; }
 .x-palco + main .flut > span:first-child { top: 7px; }
 .x-palco + main .flut input:not(:focus, [aria-invalid=true]) {
   background: light-dark(#f9fafb, #111318); border-color: light-dark(#858993, #838893);

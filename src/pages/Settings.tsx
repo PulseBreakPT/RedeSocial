@@ -204,11 +204,11 @@ const SHOWN = ['/ajuda', '/apagar-conta', '/denunciar'];
 /** A atividade é uma página à parte, mas é aqui que se procura. */
 const PAST = 'O que viste, de que gostaste e quanto tempo passaste por cá';
 const look = stylex.create({
-  split: { display: 'grid', gridTemplateColumns: { default: '272px minmax(0, 688px)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: 16 },
+  split: { display: 'grid', gridTemplateColumns: { default: '272px minmax(0, 1fr)', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: 'var(--vao)' },
   menu: { position: 'sticky', top: 78, display: { default: 'grid', [bp.compact]: 'none' }, gap: 2, padding: 12, borderRadius: 16, backgroundColor: 'var(--folha)' },
   link: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, paddingInline: 12, borderRadius: 12, fontSize: 16, fontWeight: 500, lineHeight: 1.25, color: { default: c.muted, ':hover': c.ink }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   on: { backgroundColor: 'var(--pick)', color: { default: 'var(--on-pick)', ':hover': 'var(--on-pick)' }, fontWeight: 600 },
-  all: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: '24px 12px', [bp.phone]: 16 }, paddingBlock: { default: 0, [bp.phone]: 8 }, paddingInline: { default: 0, [bp.phone]: 12 } },
+  all: { display: 'grid', gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', [bp.compact]: 'minmax(0, 1fr)' }, alignItems: 'start', gap: { default: '24px 8px', [bp.phone]: 16 }, paddingBlock: { default: 0, [bp.phone]: 8 }, paddingInline: { default: 0, [bp.phone]: 'var(--margem)' } },
   myName: { display: 'block', fontFamily: font.big, fontSize: { default: 31, [bp.phone]: 20 }, fontWeight: 700, letterSpacing: '-.045em', lineHeight: 1.15 }, grow: { flexGrow: 1, flexBasis: 0, minWidth: 160 },
   legal: { gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: '0 12px' }, law: { display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 14, color: { default: c.muted, ':hover': c.ink } },
   wide: { gridColumn: '1 / -1' },

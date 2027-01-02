@@ -15,12 +15,12 @@ import { still, useGlide, useMark } from '../ui/motion';
 import './cover.css';
 import '../pages/social.css';
 
-const PAD = 'clamp(16px, 4.6vw - 4px, 40px)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
+const PAD = 'var(--margem)', WIDE = { default: 1260, [bp.huge]: 1560 } as const;
 const s = stylex.create({
   frame: { flexShrink: 0, backgroundColor: c.deck, color: c.ink },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
-  head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 12, [bp.phone]: 6, [bp.short]: 0 }, paddingBottom: 12 },
-  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -10 }, paddingBottom: { default: 8, [bp.phone]: 8 } },
+  head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 12, [bp.phone]: 4, [bp.short]: 0 }, paddingBottom: 12 },
+  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -12 }, paddingBottom: { default: 8, [bp.phone]: 8 } },
   // Quando o título e os botões não cabem lado a lado, os botões descem inteiros.
   top: { display: 'flex', flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' }, alignItems: 'center', justifyContent: 'space-between', gap: { default: 12, [bp.phone]: 8 }, minHeight: { default: 40, [bp.phone]: 40, [bp.short]: 40 } },
   // Capa: ocupa a entrada toda, por trás da barra. O resto está em entrada.css, que só chega com as páginas que a têm.
@@ -30,7 +30,7 @@ const s = stylex.create({
   // No telemóvel, a seta de voltar já diz de onde se veio.
   trail: { display: { default: 'block', [bp.phone]: 'none' }, flexShrink: 0, marginRight: -8 }, back: { display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 99, color: c.ink, backgroundColor: { default: 'var(--veu1)', ':hover': 'var(--veu2)' } },
   h1: { fontSize: { default: 31, [bp.compact]: 25, [bp.short]: 25 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.05em', textWrap: 'balance', overflowWrap: 'break-word' },
-  sub: { marginTop: { default: 6, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
+  sub: { marginTop: { default: 4, [bp.phone]: 4 }, color: c.muted, fontSize: { default: 16, [bp.phone]: 14 }, textWrap: 'pretty', maxWidth: '64ch' },
   quiet: { color: c.faint, display: 'inline-block' }, actions: { display: 'flex', flexShrink: 0, flexWrap: 'wrap', maxWidth: '100%', alignItems: 'center', gap: 8 },
   tabs: { position: 'relative', flexGrow: 1, display: 'flex', gap: 4, marginInline: { default: 0, [bp.phone]: -16 }, paddingInline: { default: 0, [bp.phone]: 16 }, overflowX: 'auto', scrollbarWidth: 'none', paddingBlock: { default: '4px 12px', [bp.phone]: '4px 8px' } },
   tabsCut: { minWidth: 0, marginRight: 0, paddingRight: 0, maskImage: 'linear-gradient(90deg, #000 calc(100% - 28px), transparent)' },
@@ -41,11 +41,11 @@ const s = stylex.create({
     outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.ink, outlineOffset: -4,
     '::after': { content: '""', position: 'absolute', insetInline: 0, insetBlock: -4 },
   },
-  count: { minWidth: 20, paddingBlock: 4, paddingInline: 6, borderRadius: 99, fontSize: 12, fontWeight: 700, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
+  count: { minWidth: 20, paddingBlock: 4, paddingInline: 8, borderRadius: 99, fontSize: 12, fontWeight: 700, lineHeight: 1, textAlign: 'center', backgroundColor: c.deck3, color: c.ink },
   sheet: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'clip', borderRadius: '16px 16px 0 0', backgroundColor: 'var(--mesa)', color: c.ink },
   under: { position: 'relative', flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--m)' },
   inner: {
-    display: 'flex', flexDirection: 'column', gap: 'var(--vao)', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: 16, [bp.phone]: 0 }, paddingTop: { default: 8, [bp.phone]: 0 },
+    display: 'flex', flexDirection: 'column', gap: 'var(--vao)', flexGrow: 1, width: '100%', maxWidth: WIDE, marginInline: 'auto', paddingInline: { default: PAD, [bp.phone]: 0 }, paddingTop: { default: 8, [bp.phone]: 0 },
     paddingBottom: { default: 40, [bp.compact]: 'calc(112px + env(safe-area-inset-bottom))' },
   },
 });

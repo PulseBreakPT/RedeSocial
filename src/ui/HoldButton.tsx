@@ -9,7 +9,7 @@ import { feel } from '../lib/touch';
 
 const TIME = 850;
 const s = stylex.create({
-  btn: { position: 'relative', overflow: 'hidden', paddingInline: 18, touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' },
+  btn: { position: 'relative', overflow: 'hidden', paddingInline: 16, touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' },
   fill: { position: 'absolute', inset: -1, display: 'grid', placeItems: 'center', backgroundColor: say.no, color: c.onSolid, clipPath: 'inset(0 100% 0 0)', transitionProperty: 'clip-path', transitionDuration: '340ms', transitionTimingFunction: 'ease-out' },
 });
 export function HoldButton({ children, onDone }: { children: string; onDone: () => void }) {

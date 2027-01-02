@@ -1,5 +1,5 @@
 /* Quem está cá agora, no palco. */
-.q-gente .x-fila { gap: 8px; padding-top: 24px; } .q-gente .x-fila li { flex-basis: 88px; } .q-gente .x-fila a { color: var(--t); } .q-gente .x-fila li > button { background: var(--veu1); color: var(--t); } .q-gente .x-fila li > button:hover { background: var(--veu2); }
+.q-gente .x-fila { gap: 8px; padding: 24px var(--margem) 16px calc(var(--margem) - 16px); } .q-gente .x-fila a { color: var(--t); } .q-gente .x-fila li > button { background: var(--veu1); color: var(--t); } .q-gente .x-fila li > button:hover { background: var(--veu2); }
 /* Pedidos: uma linha por pessoa, com a resposta à direita. */
 .x-pedidos > ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 4px; padding-bottom: 12px; } .x-pedidos .gn-linha { grid-template-columns: minmax(0, 1fr) auto; padding: 8px; background: var(--veu1); }
 .x-pedidos .gn-linha > div, .x-pedidos .gn-linha > div > * { display: flex; gap: 4px; width: auto; }
@@ -10,4 +10,4 @@
 .x-listas b { font-size: 20px; letter-spacing: -.03em; }
 .x-listas b, .x-listas small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .x-listas small { color: var(--muted); font-size: 14px; }
-@media (max-width: 640px) { .q-gente .x-fila { gap: 4px; } .x-listas { padding: 0 12px 12px; } }
+@media (max-width: 640px) { .q-gente .x-fila { gap: 4px; } .x-listas { padding: 0 16px 16px; } }

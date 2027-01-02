@@ -7,10 +7,10 @@
 .r-vista { position: relative; flex: 0 0 calc(100% + 24px); height: 88px; margin: -12px -12px 0; overflow: hidden; }
 .r-nomes { flex: 1; min-width: 0; } .r-titulo { display: block; font: 700 16px/1.25 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
 .r-conta { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; line-height: 1.35; }
-.r-novas { flex: none; padding: 3px 8px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.r-novas { flex: none; padding: 4px 8px; border-radius: 99px; background: #2a5cea; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .r-corpo { flex: 1; display: grid; align-content: space-between; gap: 12px; padding: 12px; }
 .r-fundo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .r-fundo:empty { display: none; }
-.r-dito { display: flex; gap: 8px; margin: -6px -8px; padding: 6px 8px; border-radius: 12px; font-size: 14px; line-height: 1.35; }
+.r-dito { display: flex; gap: 8px; margin: -4px -8px; padding: 4px 8px; border-radius: 12px; font-size: 14px; line-height: 1.35; }
 .r-dito small { display: block; color: var(--muted); font-size: 13px; } .r-dito small b { color: var(--ink); font-weight: 700; }
 .r-duas { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--second); font-size: 14px; line-height: 1.35; }
 

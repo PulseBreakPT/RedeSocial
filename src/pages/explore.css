@@ -35,7 +35,7 @@
   }
   [data-mosaico] [data-ilustrar] [data-excerto] { max-width: 80%; font-size: 20px; line-height: 1.22; letter-spacing: -.025em; }
   [data-mosaico] > li:not(:first-child) [data-autor-azulejo] { gap: 4px; }
-  [data-mosaico] > li:not(:first-child) [data-azulejo] { padding: 8px; }
+  [data-mosaico] > li:not(:first-child) [data-azulejo] { padding: 12px 16px; }
 }
 @media (max-width: 359px) {
   [data-zona=explorar] form[role=search] > label { display: none; }

@@ -25,11 +25,11 @@ header[data-area], header[data-barra] {
 }
 [data-vez] { display: flex; align-items: center; padding-right: 12px; }
 [data-a-quem] {
-  flex: none; padding: 6px 8px; min-height: 44px; color: var(--azul);
+  flex: none; padding: 4px 8px; min-height: 44px; color: var(--azul);
   font-size: .8125rem; font-weight: 700; border-radius: var(--vez);
 }
 [data-a-quem]:hover { background: var(--rio); }
-[data-resposta] small { margin-left: 6px; color: var(--azul); font-weight: 700; }
+[data-resposta] small { margin-left: 8px; color: var(--azul); font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-calmo="1"]) :is([data-vez], [data-interacoes], [data-abas]) button:active { scale: .96; transition: scale var(--toque); }
 }
