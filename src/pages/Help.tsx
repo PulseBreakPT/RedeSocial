@@ -15,7 +15,7 @@ import { Button, GoButton, Icon } from '../ui/controls';
 import { Line, SearchField, Sr, Text } from '../ui/kit';
 
 const s = stylex.create({
-  text: { display: 'grid', gap: 8, maxWidth: 820, fontSize: 16, lineHeight: 1.6 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', marginBottom: 8 }, flat: { marginBottom: 0 },
+  text: { display: 'grid', gap: 8, fontSize: 16, lineHeight: 1.6 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em', marginBottom: 8 }, flat: { marginBottom: 0 },
   ask: { borderRadius: 12, backgroundColor: { default: 'transparent', ':hover': c.inset }, paddingInline: 16, marginInline: -16 }, q: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 60, paddingBlock: 8, borderRadius: 12, fontSize: 16, fontWeight: 600, lineHeight: 1.4, cursor: 'pointer', color: { default: c.ink, ':hover': c.link }, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link },
   a: { display: 'grid', gap: 12, paddingBottom: 16, color: c.second }, sign: { flexShrink: 0, display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: '50%', backgroundColor: c.hover, fontSize: 20, fontWeight: 600, color: c.ink },
 });

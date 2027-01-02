@@ -22,7 +22,7 @@
 .x-ancora { color: #565b68; font-weight: 500; opacity: 0; transition: opacity .22s; }
 h2:hover > .x-ancora, .x-ancora:focus-visible { opacity: 1; }
 @media (hover: none), (pointer: coarse) { .x-ancora { display: none; } }
-.x-seguinte { display: grid; justify-items: start; gap: 12px; max-width: 820px; margin-top: 16px; }
+.x-seguinte { display: grid; justify-items: start; gap: 12px; margin-top: 16px; }
 .x-seguinte h2 { font-size: 25px; letter-spacing: -.045em; }
 .x-seguinte ul { width: 100%; padding: 4px 0; border-radius: 16px; background: light-dark(#fff, #0b0d13); }
 .x-seguinte a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 12px; font-size: 16px; font-weight: 600; transition: background-color .24s; } .x-seguinte a > :last-child { margin-left: auto; color: var(--muted); }
@@ -35,7 +35,9 @@ h2:hover > .x-ancora, .x-ancora:focus-visible { opacity: 1; }
 @media (min-width: 1400px) { .x-indice { float: right; position: sticky; top: 24px; flex-direction: column; gap: 2px; width: 192px; max-height: calc(100dvh - 48px); margin: 0 -208px 0 0; padding: 0; overflow: hidden auto; } }
 @media (min-width: 1400px) { .x-indice a { padding: 8px 12px; border-radius: 12px; background: none; line-height: 1.35; } }
 /* Cada parte do texto é uma folha; o resumo vem primeiro, a preto. */
-[data-folhas] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 820px; }
+[data-folhas] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* Os cartões chegam à linha do topo; o texto corrido fica à medida dos olhos. */
+[data-folhas] :is(p, li) { max-width: 76ch; }
 [data-folhas] > :is(section, div):not(.l-casos, .lus-legal-changes) { padding: 24px; border-radius: 16px; background: light-dark(#fff, #0b0d13); scroll-margin-top: 16px; }
 [data-folhas] > div:has(> label [type=search], > div [type=search]) { padding: 0; background: none; }
 [data-folhas] > div[data-breve] { background: var(--realce); color: var(--t); } [data-breve] > h2 { font-size: 31px; letter-spacing: -.05em; }

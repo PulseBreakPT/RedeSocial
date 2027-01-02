@@ -14,7 +14,7 @@ import { SearchField, Text } from '../ui/kit';
 
 type Made = typeof import('virtual:licencas')['default'];
 const s = stylex.create({
-  text: { display: 'grid', gap: 8, maxWidth: 820, fontSize: 16, lineHeight: 1.6 }, part: { display: 'grid', gap: 12 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
+  text: { display: 'grid', gap: 8, fontSize: 16, lineHeight: 1.6 }, part: { display: 'grid', gap: 12 }, h2: { fontSize: { default: 31, [bp.phone]: 25 }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-.035em' },
   list: { borderTopWidth: 1, borderTopStyle: 'solid', borderTopColor: c.edge }, row: { borderBottomWidth: 1, borderBottomStyle: 'solid', borderBottomColor: c.edge },
   head: { width: '100%', minHeight: 56, display: 'flex', alignItems: 'center', gap: 8, paddingBlock: 8, textAlign: 'left', color: c.ink, outlineWidth: { default: 0, ':focus-visible': 2 }, outlineStyle: 'solid', outlineColor: c.link, outlineOffset: 2, borderRadius: 8 },
   name: { flexGrow: 1, minWidth: 0, overflowWrap: 'anywhere', fontWeight: 600 }, small: { color: c.muted, fontSize: 14, fontWeight: 500 }, turn: { color: c.muted, transitionProperty: 'rotate', transitionDuration: '260ms' }, up: { rotate: '180deg' },
