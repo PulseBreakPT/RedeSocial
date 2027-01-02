@@ -27,7 +27,7 @@ const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: 
 
 it('cria conta e volta à página que se queria abrir', async () => {
   const router = await open('/grupos', false); type(await screen.findByLabelText('Nome', {}, slow), 'Zé Conceição'); expect(screen.getByLabelText<HTMLInputElement>(/Nome de utilizador/).value).toBe('ze.conceicao');
-  type(screen.getByLabelText(/Data de nascimento/), '1990-05-01'); fireEvent.click(screen.getByRole('button', { name: 'Criar conta' })); await screen.findByRole('heading', { name: 'Comunidades', level: 1 }, slow); expect(router.state.location.pathname).toBe('/grupos');
+  type(screen.getByLabelText(/Data de nascimento/), '1990-05-01'); fireEvent.click(screen.getByRole('checkbox', { name: /Aceito os Termos/ })); fireEvent.click(screen.getByRole('button', { name: 'Criar conta' })); await screen.findByRole('heading', { name: 'Comunidades', level: 1 }, slow); expect(router.state.location.pathname).toBe('/grupos');
 }, 20_000);
 it('publica e reage', async () => {
   const router = await open('/?publicar=1'); const box = await screen.findByRole('dialog', { name: 'Criar publicação' }, slow); type(within(box).getByLabelText('Texto da publicação'), 'Isto é um teste'); fireEvent.click(within(box).getByRole('button', { name: 'Publicar' }));
@@ -179,7 +179,7 @@ it('retoma caminho, pesquisa e fragmento da ligação após autenticação',asyn
  type(await screen.findByLabelText('Nome',{},slow),'Pessoa Teste');
  expect(router.state.location.state).toMatchObject({from:'/grupos?sec=fixture&texto=nao-publicar#comunidades'});
  type(screen.getByLabelText(/Data de nascimento/),'1990-05-01');
- fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ fireEvent.click(screen.getByRole('checkbox', { name: /Aceito os Termos/ })); fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
  await screen.findByRole('heading',{name:'Comunidades',level:1},slow);
  expect(router.state.location.pathname+router.state.location.search+router.state.location.hash).toBe('/grupos?sec=fixture&texto=nao-publicar#comunidades');
 },20000);

@@ -25,8 +25,10 @@ export function passaTexto(data: unknown, said: Map<string, string>, read: strin
   return data;
 }
 /** Os meus ficheiros a que este pedido se refere. */
-export function ficheiros(x: Ctx, data: unknown, out = new Set<string>()): Set<string> {
-  if (typeof data === 'string') { if (data.length <= 160 && x.db.media.get(data)?.owner === x.me) out.add(data); } else if (data && typeof data === 'object') for (const k of Object.values(data)) { if (out.size > 200) break; ficheiros(x, k, out); }
+export function ficheiros(x: Ctx, data: unknown, out = new Set<string>(), fundo = 0): Set<string> {
+  // Nada do que o site envia tem tantas caixas dentro de caixas: isto só serve para esgotar a memória.
+  if (fundo > 40) throw new Fault('Alguma coisa não bateu certo. Tenta outra vez.');
+  if (typeof data === 'string') { if (data.length <= 160 && x.db.media.get(data)?.owner === x.me) out.add(data); } else if (data && typeof data === 'object') for (const k of Object.values(data)) { if (out.size > 200) break; ficheiros(x, k, out, fundo + 1); }
   return out;
 }
 /** A partir daqui não se publica; a partir de `DUVIDA`, fica tapado até uma pessoa da equipa ver. */

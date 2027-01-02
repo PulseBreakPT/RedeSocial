@@ -1,6 +1,7 @@
 // Guarda apenas recursos estáticos. Documentos da aplicação e pedidos privados nunca são guardados.
 const REVIEW_RESERVED='/__lusorae_review/';
 const BASE = new URL(self.registration.scope).pathname, PREFIX=`largo-static:${BASE}:`, CACHE=`${PREFIX}4`;
+const PAGES = new URL(self.registration.scope).hostname.endsWith('.github.io');
 const safeAsset=f=>typeof f==='string'&&!f.includes('..')&&/^(?:assets\/[A-Za-z0-9_-][\w.-]*\.(?:js|css|woff2|png|jpe?g|webp|avif|svg|wasm)|fonts\/[A-Za-z0-9_-][\w.-]*\.(?:woff2|txt)|favicon\.svg|(?:icon-192|badge)\.png|manifest\.webmanifest)$/.test(f);
 const cacheable=r=>r.ok&&!/no-store|private/i.test(r.headers.get('cache-control')??'');
 const scoped=r=>{const u=new URL(r.url);return u.origin===location.origin&&u.pathname.startsWith(BASE)&&!(BASE==='/'&&(u.pathname===REVIEW_RESERVED.slice(0,-1)||u.pathname.startsWith(REVIEW_RESERVED)));};
@@ -100,6 +101,9 @@ async function navigateFromNetwork(request) {
       timer = setTimeout(() => controller.abort(), navigationResponseDeadline);
     }
     const r = await fetch(request, options);
+    // O GitHub Pages devolve 404 em todas as páginas interiores, com a aplicação no corpo (404.html). Trocá-la pelo aviso deixava
+    // de fora quem só recarregou a página. A entrega segue com 200, para o navegador não a tratar como falha.
+    if (r.status === 404 && PAGES) return new Response(r.body, {status:200, headers:r.headers});
     return r.status === 404 || r.status >= 500 && r.status < 600 ? navigationUnavailable(r.status) : r;
   } catch {
     return navigationUnavailable();

@@ -19,7 +19,6 @@
 }
 /* 2. A página em que estás: o ícone enche-se, sem perder o desenho. */
 :is([data-abas], [data-lateral]) [aria-current] svg { fill: currentColor; fill-opacity: .26; }
-[data-abas] [data-rotulo] { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 
 /* O atalho ativo lê-se da mesma maneira com a barra inteira e só com ícones. */
 [data-lateral] [data-nav][aria-current] svg { color: light-dark(#2a5cea, #9fb5f6); }

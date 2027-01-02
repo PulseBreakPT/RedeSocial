@@ -40,6 +40,14 @@ for (const status of [404, 500, 503, 599]) test('neutral navigation fallback on 
   assert.equal(w.calls.cache.length, 0);
 });
 
+test('no GitHub Pages, o 404 das páginas interiores traz a aplicação e é ela que se mostra', async () => {
+  const w = worker(async () => new Response('<div id="root"></div>', {status:404, headers:{'content-type':'text/html'}}), {scope:'https://pessoa.github.io/RedeSocial/'});
+  const r = await w.navigate('mensagens');
+  assert.equal(r.status, 200); assert.equal(await r.text(), '<div id="root"></div>');
+  const down = worker(async () => new Response('falha', {status:503}), {scope:'https://pessoa.github.io/RedeSocial/'});
+  assert.match(await (await down.navigate('mensagens')).text(), /temporariamente indisponível/);
+});
+
 for (const status of [200, 302, 401, 403, 429]) test('preserve response and auth boundaries '+status, async () => {
   const upstream = new Response('synthetic response', {status, headers: {'cache-control':'private','www-authenticate':'Basic realm="synthetic"'}});
   const w = worker(async () => upstream);

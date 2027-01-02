@@ -1,5 +1,6 @@
 // O que não chega a sair. Só entra aqui o que não deixa dúvidas; o resto sai e uma pessoa da equipa lê.
 import { odio } from './odio';
+import { CHANTAGEIA, EMPRESTA, EMPURRA, FINGE, PERSEGUE } from './falas';
 import { trick } from './ligacoes';
 import { flags, plain } from './palavras';
 import { links } from './text';
@@ -48,13 +49,19 @@ export function grave(text: string): Grave | undefined {
   return isca(f) >= 2 ? no('burla') : undefined;
 }
 /** O que avisar a quem recebe uma mensagem. Corre só no aparelho de quem a lê: não avisa ninguém nem guarda nada. */
-export type Perigo = 'burla' | 'familia' | 'codigo' | 'chantagem' | 'menores' | 'ligacao' | 'ataque';
+export type Perigo = 'burla' | 'familia' | 'codigo' | 'chantagem' | 'menores' | 'ligacao' | 'ataque' | 'dinheiro' | 'pressao' | 'perseguicao';
+const [finge, empresta, empurra, persegue, chantageia] = [FINGE, EMPRESTA, EMPURRA, PERSEGUE, CHANTAGEIA].map(whole) as [RegExp, RegExp, RegExp, RegExp, RegExp];
 export function perigo(text: string): Perigo | undefined {
   if (text.length < 4) return; const f = plain(text);
   if (/(?<!\p{L})(?:(?:vou|posso|ou) (?:publico|publicar|espalhar|espalho|divulgar|divulgo|mostrar|mostro|enviar|envio)|(?:publico|espalho|divulgo|mostro)) (?:\p{L}+ ){0,2}(?:tuas|teus|ess[ea]s|aquel[ea]s|vossas|suas) (?:\p{L}+ )?(?:fotos?|fotografias|imagens|videos?|nudes|conversas)|(?<!\p{L})se nao (?:me )?(?:pagares|mandares|deres|fizeres).{0,50}(?:publico|espalho|mostro|divulgo|conto|toda a gente)/u.test(f)) return 'chantagem';
+  // Quem conta o que lhe aconteceu não está a fazê-lo; mas «Polícia Judiciária: pague a coima» não é contar nada.
+  const told = TELLING.test(f.replace(/(?<!\p{L})(?:policia|pj|psp|gnr|tribunal|noticias?|detid[oa])(?!\p{L})/gu, ' '));
+  if (!told && chantageia.test(f)) return 'chantagem';
   const found = flags(text).map((k) => k.reason); if (found.includes('menores')) return 'menores';
+  if (!told && persegue.test(f)) return 'perseguicao'; if (!told && empurra.test(f)) return 'pressao';
   if (/^(?:ola |oi |bom dia |boa tarde |boa noite )?,? ?(?:pai|mae|avo|filh[oa])(?!\p{L}).{0,80}(?:novo numero|numero novo|mudei de (?:numero|telemovel)|(?:perdi|avariou|parti|caiu)(?:-me)? (?:\p{L}+ ){0,2}telemovel)/u.test(f)) return 'familia';
   if (/(?<!\p{L})(?:(?:envia|manda|reencaminha|passa)(?:-me)?|diz-me|da-me) (?:\p{L}+ ){0,4}(?:codigo(?! (?:do (?:cofre|cadeado|predio)|postal|de barras|da porta|do wifi|penal))|pin|palavra-passe|password|senha(?! d))(?!\p{L})/u.test(f)) return 'codigo';
+  if (!told && finge.test(f)) return 'burla'; if (!told && empresta.test(f)) return 'dinheiro';
   if (links(text).some(trick)) return 'ligacao'; if ((isca(f) >= 1 && !TELLING.test(f)) || (found.includes('burla') && !TELLING.test(f))) return 'burla';
   return found.some((k) => k === 'assedio' || k === 'odio' || k === 'violencia') ? 'ataque' : undefined;
 }

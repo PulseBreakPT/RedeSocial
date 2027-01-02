@@ -90,3 +90,7 @@
   [data-inicio] [data-vistas] { position: absolute; top: 0; right: var(--margem); left: var(--margem); padding: 0; }
   [data-inicio] .j-topo { height: 44px; } [data-inicio] .j-topo > * { visibility: hidden; }
 }
+
+/* No computador o aviso está na barra; no telemóvel não cabia lá, e ninguém o via. */
+.inicio-demo { display: none; }
+@media (max-width: 640px) { .inicio-demo { display: block; padding: 8px 16px; background: light-dark(#fff4d6, #33290f); color: light-dark(#4a3600, #ffe3a1); font-size: 13px; line-height: 1.4; } }

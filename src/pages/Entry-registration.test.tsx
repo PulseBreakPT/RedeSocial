@@ -46,7 +46,7 @@ it('sem pausa conserva a opção de inscrição, e uma atualização do servidor
  await act(async()=>{queryClient.setQueryData(authQuery.queryKey,state(true));});
  await screen.findByText(notice);
  expect(screen.queryByLabelText('Nome')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'Já sou de cá, quero entrar'}));
+ fireEvent.click(screen.getByRole('button',{name:'Já tenho conta'}));
  expect(screen.getByRole('button',{name:'Entrar'})).toBeTruthy();
 },45000);
 it('a entrada destinada ao apagamento não oferece nova conta e mantém o login',async()=>{
@@ -85,7 +85,7 @@ it('separa o nome da nova palavra-passe das instruções acessíveis de recupera
  await draw();
  fireEvent.click(screen.getByRole('button',{name:'Esqueci-me da palavra-passe'}));
  const input=screen.getByLabelText('Nova palavra-passe',{exact:true}) as HTMLInputElement;
- const hint=screen.getByText('Pelo menos 15 caracteres.');
+ const hint=screen.getByText('Pelo menos 15 caracteres. Três ou quatro palavras juntas chegam.');
  expect(input.type).toBe('password');
  expect(input.minLength).toBe(15);
  expect(input.autocomplete).toBe('new-password');
@@ -93,7 +93,7 @@ it('separa o nome da nova palavra-passe das instruções acessíveis de recupera
  expect(hint.id).not.toBe('');
  expect(document.getElementById(input.getAttribute('aria-describedby')!)).toBe(hint);
  fireEvent.click(screen.getByRole('button',{name:'Mostrar'}));
- expect(screen.getByRole('textbox',{name:'Nova palavra-passe',description:'Pelo menos 15 caracteres.'})).toBe(input);
+ expect(screen.getByRole('textbox',{name:'Nova palavra-passe',description:'Pelo menos 15 caracteres. Três ou quatro palavras juntas chegam.'})).toBe(input);
  fireEvent.click(screen.getByRole('button',{name:'Esconder'}));
  expect(input.type).toBe('password');
  expect(document.getElementById(input.getAttribute('aria-describedby')!)).toBe(hint);

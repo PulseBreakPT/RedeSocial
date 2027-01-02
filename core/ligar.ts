@@ -11,7 +11,7 @@ import { bool, id, int, list, none, obj, one, opt } from './schema';
 import { clip, DAY, fold, HOUR } from './text';
 import type * as T from './types';
 
-export const INTERESTS = ['comida', 'musica', 'livros', 'viagens', 'desporto', 'natureza', 'fotografia', 'cinema', 'jogos', 'casa', 'tecnologia'] as const;
+export const INTERESTS = ['comida', 'musica', 'livros', 'viagens', 'desporto', 'natureza', 'fotografia', 'cinema', 'jogos', 'casa', 'tecnologia', 'familia', 'animais', 'festas', 'artes', 'historia', 'estudos', 'motores', 'danca', 'moda', 'campo'] as const;
 const STEPS = ['interesses', 'terra', 'pessoas', 'comunidade', 'conversa'] as const;
 /** Até quando se ajuda quem chegou, e quanto tempo fora já merece um resumo. */
 const NEW = 30 * DAY, AWAY = 8 * HOUR, FRESH = 14 * DAY;

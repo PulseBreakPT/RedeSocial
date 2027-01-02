@@ -23,6 +23,9 @@ const WORDS: Record<string, string> = {
   historia: 'patrimonio castelo* mosteiro* tradicao tradicoes lenda* descobrimentos arqueolog* ruina* antigamente folclore rancho cantares | historia* antig* seculo* aldeia* rei rainha pedra memoria* avos costume*',
   estudos: 'universidade* exame* faculdade* tese mestrado licenciatura curso* estudar escola* professor* aprender oficina* workshop* aula* caloiro* propina* | estudo* nota* apontamento* turma ler notas semestre matematica ingles aprendi',
   motores: 'automovel automoveis carro* mota* motard* scooter* carocha* vespa* rali classicos mecanico* oficina automovel trator* | motor* pneu* estrada gasolina conduzir garagem volante peca*',
+  danca: 'dancar danca dancas dancarin* bailarin* ballet kizomba tango salsa hiphop coreograf* | baile* passo* palco ritmo ensaio* par musica',
+  moda: 'vestido* roupa* moda sapatilha* sapato* calcas camisola* costureir* alfaiate outfit | loja* casaco* tecido* estilo cabelo* vestir usar',
+  campo: 'agricultura agricultor* lavrador* vindima* ceifa* lavoura colheita* rebanho* pastor* azeitona* apicultor* colmeia* montado adega* | campo horta* trator* quinta* gado terra semear regar olival vinha* apanha',
 };
 /** Frases feitas onde as palavras perdem o sentido que tinham. */
 const SAYINGS = ['camara municipal', 'correu bem', 'correu mal', 'correr bem', 'correr mal', 'corre bem', 'em casa', 'para casa', 'de casa', 'uma serie de', 'serie de', 'linha do tempo', 'linha de apoio', 'por conta', 'conto contigo', 'conto com', 'conto convosco', 'tem tudo a ver', 'ponto de vista', 'a vista', 'jogo de cintura', 'fazer sala', 'dar a mao', 'a luz de', 'dar a luz', 'boa onda', 'na boa onda', 'perder tempo', 'ao fim da rua', 'levar a mal', 'dar musica', 'grande pessoa', 'em conta', 'perder a cabeca', 'codigo postal', 'meu deus', 'curso de agua', 'em curso', 'bilhete de identidade', 'doce de pessoa', 'mais doce', 'ca para nos', 'por do sol'].map((k) => ` ${k} `);

@@ -71,7 +71,7 @@ export function WeatherForecast({ w }: { w: Weather }) {
 function Ask({ start, lost, done }: { start: string; /** O que está no perfil não vem no mapa. */ lost: boolean; done: () => void }) {
   const [city, set] = useState(start), save = useDo('updateProfile', { also: ['people'], done });
   return <form onSubmit={(e) => { e.preventDefault(); if (city.trim()) save.mutate({ city: city.trim() }); }} {...stylex.props(s.stack)}>
-    <Text>{lost ? t('Não demos com «{city}» no mapa. Escreve a cidade ou a vila e, se houver outra com o mesmo nome, o país: «Santarém, Brasil».', { city: start }) : t('Escreve a tua cidade ou vila, cá dentro ou lá fora. Fica escrita no teu perfil.')}</Text>
+    <Text>{lost ? t('Não demos com «{city}» no mapa. Escreve a cidade ou a vila e, se houver outra com o mesmo nome, o país: «Santarém, Brasil».', { city: start }) : t('Escreve a tua cidade ou vila, cá dentro ou lá fora. Quem a vê no perfil és tu que escolhes.')}</Text>
     <CityField label={t('A tua terra')} value={city} onChange={set} /><div><Button type="submit" variant="primary" disabled={!city.trim() || save.isPending}>{t('Guardar')}</Button></div>
   </form>;
 }

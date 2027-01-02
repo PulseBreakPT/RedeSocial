@@ -19,7 +19,7 @@ function solve(check: Check<unknown>, target: string): { ok: boolean; input?: un
   const wide = [target, [target], 1, NOW + DAY, true, 'texto de teste', '2026-12-30', '#112233', 'https://exemplo.pt', [], {}, [{ id: target, kind: 'foto' }], { id: target, kind: 'foto' }, ...WORDS];
   // As chaves opcionais também levam o número alheio, se o campo o aceitar.
   try { check(new Proxy({}, { get: (_t, k) => { if (typeof k === 'string' && !keys.includes(k)) keys.push(k); return undefined; } }), 'pedido'); } catch { /* pára no primeiro em falta */ }
-  const failsAt = (v: Record<string, unknown>) => { try { check(v, 'pedido'); return ''; } catch (e) { return /«([^» ]+)/.exec((e as Error).message)?.[1] ?? '?'; } };
+  const failsAt = (v: Record<string, unknown>) => { try { check(v, 'pedido'); return ''; } catch (e) { return (e as { campo?: string }).campo?.split(' ')[0] ?? /«([^» ]+)/.exec((e as Error).message)?.[1] ?? '?'; } };
   for (let n = 0; n < 40; n++) {
     const at = failsAt(got); if (!at) break; if (at === '?' || at === 'pedido' || got[at] !== undefined) return { ok: false };
     const ok = wide.find((v) => failsAt({ ...got, [at]: v }) !== at); if (ok === undefined) return { ok: false }; got[at] = ok;

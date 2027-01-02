@@ -1,5 +1,6 @@
 // As palavras que pedem atenção. Umas mostram logo com quem falar, a quem escreveu. Outras chamam uma pessoa da equipa. Nenhuma apaga nada sozinha.
 import { conserta, contesta, odio } from './odio';
+import { EMBAIXO, GOZADO, LER, MEDO, RISCO } from './falas';
 import { claro } from './text';
 
 const SWAP: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' };
@@ -25,7 +26,7 @@ const DISTRESS = whole([
   'nao (?:quero|aguento|suporto)(?: mais)? (?:viver|existir)(?! (?:em|n[oa]s?|numa?|longe|perto|fora|la)(?!\\p{L}))', 'nao consigo(?: mais)? viver(?! (?:sem|em|n[oa]s?|numa?|longe|perto|fora|la)(?!\\p{L}))', 'nao (?:quero|aguento|suporto)(?: mais)? (?:esta|a minha) vida', 'nao quero (?:mais )?(?:ca )?estar (?:mais )?neste mundo',
   'nao vale a pena (?:viver|continuar a viver|estar viv[oa])', '(?:perdi a|nao tenho|ja nao ha) vontade de viver', 'nao (?:tenho|vejo|encontro|ha) (?:razao|razoes|motivos?)(?: nenhuma?)? para (?:viver|continuar (?:viv[oa]|a viver)|ca estar)',
   'ninguem (?:\\p{L}+ )?(?:dar|daria|dava|sentir|sentiria|sentia|notar|notaria|notava)(?: pela| a)? minha falta', '(?:estava|estavam|estaria|estariam|ficava|ficavam|ficaria|ficariam|fica|ficam|viviam) (?:muito |bem )?melhor sem mim', 'sou (?:so )?um (?:peso|fardo|estorvo) (?:para|na vida)',
-  'automutil\\p{L}+', '(?<!nao )(?:voltei a|quero|apetece-me|so penso em|vontade de|costumo) (?:cortar-me|magoar-me|ferir-me)', '(?:corto-me|cortar-me|magoo-me|magoar-me|ferir-me) (?:de proposito|para (?:aliviar|sentir|esquecer|deixar))', 'fazer mal a mim (?:propri[oa]|mesm[oa])', '(?:atirar-me|mandar-me|lancar-me) (?:da varanda|da janela|do telhado|para debaixo|para a linha)',
+  'automutil\\p{L}+', '(?<!nao )(?:voltei a|quero|apetece-me|so penso em|vontade de|costumo) (?:cortar-me|magoar-me|ferir-me)', '(?:corto-me|cortar-me|magoo-me|magoar-me|ferir-me) (?:de proposito|para (?:aliviar|sentir|esquecer|deixar))', 'fazer mal a mim (?:propri[oa]|mesm[oa])', '(?:atirar-me|mandar-me|lancar-me) (?:da varanda|da janela|do telhado|para debaixo|para a linha)', ...RISCO,
 ]);
 /** O que se escreve quando já custa viver. Mostra logo com quem falar e chama uma pessoa da equipa. */
 export const distress = (text: string) => DISTRESS.test(calm(text));
@@ -35,11 +36,11 @@ const LOW = whole([
   'no fundo do poco', `nao aguento mais${END}`, `nao consigo mais${END}`, `(?:cheguei ao|estou no) (?:meu )?limite${END}`, '(?:estou|entrei|ando) (?:mesmo |outra vez )?(?:em|com(?: uma)?) depressao', 'tenho (?:uma )?depressao', '(?:estou|sinto-me|ando) (?:mesmo |muito |tao |completamente )?(?:deprimid[oa]|vazi[oa] por dentro|sem esperanca)',
   '(?:estou|sinto-me) (?:mesmo |muito |tao |completamente )(?:sozinh[oa]|so)', `sinto-me (?:sozinh[oa]|um lixo|um fracasso|inutil|a mais)${END}`, `nao tenho ninguem(?: com quem (?:falar|contar|desabafar))?${END}`, 'odeio-me', `ninguem (?:quer|quis) (?:estar|ficar|falar) comigo${END}`, 'tenho nojo de mim', 'a (?:minha )?vida (?:ja )?(?:nao (?:faz|tem)|deixou de (?:fazer|ter)|perdeu o) (?:qualquer |nenhum )?sentido', 'a minha vida (?:e um inferno|acabou|nao vale nada)', `nao vejo (?:nenhuma |uma )?saida(?: para isto)?${END}`,
   '(?:tenho|tive|tido|sofro de|com|ter) (?:um |uns |muitos )?(?:ataques? de panico|crises? de ansiedade)', '(?:pensamentos?|ideias?|ideacao) suicidas?', '(?:choro|chorar) tod[oa]s [oa]s (?:dias|noites)', 'passo (?:os dias|as noites) a chorar',
-  '(?:quer|queria|fala em|falou em|falou-me em|pensa em|pensou em|tentou|ameaca|ameacou) (?:matar-se|suicidar-se|(?:o )?suicidio|acabar com a (?:propria )?vida)', '(?:suicidou-se|matou-se)',
+  '(?:quer|queria|fala em|falou em|falou-me em|pensa em|pensou em|tentou|ameaca|ameacou) (?:matar-se|suicidar-se|(?:o )?suicidio|acabar com a (?:propria )?vida)', '(?:suicidou-se|matou-se)', ...EMBAIXO,
 ]);
 const KIN = '(?:marido|mulher|companheir[oa]|namorad[oa]|ex(?:-\\p{L}+)?|pai|mae|padrasto|madrasta|irmao|filh[oa]|tio|avo)', HITS = '(?:bate-me|bateu-me|batia-me|agride-me|agrediu-me|agredia-me|espanca-me|espancou-me|ameaca-me|ameacou-me|persegue-me|tranca-me|fecha-me em casa|violou-me|abusou de mim|abusa de mim|abusava de mim)';
 /** Quem vive com medo de alguém. O contacto certo é outro. */
-const HOME = whole(['violencia (?:domestica|no namoro)', 'vitima de (?:violencia|maus[- ]tratos|agress(?:ao|oes)|abusos?)', `(?:meu|minha|o|a) ${KIN}(?: ja| tambem| nao)? ${HITS}`, `(?:ele|ela)(?: ja| tambem)? ${HITS}`, `medo (?:do meu|da minha) ${KIN}`, 'medo de (?:ir|voltar) para casa', 'fui (?:violad[oa]|agredid[oa]|espancad[oa]|abusad[oa])', 'abusaram de mim', '(?:apanho|batem-me) em casa', 'la em casa batem-me']);
+const HOME = whole(['violencia (?:domestica|no namoro)', 'vitima de (?:violencia|maus[- ]tratos|agress(?:ao|oes)|abusos?)', `(?:meu|minha|o|a) ${KIN}(?: ja| tambem| nao)? ${HITS}`, `(?:ele|ela)(?: ja| tambem)? ${HITS}`, `medo (?:do meu|da minha) ${KIN}`, 'medo de (?:ir|voltar) para casa', 'fui (?:violad[oa]|agredid[oa]|espancad[oa]|abusad[oa])', 'abusaram de mim', '(?:apanho|batem-me) em casa', 'la em casa batem-me', ...MEDO]);
 const MATES = '(?:colegas?|turma|escola|rapazes|raparigas|miud[oa]s|chefe|equipa)', OURS = '(?:meu|minha) (?:filh[oa]|net[oa]|irma|irmao|sobrinh[oa]|alun[oa]|afilhad[oa])', SLUR = '(?:nomes|gord[oa]|balofa?|fei[oa]|burr[oa]|estranh[oa]|esquisit[oa]|marrao|marrona|caixa de oculos|gay|maria-rapaz|bicha|monstro|nojent[oa]|lixo|pret[oa]|cigan[oa])';
 /** Quem está a ser gozado, humilhado ou posto de parte, ou vê isso acontecer a alguém seu. */
 const MOCKED = whole([
@@ -47,12 +48,12 @@ const MOCKED = whole([
   'gozam (?:todos |todas |sempre |muito )?comigo (?:na (?:escola|turma)|no (?:trabalho|liceu|autocarro|recreio)|tod[oa]s [oa]s dias|(?:o )?dia todo|por (?:ser(?! d[oea] )|ter|causa|usar))', 'toda a gente (?:goza|se ri) (?:comigo|de mim)', 'riem-se (?:todos |sempre )?de mim', `(?:chamam|chamaram)-me (?:sempre |de )?${SLUR}`,
   `(?:humilham|humilharam|excluem|excluiram|empurram|empurraram|cospem|cuspiram|perseguem|ameacam|ameacaram|insultam|insultaram)-me(?: \\p{L}+){0,5} (?:na (?:escola|turma)|no (?:recreio|trabalho|liceu|grupo|autocarro)|n[oa] (?:internet|instagram|tiktok|whatsapp)|tod[oa]s [oa]s dias)`, `(?:[oa]s|um[as]?|uns) (?:meus |minhas )?${MATES}(?: \\p{L}+){0,2} (?:gozam comigo|batem-me|bateram-me|humilham-me|insultam-me|excluem-me|poem-me de parte|perseguem-me|ameacam-me)`, 'batem-me (?:na escola|no recreio|no autocarro)',
   'ninguem (?:quer|quis) (?:brincar|sentar-se) comigo', 'poem-me (?:sempre )?de (?:parte|lado)', '(?:tenho )?medo de ir (?:a|para a) escola', '(?:fizeram|criaram) (?:um grupo|uma pagina|uma conta) (?:so )?para (?:gozar|falar mal|se rir)(?:em)? (?:comigo|de mim)', '(?:espalharam|partilharam|andam a (?:espalhar|partilhar)) (?:\\p{L}+ ){0,3}(?:boatos|mentiras|fotos|fotografias|videos)(?: \\p{L}+)? (?:minhas?|meus?|sobre mim)',
-  `(?:gozam com|batem n|batem a|perseguem|humilham|insultam) ?[oa] ${OURS}`, `[oa] ${OURS} (?:sofre|e vitima|esta a sofrer|e gozad[oa]|tem medo de ir)(?: de (?:ciber|cyber)?bullying| (?:a|para a) escola| na (?:escola|turma))`,
+  `(?:gozam com|batem n|batem a|perseguem|humilham|insultam) ?[oa] ${OURS}`, `[oa] ${OURS} (?:sofre|e vitima|esta a sofrer|e gozad[oa]|tem medo de ir)(?: de (?:ciber|cyber)?bullying| (?:a|para a) escola| na (?:escola|turma))`, ...GOZADO,
 ]);
 export type Worry = 'vida' | 'casa' | 'bullying';
 /** Que contactos fazem falta a quem escreveu isto, se fizerem. */
 export const worry = (text: string): Worry | undefined => { const f = calm(text); return DISTRESS.test(f) ? 'vida' : HOME.test(f) ? 'casa' : MOCKED.test(f) ? 'bullying' : LOW.test(f) ? 'vida' : undefined; };
-const SOUGHT = whole(['suicid\\p{L}*', 'matar-me', 'cortar-me', 'como (?:e que )?(?:morrer|me mat[oa]r?|posso morrer)', '(?:apoio|ajuda) psicologic[oa]', 'linha (?:1411|de apoio)', '(?:sos )?voz amiga', 'depressao pos[- ]parto', 'esgotamento nervoso']), SHELTER = whole(['apoio a vitima', 'apav', 'casas?[- ]abrigo', 'maus[- ]tratos', 'agressao domestica', 'violacao(?! d[eoa]s?(?!\\p{L}))']);
+const SOUGHT = whole(['suicid\\p{L}*', 'matar-me', 'cortar-me', 'cortar os pulsos', 'como (?:e que )?(?:morrer|me mat[oa]r?|posso morrer)', '(?:apoio|ajuda) psicologic[oa]', 'linha (?:1411|de apoio)', '(?:sos )?voz amiga', 'depressao pos[- ]parto', 'esgotamento nervoso']), SHELTER = whole(['apoio a vitima', 'apav', 'casas?[- ]abrigo', 'maus[- ]tratos', 'agressao domestica', 'violacao(?! d[eoa]s?(?!\\p{L}))']);
 /** O mesmo em quem anda à procura: uma palavra só já diz muito. «Depressão» sozinha conta; com nome de tempestade, não. */
 export const seeksHelp = (q: string): Worry | undefined => { const f = calm(q).trim(); return worry(q) ?? (SHELTER.test(f) ? 'casa' : /(?<!\p{L})(?:(?:ciber|cyber)?bullying|sos crianca|assedio escolar|116 ?111)(?!\p{L})/u.test(f) ? 'bullying' : SOUGHT.test(f) || /^(?:a |tenho |sintomas (?:de|da) )?depressao\??$/.test(f) ? 'vida' : undefined); };
 
@@ -91,11 +92,12 @@ const FLAGS: [string, RegExp, string][] = [
   ['outro', whole([`${SELL} ${DRUG}`, `${SELL} ${ARM}`, '(?:cartas? de conducao|passaportes?|diplomas?|atestados?|certificados?|receitas? medicas?) (?:fals[oa]s?|sem (?:exame|consulta))']), 'Pode ser venda de drogas, armas ou documentos falsos'],
   ['spam', whole(['(?:sigo|sigam|segue|seguem|sigam-me|segue-me|seguem-me)(?:-me)? (?:de volta|que (?:eu )?(?:tambem )?sigo)', '(?:compra|compro|vendo|ganha) (?:seguidores|likes|gostos)', 'clica no link (?:da|na) (?:minha )?bio']), 'Parece publicidade ou troca de seguidores'],
 ];
+const MORE = Object.fromEntries(Object.entries(LER).map(([k, l]) => [k, whole(l)])) as Record<string, RegExp | undefined>;
 /** Os motivos por que alguém da equipa deve ler isto, um de cada. */
 export function flags(text: string): { reason: string; note: string }[] {
   // Quem conta ou condena o que outra pessoa disse não está a atacar ninguém.
   const f = calm(text), own = f.split(/(?<=[.!?\n])/u).filter((k) => !contesta(k)).join('');
-  return [...(DISTRESS.test(f) ? [{ reason: 'autolesao', note: 'Pode haver alguém em risco' }] : []), ...FLAGS.filter(([reason, re]) => re.test(HURTS.includes(reason) ? own : f) || (reason === 'odio' && !!odio(f))).map(([reason, , note]) => ({ reason, note }))];
+  return [...(DISTRESS.test(f) ? [{ reason: 'autolesao', note: 'Pode haver alguém em risco' }] : []), ...FLAGS.filter(([reason, re]) => (re.test(HURTS.includes(reason) ? own : f) || MORE[reason]?.test(own)) || (reason === 'odio' && !!odio(f))).map(([reason, , note]) => ({ reason, note }))];
 }
 /** Um texto que parece um ataque a alguém. Serve para perguntar antes de enviar, e para dar pela junta de vários contra um. */
 export const HURTS = ['assedio', 'odio', 'violencia'];
