@@ -43,7 +43,7 @@ afterAll(async()=>{vi.restoreAllMocks();await new Promise<void>(ok=>proxy.close(
 it('independent encrypted fixture config and private secrets',()=>{
  const path=join(root,'secrets.json');writeFileSync(path,JSON.stringify(creds.review),{mode:0o600});expect(readReviewSecrets(path)).toEqual(creds.review);
  const cfg=reviewConfig(join(root,'other'),join(root,'web'),creds.review,0);
- expect(cfg).toMatchObject({production:true,adultBetaOnly:true,limits:true,allowFirstAdmin:false,bindHost:'127.0.0.1',url:'https://lusorae.pt',database:undefined,smtp:undefined,ice:[{urls:'stun:stun.l.google.com:19302'}]});
+ expect(cfg).toMatchObject({production:true,adultBetaOnly:true,limits:true,allowFirstAdmin:false,bindHost:'127.0.0.1',url:'https://lusorae.pt',database:undefined,smtp:undefined,ice:[]});
  expect(()=>reviewConfig(join(root,'web'),join(root,'web'),creds.review,0)).toThrow();
  expect(()=>reviewConfig(join(root,'other'),join(root,'web'),{...creds.review,totpKey:creds.review.otpKey},0)).toThrow();
 });

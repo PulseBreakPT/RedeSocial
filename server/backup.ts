@@ -8,7 +8,7 @@ import type { BackupInfo, BackupPort } from '../core/backup';
 import { Fault } from '../core/schema';
 import { createDb, tableOf, type Db } from '../core/store';
 
-const MAGIC=Buffer.from('LARGO-BACKUP-01\n'), LIMIT=64*1024*1024, MAX_FILES=20, ID=/^(\d{13})-[a-f0-9-]{36}$/;
+const MAGIC=Buffer.from('LARGO-BACKUP-01\n'), LIMIT=64*1024*1024, MAX_FILES=20, KEEP=30*24*60*60*1000, ID=/^(\d{13})-[a-f0-9-]{36}$/;
 const WHITELIST_VAULT=['creds','passkeys','kv'] as const;
 const info=(id:string,bytes:number):BackupInfo=>({id,created:Number(ID.exec(id)?.[1]),bytes});
 const safe=(message:string)=>new Fault(message,'conflito');
@@ -31,11 +31,14 @@ export function encryptedBackups(db:Db,vault:Vault,cfg:NonNullable<ReturnType<ty
   const exclusive=async <T>(fn:()=>Promise<T>):Promise<T>=>{if(busy)throw safe('Já está a decorrer uma operação de cópia.');busy=true;try{return await fn();}catch(e){if(e instanceof Fault)throw e;throw safe('A operação de cópia falhou. Consulta o operador do servidor.');}finally{busy=false;}};
   const list=async()=>{await ensure();const names=await readdir(cfg.dir,{withFileTypes:true}), result:BackupInfo[]=[];for(const f of names)if(f.name.endsWith('.lgbak')&&ID.test(f.name.slice(0,-6))){if(!f.isFile())throw safe('Entrada de cópia com tipo inseguro. O operador deve revê-la.');const id=f.name.slice(0,-6),fh=await open(join(cfg.dir,f.name),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);try{const st=await fh.stat();assertPrivateBackup(st);result.push(info(id,st.size));}finally{await fh.close();}}return result.sort((a,b)=>b.created-a.created||a.id.localeCompare(b.id));};
   return {list:()=>exclusive(list), create:()=>exclusive(async()=>{
-    const entries=await list();if(entries.length>=MAX_FILES)throw safe(`Limite de ${MAX_FILES} cópias locais. O operador deve gerir a conservação fora da API.`);
+    const entries=await list(), old=entries.filter(k=>k.created<Date.now()-KEEP);if(entries.length-old.length>=MAX_FILES)throw safe(`Limite de ${MAX_FILES} cópias locais. O operador deve gerir a conservação fora da API.`);
     // Todas as linhas são copiadas em memória de forma síncrona; o motor tem um único processo proprietário.
     const id=`${Date.now()}-${randomUUID()}`, data=Buffer.from(JSON.stringify({version:1,id,tables:rows()}));if(data.length>LIMIT)throw safe('A base ultrapassa o limite de cópia lógica de 64 MiB. Usa as ferramentas do operador.');
     const iv=randomBytes(12), cipher=createCipheriv('aes-256-gcm',cfg.key,iv);cipher.setAAD(MAGIC);const crypt=Buffer.concat([cipher.update(data),cipher.final()]);data.fill(0);
-    const path=join(cfg.dir,`${id}.lgbak`), temp=`${path}.tmp`, fh=await open(temp,'wx',0o600);try{const file=Buffer.concat([MAGIC,iv,cipher.getAuthTag(),crypt]);await fh.writeFile(file);await fh.sync();await fh.close();await rename(temp,path);const dh=await open(cfg.dir,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{if(!isPrivateBackupDirectory(await dh.stat()))throw safe('A pasta de cópias mudou durante a gravação.');await dh.sync();}finally{await dh.close();}return info(id,file.length);}catch(e){await fh.close().catch(()=>{});await rm(temp,{force:true}).catch(()=>{});throw e;}
+    const path=join(cfg.dir,`${id}.lgbak`), temp=`${path}.tmp`, fh=await open(temp,'wx',0o600);try{const file=Buffer.concat([MAGIC,iv,cipher.getAuthTag(),crypt]);await fh.writeFile(file);await fh.sync();await fh.close();await rename(temp,path);const dh=await open(cfg.dir,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);try{if(!isPrivateBackupDirectory(await dh.stat()))throw safe('A pasta de cópias mudou durante a gravação.');await dh.sync();}finally{await dh.close();}}catch(e){await fh.close().catch(()=>{});await rm(temp,{force:true}).catch(()=>{});throw e;}
+    // Só depois de haver uma cópia nova guardada é que saem as que têm mais de 30 dias.
+    for(const k of old)await rm(join(cfg.dir,`${k.id}.lgbak`),{force:true});
+    return info(id,data.length+MAGIC.length+28);
   }), verify:(id)=>exclusive(async()=>{
     await ensure();if(!ID.test(id))throw safe('Identificador de cópia inválido.');const fh=await open(join(cfg.dir,`${id}.lgbak`),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);let encrypted:Buffer;try{const st=await fh.stat();assertPrivateBackup(st);if(st.size>LIMIT+MAGIC.length+28||st.size<=MAGIC.length+28)throw safe('Tamanho de cópia inválido.');encrypted=await fh.readFile();}finally{await fh.close();}
     if(!encrypted.subarray(0,MAGIC.length).equals(MAGIC))throw safe('Formato de cópia inválido.');const iv=encrypted.subarray(MAGIC.length,MAGIC.length+12), tag=encrypted.subarray(MAGIC.length+12,MAGIC.length+28), decipher=createDecipheriv('aes-256-gcm',cfg.key,iv);decipher.setAAD(MAGIC);decipher.setAuthTag(tag);

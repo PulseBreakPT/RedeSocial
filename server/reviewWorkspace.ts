@@ -44,7 +44,7 @@ export function reviewConfig(dir:string,web:string,secrets:ReviewSecrets,port:nu
     port,bindHost:'127.0.0.1',url:'https://lusorae.pt',extraOrigins:[],site:'Lusorae',
     dir,web,trustProxy:true,database:undefined,expectedDatabaseBackend:'sqlite',databaseSsl:true,mediaInDb:false,media:join(dir,'media'),
     maxUpload:100*1024*1024,quota:2000*1024*1024,backupDir:undefined,backupKey:undefined,otpKey:secrets.otpKey,totpKey:secrets.totpKey,
-    admin:contact('equipa'),allowFirstAdmin:false,limits:true,smtp:undefined,from:'',twilio:undefined,google:undefined,apple:undefined,ai:undefined,ice:[{urls:'stun:stun.l.google.com:19302'}],turn:undefined,
+    admin:contact('equipa'),allowFirstAdmin:false,limits:true,smtp:undefined,from:'',twilio:undefined,google:undefined,apple:undefined,ai:undefined,ice:[],turn:undefined,
   };
 }
 // Reserved RFC 2606 example.invalid identities only. Nothing is sent outside this process.

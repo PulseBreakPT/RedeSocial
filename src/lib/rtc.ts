@@ -1,3 +1,4 @@
+import { rtcConfig } from './ice';
 import {localState} from './workspaceStorage';
 // Som e imagem de pessoa a pessoa (WebRTC). O servidor só passa os recados para se encontrarem.
 import type { Live, Room } from '../../core/types';
@@ -45,7 +46,7 @@ function show(peer: string, l: Link) {
   session.set((s) => s && { ...s, remotes: { ...s.remotes, [peer]: { state: l.pc.connectionState, ...(cam && { cam }), ...(share && { share }) } } }); if (tape) for (const x of all) mixIn(x);
 }
 function connect(peer: string): Link {
-  const s = now()!, ice = queryClient.getQueryData(authQuery.queryKey)?.methods.ice ?? [], pc = new RTCPeerConnection({ iceServers: ice }), l: Link = { pc, making: false, ignore: false, polite: s.peer < peer, streams: new Map(), out: Promise.resolve(), inbox: Promise.resolve(), senders: new Map() }; links.set(peer, l);
+  const s = now()!, ice = queryClient.getQueryData(authQuery.queryKey)?.methods.ice ?? [], pc = new RTCPeerConnection(rtcConfig(ice)), l: Link = { pc, making: false, ignore: false, polite: s.peer < peer, streams: new Map(), out: Promise.resolve(), inbox: Promise.resolve(), senders: new Map() }; links.set(peer, l);
   pc.onnegotiationneeded = async () => { try { l.making = true; await pc.setLocalDescription(); tell(l, peer, { description: pc.localDescription!.toJSON() }); } catch { /* a ligação fechou-se entretanto */ } finally { l.making = false; } };
   pc.onicecandidate = (e) => { if (e.candidate) tell(l, peer, { candidate: e.candidate.toJSON() }); };
   pc.ontrack = (e) => { const x = e.streams[0]; if (!x) return; l.streams.set(x.id, x); x.onremovetrack = () => { if (!x.getTracks().length) l.streams.delete(x.id); show(peer, l); }; show(peer, l); };

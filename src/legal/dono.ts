@@ -6,6 +6,8 @@ export const OWNER = {
   name: '', address: '', email: 'geral@lusorae.pt', authorities: 'autoridades@lusorae.pt', privacy: 'privacidade@lusorae.pt', childSafety: 'seguranca-infantil@lusorae.pt', nif: '', registry: '',
   host: 'Hostinger — VPS em França (Paris), beta privada; demonstração estática no GitHub Pages.',
 };
+/** Sem nome e morada do responsável, o servidor real não aceita pessoas novas (RGPD, art. 13.º, n.º 1, a). */
+export const OWNER_MISSING = !OWNER.name.trim() || !OWNER.address.trim();
 /** A disponibilidade é diferente da configuração. Uma caixa comum pode servir vários fins
  * mas requer confirmação explícita por finalidade, correspondente ao endereço publicado.
  * Uma referência de revisão não comprova por si só entrega, resposta ou conformidade.

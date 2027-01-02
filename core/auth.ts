@@ -121,6 +121,12 @@ export function purge(vault: Vault, user: string) { const out = vault.sessions.b
 export function closeSessions(vault: Vault, user: string) { const out = vault.sessions.by('user', user).map((k) => k.id); removeSessions(vault,out); invalidateCodes(vault,user); bumpAuth(vault,user); return out; }
 export const accessOf = (vault: Vault, user: string, now=Date.now()) => {const sessions=vault.sessions.by('user',user).filter(s=>sessionValid(s,now));return {sessions:sessions.length,two:!!vault.creds.get(user)?.totpOn||vault.passkeys.count('user',user)>0,...(sessions.length&&{lastAccess:Math.max(...sessions.map(s=>s.seen))})};};
 // A instalação real só atribui o primeiro administrador ao contacto configurado e comprovado.
+/** Quem declara ser menor não muda a data e tenta outra vez com o mesmo contacto: espera um dia. Guarda-se só a impressão do contacto. */
+async function adultOnly(a:AuthEnv,i:{birth:string;contact?:string|undefined}) {
+  const no=()=>new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'), key=i.contact?`idade:${await digest(JSON.stringify(contact(i.contact)))}`:undefined, held=key?a.vault.codes.get(key):undefined;
+  if(held&&held.until>a.x.now)throw no();
+  if(!(age(i.birth,a.x.now)>=18)){if(key&&Number.isFinite(age(i.birth,a.x.now)))a.vault.codes.put({id:key,hash:'',until:a.x.now+DAY,tries:0});throw no();}
+}
 function bootstrapAdmin(a:AuthEnv,user:string) { const u=a.x.db.users.get(user),c=a.vault.creds.get(user); if(!a.admin||!u||!c||!(age(u.birth,a.x.now)>=18)||a.x.db.users.all().some(k=>k.role==='admin')) return; if((c.emailOk && c.email===a.admin)||(c.phoneOk && c.phone===a.admin)) a.x.db.users.patch(u.id,{role:'admin'}); }
 export async function open(a: AuthEnv, user: string, staffProof=false, expectedVersion=currentVersion(a.vault,user)) {
   const u = a.x.db.users.get(user); if (!u) throw new Fault('Esta conta já não existe.', 'nada');
@@ -211,7 +217,7 @@ export const authOps = {
   /** Diz logo se o nome de utilizador está livre e propõe outros parecidos. */
   tryHandle: op(obj({ handle: text(20) }), async (a, i) => { a.hit(`nome:${a.ip}`, 90, 10 * MIN); const free = (h: string) => { try { handleFree(a.x, h); return true; } catch { return false; } }, h = i.handle.toLowerCase(); if (free(h)) return { free: true, ideas: [] as string[] }; if(isReservedBrandHandle(h))return {free:false,ideas:[] as string[]}; const base = h.replace(/[^a-z0-9_.]/g, '').slice(0, 16), year = new Date(a.x.now).getFullYear() % 100; return { free: false, ideas: !base ? [] : [`${base}.pt`, `${base}_`, `o.${base}`, `${base}${year}`, `${base}2`, `${base}3`].filter(free).slice(0, 3) }; }),
   register: op(obj({ name: text(60, 2), handle: text(20, 3), birth: text(10, 10), contact: opt(text(200)), password: opt(raw(200)), tone: opt(int(0,5)), flow: opt(text(60)), termsVersion: opt(text(32,10)), localityId: opt(text(40)), /** Uma terra que não está na lista, quase sempre lá fora. */ city: opt(text(60)) }), async (a, i) => {
-    a.hit(`registo:${a.ip}`,8,HOUR); haltRegistration(a.x); if(a.x.env.adultBetaOnly&&!(age(i.birth,a.x.now)>=18))throw new Fault('A beta inicial é reservada a pessoas com 18 anos ou mais.','proibido'); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); i.name=limpa(i.name); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
+    a.hit(`registo:${a.ip}`,8,HOUR); haltRegistration(a.x); if(a.x.env.adultBetaOnly)await adultOnly(a,i); if ((a.methods.server || i.termsVersion!==undefined) && i.termsVersion!==TERMS) throw new Fault('Lê e aceita os termos em vigor antes de criar conta. Se mudaram, atualiza a página.'); i.name=limpa(i.name); let k=i.contact?contact(i.contact):undefined, ext:string[]=[], ok=false;
     if(i.password) {strong(i.password,i.handle.toLowerCase(),a.methods.server);await a.checkExposure?.(i.password);}
     if(k?.email&&a.disposable?.(k.email))throw new Fault('Esse email é de uma caixa temporária. Usa um que continue a ser teu amanhã.');
     const hash=i.password?await a.hash(i.password):undefined;

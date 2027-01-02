@@ -1,4 +1,5 @@
-import {turnConfig} from './ice';
+import {stunFrom,turnConfig} from './ice';
+import {OWNER_MISSING} from '../src/legal/dono';
 // Tudo o que se liga por variável de ambiente. Sem nenhuma, o servidor arranca com SQLite numa pasta local.
 const e = process.env, on = (v?: string) => v === '1' || v === 'true';
 const bindHost = e.LARGO_BIND_HOST?.trim() || undefined;
@@ -13,10 +14,12 @@ function releaseStage(sha:string|undefined){
   if(!/^[a-f0-9]{40}$/.test(sha))throw new Error('LUSORAE_RELEASE_STAGE deve identificar uma revisão exata.');
   return {sha,path:'/var/lib/lusorae-activation/active'};
 }
+const production = e.NODE_ENV === 'production' || !!e.RENDER || url.startsWith('https://');
 export const config = {
   ...(e.LUSORAE_RELEASE_STAGE!==undefined&&{releaseStage:releaseStage(e.LUSORAE_RELEASE_STAGE)}),
-  registrationClosedByConfig: registrationFlag(e.LUSORAE_REGISTRATION_CLOSED),
-  production: e.NODE_ENV === 'production' || !!e.RENDER || url.startsWith('https://'),
+  // Sem responsável identificado, a beta real não recebe contas novas. Só um «0» escrito pelo operador o contraria.
+  registrationClosedByConfig: registrationFlag(e.LUSORAE_REGISTRATION_CLOSED) || (production && OWNER_MISSING && e.LUSORAE_REGISTRATION_CLOSED===undefined),
+  production,
   // A primeira beta real é 18+. A demonstração local não usa esta configuração.
   adultBetaOnly: e.LUSORAE_BETA_ADULTS_ONLY==='0'||e.LUSORAE_BETA_ADULTS_ONLY==='false' ? false : on(e.LUSORAE_BETA_ADULTS_ONLY)||e.NODE_ENV==='production'||!!e.RENDER||url.startsWith('https://'),
   trustedProxyIPs: (e.TRUST_PROXY_IPS ?? '').split(',').map(s=>s.trim()).filter(Boolean), proxyPrivate: !!e.RENDER,
@@ -30,7 +33,8 @@ export const config = {
   google: e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET ? { id: e.GOOGLE_CLIENT_ID, secret: e.GOOGLE_CLIENT_SECRET } : undefined, apple: e.APPLE_CLIENT_ID && e.APPLE_TEAM_ID && e.APPLE_KEY_ID && e.APPLE_PRIVATE_KEY ? { id: e.APPLE_CLIENT_ID, team: e.APPLE_TEAM_ID, key: e.APPLE_KEY_ID, pem: e.APPLE_PRIVATE_KEY.replaceAll('\\n', '\n') } : undefined,
   // Configuração legada, conservada para compatibilidade; o adaptador externo está desativado.
   ai: e.ANTHROPIC_API_KEY && e.AI_MODEL ? { model: e.AI_MODEL } : undefined,
-  ice:[{urls:e.STUN_URL??'stun:stun.l.google.com:19302'}],
+  // Nenhum servidor de terceiros por omissão: ou o STUN indicado, ou o do nosso próprio TURN, ou nenhum.
+  ice:e.STUN_URL?[{urls:e.STUN_URL}]:stunFrom(turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET)),
   turn:turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET),
 };
 export type Config = Omit<typeof config,'childSafetyAlerts'> & {childSafetyAlerts?: boolean;reviewPrefix?: true};

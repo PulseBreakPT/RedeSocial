@@ -19,6 +19,8 @@ it('recusa menores e datas inválidas antes de criar conta ou sessão; aceita pr
  const b=browser();expect((await b.auth('state')).data.methods.adultBetaOnly).toBe(true);
  for(const [handle,date] of [['menor',birth(17)],['invalida','2001-02-31'],['futura','2999-01-01']]){expect(await b.auth('register',register(handle!,date!))).toMatchObject({status:403});}
  expect(app.db.users.size).toBe(0);expect(app.vault.creds.size).toBe(0);expect(b.cookie()).toBe('');
+ expect(await b.auth('register',register('menor',birth(20)))).toMatchObject({status:403});expect(app.db.users.size).toBe(0);
+ const kept=app.vault.codes.all().filter(k=>k.id.startsWith('idade:'));expect(JSON.stringify(kept)).not.toContain('menor@');
  const adult=await b.auth('register',register('adulta',birth(18)));expect(adult.status).toBe(200);expect((await b.rpc('getMe')).data.age).toBe(18);
 });
 it('contas anteriores mantêm autenticação, apoio, exportação e apagamento mas não funcionalidades sociais nem WebSocket',async()=>{

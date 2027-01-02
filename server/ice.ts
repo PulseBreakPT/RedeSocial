@@ -17,6 +17,11 @@ export function turnConfig(urls?: string, sharedSecret?: string): TurnConfig | u
   if (!list.length || list.length > 10 || list.some(url => !valid(url, TURN))) return undefined;
   return { urls: list, sharedSecret };
 }
+/** O coturn também responde a STUN: o endereço de cada pessoa não precisa de passar por mais ninguém. */
+export function stunFrom(config: TurnConfig | undefined): Methods['ice'] {
+  const own = config?.urls.find(u => u.startsWith('turn:'))?.replace(/^turn:/, 'stun:').replace(/\?.*$/, '');
+  return own ? [{ urls: own }] : [];
+}
 export function sessionIce(publicServers: Methods['ice'], config: TurnConfig | undefined, authenticatedUser: string | undefined, now: number): Methods['ice'] {
   const ice = publicIce(publicServers);
   // Não há chave permanente nem TURN anónimo. A aplicação continua a poder usar STUN.
