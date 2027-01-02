@@ -8,14 +8,17 @@ export interface Agua { h: number[]; v: number[] }
 export const calma = (): Agua => ({ h: Array<number>(COLUNAS).fill(0), v: Array<number>(COLUNAS).fill(0) });
 /** Um passo: cada coluna puxa as do lado, volta ao nível e perde força. `dt` em segundos. */
 export function ondula({ h, v }: Agua, dt: number): Agua {
-  let H = h, V = v; const n = Math.max(1, Math.ceil(Math.min(dt, .05) * 240)), s = Math.min(dt, .05) / n;
-  for (let k = 0; k < n; k++) { const last = H; V = V.map((u, i) => (u + ((last[i - 1] ?? last[i]!) + (last[i + 1] ?? last[i]!) - 2 * last[i]!) * 5200 * s - last[i]! * 90 * s) * Math.exp(-4.2 * s)); H = H.map((a, i) => a + V[i]! * s); }
+  // Corre em cada imagem: duas cópias e mais nada, para não deixar lixo por apanhar a meio do movimento.
+  const H = h.slice(), V = v.slice(), n = Math.max(1, Math.ceil(Math.min(dt, .05) * 240)), s = Math.min(dt, .05) / n, perde = Math.exp(-4.2 * s), fim = H.length - 1;
+  for (let k = 0; k < n; k++) { for (let i = 0; i <= fim; i++) { const a = H[i]!; V[i] = (V[i]! + ((H[i ? i - 1 : 0]! + H[i < fim ? i + 1 : fim]! - 2 * a) * 5200 - a * 90) * s) * perde; } for (let i = 0; i <= fim; i++) H[i]! += V[i]! * s; }
   return { h: H, v: V };
 }
 /** Uma pancada na água em `x` (de 0 a 1): afunda ali e levanta à volta, sem tirar nem pôr água. */
 export function bate({ h, v }: Agua, x: number, force: number): Agua {
   const at = x * (COLUNAS - 1), push = v.map((_, i) => { const d = (i - at) / 2.4; return (d * d - 1) * Math.exp(-d * d / 2) * force; }), mean = push.reduce((a, b) => a + b, 0) / COLUNAS; return { h, v: v.map((u, i) => u + push[i]! - mean) };
 }
+/** Assentou: o que falta já não se vê, e escusa de se voltar a desenhar. */
+export const lisa = ({ h, v }: Agua) => h.every((a, i) => Math.abs(a) < .12 && Math.abs(v[i]!) < 4);
 export const energia = ({ h, v }: Agua) => h.reduce((t, a, i) => t + a * a + v[i]! * v[i]! * .002, 0);
 /** O alto por cima de onde estás. Em andamento espalma-se e alarga, como uma gota: a água é sempre a mesma. */
 export const alto = (x: number, at: number, amp: number, speed: number, wide = 32) => { const s = 1 + Math.min(.9, Math.abs(speed) / 1400), d = (x - at) / (wide * s); return (amp / s) * Math.exp(-d * d); };

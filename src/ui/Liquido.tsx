@@ -10,10 +10,12 @@ import { comEtiqueta, ETIQUETA, etiqueta, forma, lugar, type Caixa, type Onda, t
 import type { Item, Items, Quick, Seat } from './Menu';
 import { still, verte } from './motion';
 import { escolheu, passagem } from './bloom';
-import { rich, rubber, tick } from './motor/spring';
+import { ocupa, rich, rubber, tick } from './motor/spring';
 import './liquido.css';
 
 const some = (l: Items) => l.filter((i): i is Item => !!i);
+/** O estado da forma: as medidas, as velocidades (`v…`), para onde vai (`g…`) e a superfície (o balanço, a inclinação, e o que o dedo puxa). */
+type Corpo = Record<'a' | 'b' | 'h' | 'va' | 'vb' | 'vh' | 'ga' | 'gb' | 'gh' | 'l' | 'r' | 't' | 'vl' | 'vr' | 'vt' | 'gl' | 'gr' | 'gt' | 'o' | 'vo' | 'q' | 'vq' | 'pl' | 'vpl' | 'pr' | 'vpr' | 'pt' | 'vpt' | 'gpl' | 'gpr' | 'gpt' | 'u' | 'v' | 'raf', number> & { s: Sitio; /** Onde o conteúdo fica, com tudo aberto. */ fim: Caixa; tela: { c: CanvasRenderingContext2D; x: number; y: number; w: number; h: number } | undefined };
 /** O menu da barra que se está a ir embora: se dela sair outro logo a seguir, é a mesma peça que muda de forma. */
 let passa: { el: HTMLElement; k: { a: number; b: number; h: number }; lado: string; end: () => void } | undefined;
 /** Enquanto houver um menu colado, a barra fica da cor dele. */
@@ -28,46 +30,58 @@ export function Liquido({ at, label, items, quick, pick, pares, onClose }: { at:
   const [antes] = useState(() => document.activeElement as HTMLElement | null), [first] = useState(() => some(typeof items === 'function' ? items() : items)), [deep, setDeep] = useState<Item[]>([]), up = deep.at(-1), list = up ? nivel(up) : first, caras = up ? [] : quick || [];
   const gente = list.filter((i) => i.cara), big = list.filter((i) => i.tile), tiles = big.length > 2 ? big : [], rest = [...list.filter((i) => !i.danger && !i.cara && !tiles.includes(i)), ...list.filter((i) => i.danger && !tiles.includes(i))];
   const [bar] = useState(() => barra(at)), topo = quick && quick.length && !at.w && !bar ? ETIQUETA : 0, largo = pick ? Math.max(at.w, 232) : caras.length || bar || list.some((i) => i.note) ? 320 : 264, [s, setS] = useState<Sitio>(() => lugar(at, { w: innerWidth, h: innerHeight }, largo, 320, bar?.box, topo)), [herda] = useState(() => (passa && passa.el === bar?.el ? passa : undefined));
-  const m = useRef({ a: herda?.k.a ?? s.s0, b: herda?.k.b ?? s.s1, h: herda?.k.h ?? 0, l: 0, r: 0, t: 0, vl: 0, vr: 0, vt: 0, gl: 0, gr: 0, gt: 0, va: 0, vb: 0, vh: 0, ga: s.a, gb: s.b, gh: 0, raf: 0, s, /** Onde o conteúdo fica, com tudo aberto. */ fim: { x: 0, y: 0, w: 0, h: 0 }, tela: undefined as { c: CanvasRenderingContext2D; x: number; y: number; w: number; h: number } | undefined, /* a superfície: o balanço, a inclinação, e o que o dedo puxa */ o: 0, vo: 0, q: 0, vq: 0, pl: 0, vpl: 0, pr: 0, vpr: 0, pt: 0, vpt: 0, gpl: 0, gpr: 0, gpt: 0, u: 0, v: 0 }), gone = useRef(false), done = useRef(false), typed = useRef({ text: '', at: 0 });
+  const m = useRef<Corpo>({ a: herda?.k.a ?? s.s0, b: herda?.k.b ?? s.s1, h: herda?.k.h ?? 0, l: 0, r: 0, t: 0, vl: 0, vr: 0, vt: 0, gl: 0, gr: 0, gt: 0, va: 0, vb: 0, vh: 0, ga: s.a, gb: s.b, gh: 0, raf: 0, s, fim: { x: 0, y: 0, w: 0, h: 0 }, tela: undefined, o: 0, vo: 0, q: 0, vq: 0, pl: 0, vpl: 0, pr: 0, vpr: 0, pt: 0, vpt: 0, gpl: 0, gpr: 0, gpt: 0, u: 0, v: 0 }), gone = useRef(false), done = useRef(false), typed = useRef({ text: '', at: 0 });
   /** A forma é pintada numa tela só dela, e tudo o resto anda com transformações: a página por baixo, o texto e os ícones não se voltam a pintar. Recortar o menu pela forma obrigava a pintá-lo inteiro em cada fotograma, e era isso que prendia. */
-  const draw = () => {
-    const k = m.current, { lado, linha } = k.s, de = lado === 'direita', onda: Onda = { l: k.pl - k.o * .45 - k.q, r: k.pr - k.o * .45 + k.q, t: k.pt + k.o, u: k.u || (k.a + k.b) / 2 + k.q * 6, v: k.v || k.h * .55 }, d = k.t > .5 ? comEtiqueta(k.s, k.a, k.b, k.h, k.l, k.r, k.t, onda) : forma(k.s, k.a, k.b, k.h, false, onda);
-    const g = k.tela; if (g) { const p = new Path2D(d); g.c.clearRect(g.x, g.y, g.w, g.h); g.c.fill(p); g.c.stroke(k.s.tipo === 'barra' ? new Path2D(forma(k.s, k.a, k.b, k.h, true, onda)) : p); }
-    if (nome.current) { nome.current.style.opacity = k.t > .5 ? String(Math.min(1, k.t / ETIQUETA)) : '0'; if (k.t > .5) nome.current.style.transform = `translate(${((k.l + k.r) / 2).toFixed(1)}px, ${((lado === 'cima' ? linha - k.h : linha) - ETIQUETA).toFixed(1)}px) translateX(-50%)`; }
-    const h = Math.max(0, k.h), x = de ? linha : k.a, y = de ? k.a : lado === 'cima' ? linha - h : linha, w = de ? h : k.b - k.a, t = de ? k.b - k.a : h, f = k.fim;
+  /** Como está a superfície neste instante. */
+  const pele = (k: Corpo): Onda => ({ l: k.pl - k.o * .45 - k.q, r: k.pr - k.o * .45 + k.q, t: k.pt + k.o, u: k.u || (k.a + k.b) / 2 + k.q * 6, v: k.v || k.h * .55 });
+  /** Para onde vão, neste instante, as duas janelas, a folha e a sombra. */
+  const sitios = (k: Corpo): [string, string, string, string] => {
+    const { lado, linha } = k.s, de = lado === 'direita', onda = pele(k), h = Math.max(0, k.h), x = de ? linha : k.a, y = de ? k.a : lado === 'cima' ? linha - h : linha, w = de ? h : k.b - k.a, t = de ? k.b - k.a : h, f = k.fim;
     // Duas janelas, uma dentro da outra: a primeira tapa à esquerda e em cima, a segunda à direita e em baixo. O que está dentro vem agarrado ao canto de cima da forma: cada linha descobre-se pelo ícone, e nunca a meio de uma palavra.
-    const e = Math.max(0, x - f.x), c = Math.max(0, y - f.y), r = Math.min(0, x + w - f.x - f.w), b = Math.min(0, y + t - f.y - f.h), anda = (el: HTMLElement | null, n: number, v: number) => { if (el) el.style.transform = `translate(${n.toFixed(1)}px, ${v.toFixed(1)}px)`; };
+    const e = Math.max(0, x - f.x), c = Math.max(0, y - f.y), r = Math.min(0, x + w - f.x - f.w), b = Math.min(0, y + t - f.y - f.h), vai = (n: number, v: number) => `translate(${n.toFixed(1)}px, ${v.toFixed(1)}px)`;
     // Onde a superfície entra para dentro, a janela entra com ela: nenhuma letra fica de fora da forma.
     const mete = (n: number) => Math.max(0, -n), [mc, md, mb, me] = de ? [mete(onda.l), mete(onda.t), mete(onda.r), 0] : lado === 'cima' ? [mete(onda.t), mete(onda.r), 0, mete(onda.l)] : [0, mete(onda.r), mete(onda.t), mete(onda.l)], e1 = e + me, c1 = c + mc, r1 = r - md, b1 = b - mb;
-    anda(janela.current, e1, c1); anda(janela2.current, r1 - e1, b1 - c1); anda(folha.current, e - r1, c - b1);
     // A sombra acompanha a forma: nunca se volta a desfocar.
-    if (sombra.current && f.w && f.h) sombra.current.style.transform = `translate(${(x - f.x).toFixed(1)}px, ${(y - f.y).toFixed(1)}px) scale(${Math.max(.01, w / f.w).toFixed(4)}, ${Math.max(.01, t / f.h).toFixed(4)})`;
+    return [vai(e1, c1), vai(r1 - e1, b1 - c1), vai(e - r1, c - b1), `${vai(x - f.x, y - f.y)} scale(${Math.max(.01, w / (f.w || 1)).toFixed(4)}, ${Math.max(.01, t / (f.h || 1)).toFixed(4)})`];
+  };
+  const draw = () => {
+    const k = m.current, { lado, linha } = k.s, onda = pele(k), d = k.t > .5 ? comEtiqueta(k.s, k.a, k.b, k.h, k.l, k.r, k.t, onda) : forma(k.s, k.a, k.b, k.h, false, onda);
+    const g = k.tela; if (g) { const p = new Path2D(d); g.c.clearRect(g.x, g.y, g.w, g.h); g.c.fill(p); g.c.stroke(k.s.tipo === 'barra' ? new Path2D(forma(k.s, k.a, k.b, k.h, true, onda)) : p); }
+    if (nome.current) { nome.current.style.opacity = k.t > .5 ? String(Math.min(1, k.t / ETIQUETA)) : '0'; if (k.t > .5) nome.current.style.transform = `translate(${((k.l + k.r) / 2).toFixed(1)}px, ${((lado === 'cima' ? linha - k.h : linha) - ETIQUETA).toFixed(1)}px) translateX(-50%)`; }
+    const onde = sitios(k); [janela.current, janela2.current, folha.current, sombra.current].forEach((el, n) => { if (el) el.style.transform = onde[n]!; });
   };
   /** A tela tem só o tamanho por onde a forma vai passar. */
   const estende = () => {
-    const k = m.current, el = tela.current; if (!el || typeof Path2D === 'undefined') return; const de = k.s.lado === 'direita', a = Math.min(k.a, k.ga, k.s.tipo === 'barra' ? k.ga : k.s.b0), b = Math.max(k.b, k.gb, k.s.tipo === 'barra' ? k.gb : k.s.b1), v = Math.max(k.h, k.gh), dpr = Math.min(3, devicePixelRatio || 1);
+    const k = m.current, el = tela.current; if (!el || typeof Path2D === 'undefined') return; const de = k.s.lado === 'direita', a = Math.min(k.a, k.ga, k.s.tipo === 'barra' ? k.ga : k.s.b0), b = Math.max(k.b, k.gb, k.s.tipo === 'barra' ? k.gb : k.s.b1), v = Math.max(k.h, k.gh), /* A forma é lisa: com dois pontos por ponto a margem já é fina, e pinta-se menos de metade do que com três. */ dpr = Math.min(2, devicePixelRatio || 1);
     const [x0, y0, x1, y1] = de ? [k.s.linha, a, k.s.linha + v, b] : k.s.lado === 'cima' ? [a, k.s.linha - v, b, k.s.linha + k.s.t] : [a, k.s.linha - k.s.t, b, k.s.linha + v], x = Math.floor((x0 - 56) * dpr) / dpr, y = Math.floor((y0 - 56) * dpr) / dpr, W = Math.ceil((x1 + 56 - x) * dpr), H = Math.ceil((y1 + 56 - y) * dpr);
     const c = el.getContext('2d'); if (!c) return; if (el.width !== W) el.width = W; if (el.height !== H) el.height = H; Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${W / dpr}px`, height: `${H / dpr}px` }); const cor = getComputedStyle(el); c.setTransform(dpr, 0, 0, dpr, -x * dpr, -y * dpr); c.fillStyle = cor.color; c.strokeStyle = cor.outlineColor; c.lineWidth = 1; k.tela = { c, x, y, w: W / dpr, h: H / dpr };
   };
   /** O painel sobe um pouco antes de alargar; é isso que lhe dá o pescoço. */
+  const avanca = (k: Corpo, dt: number, fora: boolean): boolean => {
+    const lim = (n: number, x: number) => Math.max(-x, Math.min(x, n));
+    [k.h, k.vh] = tick(k.h, k.vh, k.gh, dt, fora ? { stiff: 620, damp: 50 } : { stiff: 330, damp: 31 }); [k.a, k.va] = tick(k.a, k.va, k.ga, dt, fora ? { stiff: 520, damp: 46 } : { stiff: 270, damp: 28 }); [k.b, k.vb] = tick(k.b, k.vb, k.gb, dt, fora ? { stiff: 520, damp: 46 } : { stiff: 270, damp: 28 });
+    const mola = { stiff: 560, damp: 36 }; [k.l, k.vl] = tick(k.l, k.vl, k.gl, dt, mola); [k.r, k.vr] = tick(k.r, k.vr, k.gr, dt, mola); [k.t, k.vt] = tick(k.t, k.vt, k.gt, dt, mola);
+    // A forma trava, mas a matéria ainda vem com balanço: o topo enche, abate uma vez e assenta, e os lados fazem o contrário.
+    if (agua) { const bal = { stiff: 200, damp: 17 }, tira = { stiff: 320, damp: 25 }; [k.o, k.vo] = tick(k.o, k.vo, lim(k.vh * .008, 16), dt, bal); [k.q, k.vq] = tick(k.q, k.vq, lim((k.va + k.vb) * .003, 8), dt, bal); [k.pl, k.vpl] = tick(k.pl, k.vpl, k.gpl, dt, tira); [k.pr, k.vpr] = tick(k.pr, k.vpr, k.gpr, dt, tira); [k.pt, k.vpt] = tick(k.pt, k.vpt, k.gpt, dt, tira); }
+    const quieta = Math.abs(k.o) + Math.abs(k.q) + Math.abs(k.gpl - k.pl) + Math.abs(k.gpr - k.pr) + Math.abs(k.gpt - k.pt) < .5 && Math.abs(k.vo) + Math.abs(k.vq) + Math.abs(k.vpl) + Math.abs(k.vpr) + Math.abs(k.vpt) < 12;
+    if (!quieta || Math.abs(k.gl - k.l) + Math.abs(k.gr - k.r) + Math.abs(k.gt - k.t) >= .4 || Math.abs(k.gh - k.h) + Math.abs(k.ga - k.a) + Math.abs(k.gb - k.b) >= .4 || Math.abs(k.vh) + Math.abs(k.va) + Math.abs(k.vb) >= 8) return false;
+    k.a = k.ga; k.b = k.gb; k.h = k.gh; k.l = k.gl; k.r = k.gr; k.t = k.gt; k.pl = k.gpl; k.pr = k.gpr; k.pt = k.gpt; if (!k.pl && !k.pr && !k.pt) k.u = k.v = 0; k.o = k.vo = k.q = k.vq = k.vpl = k.vpr = k.vpt = k.va = k.vb = k.vh = k.vl = k.vr = k.vt = 0; return true;
+  };
   const run = () => {
     const k = m.current; if (still()) { k.l = k.gl; k.r = k.gr; k.t = k.gt; k.a = k.ga; k.b = k.gb; k.h = k.gh; draw(); return; } if (k.raf) return; let last = 0;
     const passo = (now: number) => {
-      const dt = last ? Math.min(.05, Math.max(0, now - last) / 1000) : 1 / 60, fora = gone.current, lim = (n: number, x: number) => Math.max(-x, Math.min(x, n)); last = now;
-      [k.h, k.vh] = tick(k.h, k.vh, k.gh, dt, fora ? { stiff: 620, damp: 50 } : { stiff: 330, damp: 31 }); [k.a, k.va] = tick(k.a, k.va, k.ga, dt, fora ? { stiff: 520, damp: 46 } : { stiff: 270, damp: 28 }); [k.b, k.vb] = tick(k.b, k.vb, k.gb, dt, fora ? { stiff: 520, damp: 46 } : { stiff: 270, damp: 28 });
-      const mola = { stiff: 560, damp: 36 }; [k.l, k.vl] = tick(k.l, k.vl, k.gl, dt, mola); [k.r, k.vr] = tick(k.r, k.vr, k.gr, dt, mola); [k.t, k.vt] = tick(k.t, k.vt, k.gt, dt, mola);
-      // A forma trava, mas a matéria ainda vem com balanço: o topo enche, abate uma vez e assenta, e os lados fazem o contrário.
-      if (agua) { const bal = { stiff: 200, damp: 17 }, tira = { stiff: 320, damp: 25 }; [k.o, k.vo] = tick(k.o, k.vo, lim(k.vh * .008, 16), dt, bal); [k.q, k.vq] = tick(k.q, k.vq, lim((k.va + k.vb) * .003, 8), dt, bal); [k.pl, k.vpl] = tick(k.pl, k.vpl, k.gpl, dt, tira); [k.pr, k.vpr] = tick(k.pr, k.vpr, k.gpr, dt, tira); [k.pt, k.vpt] = tick(k.pt, k.vpt, k.gpt, dt, tira); }
-      const quieta = Math.abs(k.o) + Math.abs(k.q) + Math.abs(k.gpl - k.pl) + Math.abs(k.gpr - k.pr) + Math.abs(k.gpt - k.pt) < .5 && Math.abs(k.vo) + Math.abs(k.vq) + Math.abs(k.vpl) + Math.abs(k.vpr) + Math.abs(k.vpt) < 12;
-      if (quieta && Math.abs(k.gl - k.l) + Math.abs(k.gr - k.r) + Math.abs(k.gt - k.t) < .4 && Math.abs(k.gh - k.h) + Math.abs(k.ga - k.a) + Math.abs(k.gb - k.b) < .4 && Math.abs(k.vh) + Math.abs(k.va) + Math.abs(k.vb) < 8) { k.a = k.ga; k.b = k.gb; k.h = k.gh; k.l = k.gl; k.r = k.gr; k.t = k.gt; k.pl = k.gpl; k.pr = k.gpr; k.pt = k.gpt; if (!k.pl && !k.pr && !k.pt) k.u = k.v = 0; k.o = k.vo = k.q = k.vq = k.vpl = k.vpr = k.vpt = k.va = k.vb = k.vh = k.vl = k.vr = k.vt = 0; k.raf = 0; draw(); return; } draw(); k.raf = requestAnimationFrame(passo);
+      const dt = last ? Math.min(.05, Math.max(0, now - last) / 1000) : 1 / 60; last = now; ocupa();
+      const fim = avanca(k, dt, gone.current); k.raf = 0; draw(); if (!fim) k.raf = requestAnimationFrame(passo);
     }; k.raf = requestAnimationFrame(passo);
   };
   /** O dedo perto de uma borda puxa-a para si, e um pouco para lá dela ainda a traz agarrada; mais longe, a película solta-se e volta com balanço. */
   const atrai = (p?: readonly [x: number, y: number]) => {
-    const k = m.current; if (!agua || gone.current) return; k.gpl = k.gpr = k.gpt = 0; if (p) {
+    const k = m.current; if (!agua || gone.current) return; const puxava = `${k.gpl} ${k.gpr} ${k.gpt}`; let { u: bicoU, v: bicoV } = k; k.gpl = k.gpr = k.gpt = 0; if (p) {
       const side = k.s.lado === 'direita', u = side ? p[1] : p[0], v = side ? p[0] - k.s.linha : k.s.lado === 'cima' ? k.s.linha - p[1] : p[1] - k.s.linha, forca = (d: number) => (d > 96 || d < -40 ? 0 : d > 0 ? 8 + rubber(d, 28) : 8 * (1 + d / 40)), dentro = (n: number, x: number) => n > -24 && n < x + 24;
-      if (dentro(v, k.gh)) { k.gpl = forca(k.ga - u); k.gpr = forca(u - k.gb); } if (dentro(u - k.ga, k.gb - k.ga) && !k.gt) k.gpt = forca(v - k.gh); if (k.gpl || k.gpr) k.v = v; if (k.gpt) k.u = u;
-    } run();
+      if (dentro(v, k.gh)) { k.gpl = forca(k.ga - u); k.gpr = forca(u - k.gb); } if (dentro(u - k.ga, k.gb - k.ga) && !k.gt) k.gpt = forca(v - k.gh); if (k.gpl || k.gpr) bicoV = v; if (k.gpt) bicoU = u;
+    }
+    // Longe das bordas não há nada a puxar: o que vai a caminho segue sem se lhe mexer.
+    if (puxava === '0 0 0' && !k.gpl && !k.gpr && !k.gpt) return; k.u = bicoU; k.v = bicoV; run();
   };
   /** Um toque na superfície: abana-a a partir de onde está. */
   const abana = (o: number, q = 0) => { if (!agua) return; m.current.vo += o; m.current.vq += q; run(); };
