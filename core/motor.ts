@@ -1,6 +1,4 @@
 // O motor: a única porta de entrada das operações. Quem as junta todas é o `index.ts`.
-import { adminConfigOps } from './adminConfig';
-import { adminTrendOps } from './adminTrends';
 import { staffScope } from './staffAccess';
 import { aovivo } from './aovivo';
 import { cafe } from './cafe';
@@ -31,7 +29,7 @@ import { termsOps } from './terms';
 import { permittedWithoutTerms, requireTermsForUgc, termsPending } from './termsGate';
 
 /** O que qualquer pessoa usa logo. O resto está em `raro.ts` e `tarde.ts`: o servidor junta tudo, a demonstração só quando é preciso. */
-export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...discover, ...notices, ...birthdays, ...convivio, ...games, ...calls, ...ligar, ...pulso, ...marcas, ...fim, ...cafe, ...aovivo, ...fios, ...adminTrendOps, ...adminConfigOps };
+export const early = { ...termsOps, ...people, ...posts, ...stories, ...chats, ...groups, ...events, ...rooms, ...discover, ...notices, ...birthdays, ...convivio, ...games, ...calls, ...ligar, ...pulso, ...marcas, ...fim, ...cafe, ...aovivo, ...fios };
 /** O que uma conta suspensa ainda pode fazer: saber porquê, recorrer e levar os seus dados. */
 const SUSPENDED = new Set<string>(['getMe', 'acceptTerms', 'getMyCases', 'appeal', 'exportData', 'getNotices', 'readNotices', 'openHelpRequest', 'getMyHelpRequests', 'replyHelpRequest', 'getMyAccountReviews', 'requestAccountReview', 'replyAccountReview']);
 /** E o que se pode fazer a partir de uma conta em memória: dizer que foi engano. */
