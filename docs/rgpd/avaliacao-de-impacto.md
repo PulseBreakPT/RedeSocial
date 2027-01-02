@@ -45,14 +45,14 @@ Probabilidade e gravidade de 1 (baixa) a 4 (muito alta). «Depois» é o que sob
 |---|---|---|---|---|---|
 | 1 | Alguém entra na conta de outra pessoa | A própria e quem fala com ela | 3 × 4 | scrypt, limite de tentativas, segundo passo, chaves de acesso, lista de sessões, confirmação da palavra-passe no que é sensível | 2 × 3 |
 | 2 | Fuga da base de dados | Toda a gente | 2 × 4 | Permissões no servidor, cópias cifradas, conversas secretas cifradas entre aparelhos | 2 × 4 |
-| 3 | A equipa lê o que não deve | Quem conversa em privado | 2 × 4 | A equipa não abre conversas; só vê o que foi denunciado; cargos com permissões; cada ação fica escrita e não se apaga | 1 × 3 |
+| 3 | A equipa lê o que não deve | Quem conversa em privado | 2 × 4 | A equipa não abre conversas; só vê o que foi denunciado; cargos com permissões; cada ação fica escrita durante dois anos | 1 × 3 |
 | 4 | Um adulto aborda uma criança | Pessoas de 13 a 17 anos | 3 × 4 | Conta privada, mensagens só de amigos, bloqueio da publicação e conversa no servidor real até existir validação proporcional; nenhuma relação adulta sem prova concede poderes; apoio acessível, sinais de risco, denúncia em cada mensagem | 2 × 4 |
-| 5 | Alguém mente na idade | Pessoas com menos de 18, incluindo crianças | 4 × 3 | Data de nascimento obrigatória; o servidor em modo de beta adulta recusa novos registos de menores e datas inválidas, limita contas anteriores e permite denúncia e exercício de direitos. Não comprova a maioridade real. | 3 × 3 |
+| 5 | Alguém mente na idade | Pessoas com menos de 18, incluindo crianças | 4 × 3 | Data de nascimento obrigatória; o servidor em modo de beta adulta recusa novos registos de menores e datas inválidas, limita contas anteriores e permite denúncia e exercício de direitos. Quem declara ser menor espera um dia para voltar a tentar com o mesmo contacto. Não comprova a maioridade real. | 3 × 3 |
 | 6 | Perseguição pela posição ou pelos hábitos | Quem foge de alguém | 2 × 4 | Posição só quando se partilha, com fim; bloqueio total; «última vez» que se pode esconder; a meteorologia usa a terra escrita e não o aparelho | 1 × 4 |
-| 7 | O IP fica à vista numa chamada | Quem liga a desconhecidos | 3 × 2 | Está dito na política de privacidade | 3 × 2 |
+| 7 | O IP fica à vista numa chamada | Quem liga a desconhecidos | 3 × 2 | Com o nosso TURN configurado, as chamadas de quem tem conta passam sempre por ele. Sem ele continua à vista | 1 × 2 com TURN; 3 × 2 sem |
 | 8 | O Início fecha as pessoas numa bolha ou prende-as | Toda a gente, mais os novos | 2 × 3 | Separador Recente, fim da lista, limites de tempo e descanso, sem sequências nem prémios | 1 × 2 |
 | 9 | Uma denúncia falsa tira voz a alguém | Quem é denunciado | 3 × 2 | Decisão humana, motivo escrito, recurso visto por outra pessoa | 2 × 2 |
-| 10 | Uma conta apagada volta numa cópia de segurança | Quem saiu | 2 × 3 | As cópias não levam sessões nem ficheiros; máximo de 20 | 2 × 3 |
+| 10 | Uma conta apagada volta numa cópia de segurança | Quem saiu | 2 × 3 | As cópias não levam sessões nem ficheiros; máximo de 20, saem aos 30 dias | 2 × 3 |
 | 11 | Dados seguem para fora da União sem base | Quem usa Google, Apple, chamadas ou IA | 3 × 2 | Só quando a pessoa usa essas funções; IA desligada de origem | 3 × 2 |
 | 12 | Dados sensíveis ou de alegadas infrações são expostos numa denúncia | Denunciantes, denunciados e pessoas citadas | Por avaliar | #154 limita a equipa comunitária a sinais de possível spam sem provas, identificação de casos ou decisão; equipa da plataforma sujeita a permissões | Requer avaliação |
 
@@ -62,10 +62,9 @@ Probabilidade e gravidade de 1 (baixa) a 4 (muito alta). «Depois» é o que sob
 |---|---|---|---|
 | 2 | Cifrar o disco e a ligação à base de dados no alojamento; ensaiar o aviso à CNPD em 72 horas | **Por preencher** | Antes de abrir |
 | 4 e 5 | Definir confirmação de idade e responsabilidade parental proporcionais, alternativas, contestação e quem responde a sinais de abuso; #93 limita acessos; #107 impede poderes reais sem prova, mas não prova vínculo; validar apoio e revogação | **Por preencher** | Antes de abrir |
-| 7 e 11 | Pôr um servidor de chamadas próprio na União Europeia, com a opção de esconder sempre o IP | **Por preencher** | Antes de abrir |
-| 10 | Prazo das cópias e lista de contas a voltar a apagar depois de um restauro | **Por preencher** | Antes de abrir |
+| 7 e 11 | O código já não usa a Google e esconde o IP com TURN próprio. Falta instalá-lo no servidor (`docs/turn-seguranca.md`) | **Por preencher** | Antes de abrir |
+| 10 | Ativar a lista de contas a voltar a apagar depois de um restauro e dar prazo às cópias feitas fora da aplicação | **Por preencher** | Antes de abrir |
 | 12 | Mapear categorias especiais e dados de infrações em conteúdo, provas, triagem e avisos; verificar fundamento específico dos arts. 9.º/10.º além do art. 6.º, necessidade e acesso; avaliar riscos residuais e testar preservação/eliminação. | **Por preencher** | Antes de abrir |
-| Todos | Fixar os quatro prazos em falta no registo | **Por preencher** | Antes de abrir |
 
 ## Critérios verificáveis para os quatro riscos que impedem a conclusão (29/12/2026)
 

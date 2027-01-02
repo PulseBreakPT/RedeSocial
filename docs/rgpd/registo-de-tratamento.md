@@ -11,7 +11,7 @@
 | Responsável pelo tratamento | **Por preencher** (nome, morada e NIF, os mesmos de `src/legal/dono.ts`) |
 | Contacto para dados pessoais | `privacidade@lusorae.pt`, contacto e revisão registados em `src/legal/dono.ts` em 27/12/2026; reconfirmar entrega e acompanhamento após alterações à caixa. |
 | Encarregado da proteção de dados | **Por decidir.** O art. 37.º obriga a ter um quando a atividade principal é seguir pessoas de forma regular e em grande escala. Uma rede social com muita gente pode lá chegar: decidir com o advogado antes de abrir e escrever aqui a razão. |
-| Alojamento (subcontratante) | Hostinger, VPS em França (Paris), conforme `src/legal/dono.ts`. **Por completar:** confirmar entidade contratual, regiões e contrato do art. 28.º e garantias aplicáveis. |
+| Alojamento (subcontratante) | Hostinger, VPS em França (Paris), conforme `src/legal/dono.ts`. O [acordo de tratamento](https://www.hostinger.com/legal/dpa) (revisão de 27/11/2026) identifica a Hostinger International Ltd. (Chipre) e considera-se assinado quando o cliente aceita os termos. **Por confirmar:** que a conta da Hostinger está em nome do responsável; se passar a ser uma associação, a conta tem de passar para ela. |
 
 ## Atividades
 
@@ -24,7 +24,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Que dados:** nome, nome de utilizador, data de nascimento, email ou telemóvel, palavra-passe transformada (scrypt), segundo passo, chaves de acesso, e, por cada sessão, IP, navegador e horas.
 - **Base legal:** contrato (b). Segurança das sessões: interesse legítimo (f).
 - **Quem recebe:** alojamento; serviço de email Hostinger (endereço destinatário e conteúdo transacional: códigos de confirmação, entrada e recuperação, e boas-vindas após confirmação do contacto); serviço de SMS apenas se configurado (contacto e texto); Google e Apple, só se a pessoa entrar por lá.
-- **Até quando:** conta, até a pessoa a apagar. Sessões, 30 dias sem uso ou 90 no máximo. Códigos, 10 minutos nos casos habituais.
+- **Até quando:** conta, até a pessoa a apagar. Sessões, 30 dias sem uso ou 90 no máximo. Códigos, 10 minutos nos casos habituais. Impressão do contacto de quem declarou ser menor, um dia.
 
 ### 2. Perfil e relações
 
@@ -50,7 +50,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **De quem:** pessoas com conta; quem entra numa chamada, com conta ou, se quem a abriu o permitir, sem ela (declara ter 18 anos ou mais).
 - **Que dados:** mensagens, ficheiros, reações, posição partilhada numa conversa, quem entrou em cada chamada e quando, o nome e o estado de quem entra sem conta (em `rooms.guests`, só enquanto lá está ou espera à porta; os recados de ligação ficam apenas em memória), a ligação de um grupo a uma comunidade, o identificador do ecrã partilhado (a imagem vai diretamente entre os participantes), comentários de diretos e, no legado, gravações guardadas pelo anfitrião. Novas gravações nativas estão suspensas (LARGO-37), até existir uma forma de verificar a autorização adequada de cada participante. As conversas secretas chegam cifradas e o servidor não consegue ler o conteúdo cifrado; as outras não têm essa proteção. Denúncias de mensagens protegidas seguem a atividade 7; não decifram nem recolhem automaticamente o conteúdo/anexos. As ajudas de resumo e resposta em conversas não secretas são acionadas pelo utilizador, processadas por regras locais do servidor, não por fornecedor externo. Sinais reconhecidos de crise/luto/abuso suprimem sugestões de concordância, sem moderação ou denúncia automática. Rascunhos de mensagens e a fila de envio são mantidos em memória na beta real; a antiga fila em localStorage não é reintroduzida, e a sua eliminação local depende da disponibilidade do armazenamento. A exportação das mensagens enviadas preserva os textos próprios sem revelar guardados privados, ocultações, instantes individuais de abertura, respostas a chamadas ou jogadas ainda escondidas de terceiros. Pedidos individuais adicionais exigem avaliação dos direitos envolvidos; a exportação automática não é resposta exaustiva a todos os pedidos RGPD.
 - **Base legal:** contrato (b). Posição, câmara e microfone dependem de autorização técnica no navegador; essa autorização, por si só, não prova consentimento válido nos termos do RGPD nem autorização para gravar terceiros. Avaliar o fundamento jurídico de cada finalidade e as condições de gravação e reutilização antes de reativar a funcionalidade.
-- **Quem recebe:** quem está na conversa; alojamento; um servidor da Google (STUN), que vê o IP para ligar os aparelhos. Numa chamada direta, os participantes podem ver o IP uns dos outros. As gravações antigas ficam acessíveis apenas ao anfitrião enquanto autorizado, que as pode eliminar; a perda de autorização também impede o acesso direto ao ficheiro, e uma referência antiga numa publicação não reabre a gravação. O identificador do ficheiro não pode ser reutilizado noutros conteúdos. Não há novas repetições nativas.
+- **Quem recebe:** quem está na conversa; alojamento; o nosso servidor de chamadas (TURN), quando configurado: o som e a imagem de quem tem conta passam por ele e os participantes não veem o IP uns dos outros. Sem ele não há servidor de terceiros e a ligação é direta, com o IP à vista. As gravações antigas ficam acessíveis apenas ao anfitrião enquanto autorizado, que as pode eliminar; a perda de autorização também impede o acesso direto ao ficheiro, e uma referência antiga numa publicação não reabre a gravação. O identificador do ficheiro não pode ser reutilizado noutros conteúdos. Não há novas repetições nativas.
 - **Até quando:** até se apagarem, ou no prazo que a conversa tiver. Se a conta for apagada, o que enviou fica com quem recebeu, sem autor. Comentários de diretos, 7 dias. Para gravações antigas, não foi demonstrado um prazo máximo automático: falta inventariar o legado e justificar um prazo de conservação ou eliminação proporcional, preservando apenas provas com fundamento legítimo. Coordenadas de localização nas conversas privadas entre amigos adultos: pontual 24 horas; em direto até ao prazo escolhido, máximo 8 horas; revogação/expiração e eliminação no ciclo seguinte. Não reencaminháveis pela aplicação, sem fila de reenvio automático. O mapa externo é facultativo e comunica apenas a região dos mosaicos, não uma rota individual.
 
 ### 5. Ordem do Início, vistos e tempo de uso
@@ -60,7 +60,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Que dados:** pontos por pessoa e por assunto, publicações e histórias vistas, guardados, lembretes, o que se pediu para não ver, minutos por dia, última visita. As respostas opcionais a «Valeu a pena?» ficam associadas à visualização. A comparação experimental de pesos está suspensa: não atribui variantes nem regista novas medições. Os totais anteriores não são apresentados; os registos legados permanecem restritos, aguardando avaliação de conservação e da prova de participação.
 - **Base legal:** contrato (b). O separador Recente segue só a hora.
 - **Quem recebe:** alojamento. Os painéis de qualidade restringem totais a amostras de pelo menos dez pessoas distintas; os acessos operacionais de gestão são separados. Agregação não prova anonimização; falta avaliação de inferência por comparação temporal e células raras.
-- **Até quando:** publicações vistas, 60 dias. Os pontos podem ser limpos pela pessoa. O ensaio previsto até 26 de dezembro de 2027 está suspenso. Os totais legados ficam restritos até avaliação da necessidade e do prazo aplicável; não se presume anonimização. **Falta prazo** para os minutos por dia. Vistos, respostas e reações a histórias ficam enquanto existirem tanto a conta de quem viu como a história (incluindo arquivo); saem ao apagar qualquer uma delas. A limpeza horária elimina registos órfãos antigos. A exportação de atividade inclui os dados da própria pessoa. A necessidade de um prazo máximo mesmo no arquivo ainda exige avaliação.
+- **Até quando:** publicações vistas, 60 dias. Os pontos podem ser limpos pela pessoa. O ensaio previsto até 26 de dezembro de 2027 está suspenso. Os totais legados ficam restritos até avaliação da necessidade e do prazo aplicável; não se presume anonimização. Minutos por dia, 190 dias. Vistos, respostas e reações a histórias saem ao fim de 60 dias ou antes, com a conta de quem viu ou a história (incluindo arquivo); saem ao apagar qualquer uma delas. A limpeza horária elimina registos órfãos antigos. A exportação de atividade inclui os dados da própria pessoa. A necessidade de um prazo máximo mesmo no arquivo ainda exige avaliação.
 
 ### 6. Notificações
 
@@ -96,7 +96,7 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Que dados:** pedidos e respostas, convites e cargos, avisos do site, e uma linha por cada ação da equipa (quem, o quê, sobre quem, quando).
 - **Base legal:** contrato (b) no apoio; interesse legítimo (f) no registo de ações.
 - **Quem recebe:** a equipa, conforme a permissão; alojamento.
-- **Até quando:** pedidos, até a conta ser apagada. **Falta prazo** para o registo de ações, que hoje não se apaga.
+- **Até quando:** pedidos, até a conta ser apagada. Registo de ações da equipa, dois anos.
 
 ### 10. Contas em memória
 
@@ -105,17 +105,16 @@ A letra da base legal é a do art. 6.º, n.º 1. As tabelas de cada atividade es
 - **Que dados:** o pedido, a prova apresentada, quem cuida da página e a carta que a pessoa tenha deixado.
 - **Base legal:** interesse legítimo (f); confirmar com o advogado.
 - **Quem recebe:** a equipa que decide; alojamento.
-- **Até quando:** enquanto a página existir. **Falta prazo** para a prova apresentada depois de decidido o pedido.
+- **Até quando:** enquanto a página existir. A prova apresentada sai 90 dias depois da decisão.
 
 ## Para fora da União Europeia
 
 | Serviço | Quando | O que recebe | Em que assenta |
 |---|---|---|---|
 | Google e Apple | Entrar com essas contas; notificações no aparelho | Identificador, nome e email; endereço de envio | **Por confirmar** (decisão de adequação ou cláusulas-tipo) |
-| Google (STUN) | Chamadas | Endereço IP | **Por confirmar**, ou trocar por um servidor na União Europeia |
 | Mozilla | Notificações no Firefox | Endereço de envio | **Por confirmar** |
 | Anthropic (integração legada, desativada) | Nenhuma chamada nas ajudas atuais | Nenhum texto enviado | Dependência histórica; eventual reativação requer avaliação e autorização prévia |
-| Email Hostinger | Códigos transacionais/autenticação e boas-vindas; caixa oficial e aliases | Endereço destinatário, texto da mensagem e metadados de entrega; correspondência recebida na caixa | **Por validar:** localização do tratamento, subcontratação, conservação, transferências e acordo art. 28.º; TLS e SPF/DKIM/DMARC não substituem esta avaliação |
+| Email Hostinger | Códigos transacionais/autenticação e boas-vindas; caixa oficial e aliases | Endereço destinatário, texto da mensagem e metadados de entrega; correspondência recebida na caixa | [Acordo de tratamento](https://www.hostinger.com/legal/dpa) com cláusulas-tipo. **Por validar:** conservação e localização do email; TLS e SPF/DKIM/DMARC não substituem esta avaliação |
 | SMS | Só se integrado e configurado | Contacto e texto | **Por preencher**; não declarar fornecedor ou entrega sem prova |
 
 O OpenStreetMap Foundation recebe IP e área dos mosaicos de quem abre um mapa; usa cache/CDN global. O mapa de amigos é optativo, com lista sem fornecedor externo, zoom regional e sem envio de rotas individuais. Contrato/transferências e política de utilização ainda a validar. A MET Norway (Noruega) e o Open-Meteo (Suíça) recebem só a terra, pedida pelo servidor.
@@ -131,10 +130,10 @@ Palavras-passe com scrypt; segundo passo e chaves de acesso; sessões que acabam
 ## O que falta decidir antes de abrir
 
 1. Preencher o responsável, o contacto, o alojamento e as empresas de email e SMS.
-2. Dar prazo aos minutos de uso, a quem viu cada história, ao registo de ações da equipa e às provas das contas em memória. Proposta: 190 dias, 60 dias, 2 anos e 90 dias depois da decisão.
+2. ~~Dar prazo aos minutos de uso, a quem viu cada história, ao registo de ações da equipa e às provas das contas em memória.~~ Aplicado em 02/01/2027 em `core/tick.ts`: 190 dias, 60 dias, 2 anos e 90 dias depois da decisão.
 3. Decidir se é preciso encarregado da proteção de dados.
 4. Assinar os contratos com quem trata dados por conta do Largo e escrever aqui a data de cada um.
-5. Dizer durante quanto tempo ficam as cópias de segurança e como se apaga nelas uma conta que já saiu.
+5. As cópias da aplicação saem aos 30 dias, quando há uma mais recente (`server/backup.ts`). Falta dar o mesmo prazo às cópias feitas no servidor fora da aplicação e ativar o diário de eliminações (`server/deletionJournal.ts`) antes de qualquer restauro.
 
 ## Onde está cada coisa
 

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { start } from './app';
 import { config } from './config';
-import { publicIce, sessionIce, turnConfig, TURN_TTL_SECONDS } from './ice';
+import { publicIce, sessionIce, stunFrom, turnConfig, TURN_TTL_SECONDS } from './ice';
 
 const secret = 'synthetic-turn-' + 'x'.repeat(32), clientId = 'user-test-opaque', fakeLegacy = 'legacy-' + 'x'.repeat(32), publicServers = [{ urls: 'stun:127.0.0.1:3478' }, { urls: 'turn:127.0.0.1:3478', username: 'legacy', credential: fakeLegacy }];
 const turn = turnConfig('turn:127.0.0.1:3478,turns:127.0.0.1:5349?transport=tcp', secret)!;
@@ -32,6 +32,10 @@ describe('TURN privado e temporário', () => {
     expect(JSON.stringify(item)).not.toContain(secret);
     expect(sessionIce(publicServers, turn, clientId, at + 1000).at(-1)!.credential).not.toBe(item.credential);
     expect(sessionIce(publicServers, turn, 'outro', at).at(-1)!.username).not.toBe(item.username);
+  });
+  it('o STUN é o do nosso próprio TURN e, sem ele, não há nenhum de terceiros', () => {
+    expect(stunFrom(turn)).toEqual([{ urls: 'stun:127.0.0.1:3478' }]); expect(stunFrom(turnConfig('turn:a.pt:3478?transport=udp', secret))).toEqual([{ urls: 'stun:a.pt:3478' }]);
+    expect(stunFrom(undefined)).toEqual([]); expect(JSON.stringify(config.ice)).not.toContain('google');
   });
   it('o endpoint real só fornece TURN temporário a uma sessão ativa', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'largo-turn-')), web = join(dir, 'web'), ORIGIN = 'http://largo.test'; mkdirSync(web); writeFileSync(join(web, 'index.html'), 'simulação');

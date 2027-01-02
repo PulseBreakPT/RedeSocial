@@ -45,6 +45,11 @@ export function privacyRetention(x: Ctx) {
   // Registos órfãos de histórias já apagadas por versões anteriores não têm finalidade de conservação.
   for(const p of x.db.posts.all())if((p.place||p.pendingPlace)&&!allowsPostPlace(x,p))x.db.posts.patch(p.id,{place:undefined,pendingPlace:undefined});
   for (const v of x.db.storyViews.all()) if (!x.db.stories.has(v.story) || !x.db.users.has(v.user)) x.db.storyViews.del(v.id);
+  for (const v of x.db.storyViews.all()) if (v.at < x.now - 60 * DAY) x.db.storyViews.del(v.id);
+  const since = day(x.now - 190 * DAY); for (const u of x.db.usage.all()) if (u.day < since) x.db.usage.del(u.id);
+  for (const a of x.db.audit.all()) if (a.at < x.now - 730 * DAY) x.db.audit.del(a.id);
+  // A prova de um pedido de conta em memória já decidido. O pedido, a resposta e a carta ficam.
+  for (const m of x.db.memorials.all()) if (m.note && m.closed !== undefined && m.closed < x.now - 90 * DAY) x.db.memorials.patch(m.id, { note: '' });
   for (const n of x.db.memberNotes.all()) if (n.at < x.now - 365 * DAY) x.db.memberNotes.del(n.id);
   for (const n of x.db.notices.all()) if (n.at < x.now - 90 * DAY) x.db.notices.del(n.id); for (const l of x.db.roomLines.all()) if (l.at < x.now - 7 * DAY) x.db.roomLines.del(l.id); for (const v of x.db.views.all()) if (v.at < x.now - 60 * DAY) x.db.views.del(v.id); forgetReports(x); lastRetention.set(x.db, x.now);
 }

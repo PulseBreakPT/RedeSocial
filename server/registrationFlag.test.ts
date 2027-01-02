@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {start} from './app';
 import {createReviewSecrets,reviewConfig} from './reviewWorkspace';
 import {TERMS} from '../core/terms';
+import {OWNER_MISSING} from '../src/legal/dono';
 import {publicRootConfig} from './publicRoot';
 
 describe('Fecho de inscrições pela configuração de arranque',()=>{
@@ -16,6 +17,9 @@ describe('Fecho de inscrições pela configuração de arranque',()=>{
  });
  it.each([[undefined,false],['0',false],['1',true]] as const)('interpreta %s sem alterar outros ambientes',async(v,want)=>{
   vi.stubEnv('LUSORAE_REGISTRATION_CLOSED',v);vi.resetModules();try{expect((await import('./config')).config.registrationClosedByConfig).toBe(want);}finally{vi.unstubAllEnvs();vi.resetModules();}
+ });
+ it.each([[undefined,OWNER_MISSING],['0',false],['1',true]] as const)('em produção, sem responsável identificado, %s fecha ou não as contas novas',async(v,want)=>{
+  vi.stubEnv('NODE_ENV','production');vi.stubEnv('LUSORAE_REGISTRATION_CLOSED',v);vi.resetModules();try{expect((await import('./config')).config.registrationClosedByConfig).toBe(want);}finally{vi.unstubAllEnvs();vi.resetModules();}
  });
  it.each(['','true','false','2',' 1'])('rejeita configuração inválida %s sem expor o valor',async(v)=>{
   vi.stubEnv('LUSORAE_REGISTRATION_CLOSED',v);vi.resetModules();try{await expect(import('./config')).rejects.toThrow('LUSORAE_REGISTRATION_CLOSED deve ser 0 ou 1, ou ficar ausente.');}finally{vi.unstubAllEnvs();vi.resetModules();}

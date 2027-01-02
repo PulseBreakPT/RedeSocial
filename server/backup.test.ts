@@ -60,3 +60,11 @@ describe('cópias lógicas cifradas',()=>{
   await expect(other.list()).rejects.toThrow(/não é privada/);expect(await s.port.list()).toEqual([b]);
  });
 });
+it('uma cópia nova tira as que têm mais de 30 dias e só essas',async()=>{
+  const s=await setup(),{writeFile,readdir}=await import('node:fs/promises'),{randomUUID}=await import('node:crypto'),day=864e5;
+  const fake=async(days:number)=>{const id=`${Date.now()-days*day}-${randomUUID()}`;await writeFile(join(s.dir,id+'.lgbak'),'x',{mode:0o600});return id;};
+  await s.port.list();const old=await fake(31),recent=await fake(29);
+  expect((await s.port.list()).map(k=>k.id).sort()).toEqual([old,recent].sort());
+  const made=await s.port.create(),names=await readdir(s.dir);
+  expect(names.sort()).toEqual([recent+'.lgbak',made.id+'.lgbak'].sort());expect((await s.port.verify(made.id)).bytes).toBe(made.bytes);
+});

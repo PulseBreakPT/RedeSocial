@@ -1,4 +1,5 @@
 // Uma chamada sem conta: pergunta ao servidor de vez em quando, e o som e a imagem vão de pessoa a pessoa como nas outras.
+import { rtcConfig } from './ice';
 import type { Pulse } from '../../core/visita';
 import { auth } from '../api/backend';
 import { camera } from './media';
@@ -29,7 +30,7 @@ export async function enterVisit(token: string, pass: Pass, want: { mic: boolean
   const give = (l: Link) => { const all = new Set(cam?.getTracks()); for (const [id, s] of l.senders) if (![...all].some((k) => k.id === id)) { try { l.pc.removeTrack(s); } catch { /* já fechada */ } l.senders.delete(id); } for (const k of all) if (!l.senders.has(k.id)) l.senders.set(k.id, l.pc.addTrack(k, cam!)); };
   const ease = (l: Link) => { const cap = perViewer(links.size); for (const s of l.senders.values()) { const p = s.getParameters(), e = p.encodings?.[0]; if (!e) continue; if (s.track?.kind === 'video') { e.maxBitrate = cap.video; e.scaleResolutionDownBy = cap.scale; } else e.maxBitrate = cap.audio; void s.setParameters(p).catch(() => {}); } };
   const connect = (to: string) => {
-    const pc = new RTCPeerConnection({ iceServers: ice }), l: Link = { pc, making: false, ignore: false, streams: new Map(), inbox: Promise.resolve(), senders: new Map() }; links.set(to, l);
+    const pc = new RTCPeerConnection(rtcConfig(ice)), l: Link = { pc, making: false, ignore: false, streams: new Map(), inbox: Promise.resolve(), senders: new Map() }; links.set(to, l);
     pc.onnegotiationneeded = async () => { try { l.making = true; await pc.setLocalDescription(); say(to, { description: pc.localDescription!.toJSON() }); } catch { /* fechou-se entretanto */ } finally { l.making = false; } };
     pc.onicecandidate = (e) => { if (e.candidate) say(to, { candidate: e.candidate.toJSON() }); };
     pc.ontrack = (e) => { const x = e.streams[0]; if (!x) return; l.streams.set(x.id, x); x.onremovetrack = () => { if (!x.getTracks().length) l.streams.delete(x.id); draw(); }; draw(); };

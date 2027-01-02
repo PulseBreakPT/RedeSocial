@@ -12,8 +12,11 @@ export const registrationClosed = (x:Ctx) => x.env.registrationClosedByConfig===
 export function haltRegistration(x:Ctx) { if(x.env.registrationClosedByConfig===true)ban('As inscrições estão temporariamente fechadas.'); halt(x,'contas'); }
 /** Para tudo o que passa por fora das operações do motor: criar conta e enviar ficheiros. */
 export function halt(x: Ctx, k: T.Brake) { const r = running(x, k); if (r && !maintenanceStaff(x)) ban(`Em pausa por agora: ${BRAKES[k].toLowerCase()}. ${r.text}`); }
+/** Um recurso tem de ser visto por outra pessoa. Com menos de duas, fica parado: a equipa tem de o saber. */
+export const reviewers = (x: Ctx) => x.db.users.all().filter((u) => u.role !== 'pessoa' && u.staffRoles === undefined && u.status === 'ativa' && !u.memorial).length;
+const alone = (x: Ctx): T.SiteStrip[] => x.env.requireTermsForUgc && maintenanceStaff(x) && reviewers(x) < 2 ? [{ id: 'revisor', text: 'Só há uma pessoa a moderar. Os recursos ficam à espera até haver outra que os possa rever.', href: '/moderacao', fixed: true }] : [];
 /** O que se mostra no topo de todas as páginas. */
-export const siteStrips = (x: Ctx): T.SiteStrip[] => { const a = running(x, 'aviso'); return [...(a ? [{ id: `${a.id}:${a.at}`, text: a.text, ...(a.href && { href: a.href }) }] : []), ...(['publicar', 'ficheiros', 'diretos'] as const).flatMap((k) => { const r = running(x, k); return r ? [{ id: k, text: `Em pausa: ${BRAKES[k].toLowerCase()}. ${r.text}`, fixed: true }] : []; })]; };
+export const siteStrips = (x: Ctx): T.SiteStrip[] => { const a = running(x, 'aviso'); return [...alone(x), ...(a ? [{ id: `${a.id}:${a.at}`, text: a.text, ...(a.href && { href: a.href }) }] : []), ...(['publicar', 'ficheiros', 'diretos'] as const).flatMap((k) => { const r = running(x, k); return r ? [{ id: k, text: `Em pausa: ${BRAKES[k].toLowerCase()}. ${r.text}`, fixed: true }] : []; })]; };
 
 const POSTING = new Set(['publish', 'comment', 'repost', 'addStory', 'createGroup', 'greet', 'addOption']);
 /** A comunidade em que esta operação ia mexer, se for alguma. */
