@@ -21,7 +21,10 @@ export function verifyReview({from,to,changed}, record, now=Date.now()) {
   // Transição única do PR #514: novos índices em memória e linhas JSON lógicas.
   // Exige publicador faseado instalado pelo administrador; não autoriza downgrade após ativação.
   const stageOnly=from==='9f22da82f7b7ad2298e04084d19c2c9f7288e284' && structural.length===2 && structural.includes('core/store.ts') && structural.includes('core/types.ts') && ['server/releaseActivation.ts','server/releaseActivation.test.ts','scripts/staged-release-ops.sh'].every(x=>changed.split('\n').includes(x)) && record.rollback==='staged-before-write-forward-only-after';
-  if (!(stageOnly && record.classification==='logical-row-extension-staged-v1') && !(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only') && !(brandingOnly && record.classification==='append-only-branding-values-v1')) return false;
+  // Segunda transição: tabelas lógicas asks/vedadas e semântica de moderação.
+  // Origem exata revista; nenhuma alteração de esquema físico ou motor.
+  const stageSecond=from==='f3f37b4d72bd9a1f45424f98fe314464c58ecd05' && structural.length===3 && structural.includes('core/store.ts') && structural.includes('core/types.ts') && structural.includes('core/schema.ts') && ['scripts/staged-release-ops.sh','scripts/release-floor.sh','scripts/staged-release-550-compat.test.mjs'].every(x=>changed.split('\n').includes(x)) && record.rollback==='staged-before-write-forward-only-after';
+  if (!((stageOnly || stageSecond) && record.classification==='logical-row-extension-staged-v1') && !(typesOnly && record.classification==='optional-json-fields-only') && !(boundaryOnly && record.classification==='storage-boundary-validation-only') && !(brandingOnly && record.classification==='append-only-branding-values-v1')) return false;
   if (typeof record.ticket!=='string' || !/^PR-[1-9][0-9]{0,8}$/.test(record.ticket)) return false;
   if (!Number.isSafeInteger(record.expiresAt) || record.expiresAt<=now || record.expiresAt>now+2*3600000) return false;
   return true;

@@ -10,11 +10,25 @@ release_floor(){
  if [[ -e "$pending" || -L "$pending" ]]; then
    [[ -f "$pending" && ! -L "$pending" && "$(stat -c '%u:%a:%h' "$pending")" == 0:600:1 ]] || return 1
    read -r from to extra < "$pending" || return 1
-   [[ "$from" == 9f22da82f7b7ad2298e04084d19c2c9f7288e284 && "$to" =~ ^[0-9a-f]{40}$ && -z "${extra:-}" ]] || return 1
-   if [[ ! -e "$floor" && ! -L "$floor" ]]; then
-     if [[ "$sha" == "$to" ]]; then [[ "${LUSORAE_RELEASE_STAGE:-}" == "$to" ]] || return 1
-     else [[ "$sha" == "$from" && -z "${LUSORAE_RELEASE_STAGE:-}" ]] || return 1
+   [[ "$to" =~ ^[0-9a-f]{40}$ && "$from" != "$to" && -z "${extra:-}" ]] || return 1
+   local prior
+   case "$from" in
+     9f22da82f7b7ad2298e04084d19c2c9f7288e284) prior='' ;;
+     f3f37b4d72bd9a1f45424f98fe314464c58ecd05) prior=7d7c6c70bd23d8b1ad7bfe1c0636a0ea6befda1c ;;
+     *) return 1 ;;
+   esac
+   if [[ -e "$floor" || -L "$floor" ]]; then
+     [[ -f "$floor" && ! -L "$floor" && "$(stat -c '%u:%a:%h:%s' "$floor")" == 0:644:1:41 ]] || return 1
+     read -r min < "$floor"
+     if [[ "$min" == "$to" ]]; then [[ "$sha" == "$to" ]] || return 1
+     else [[ -n "$prior" && "$min" == "$prior" ]] || return 1
+       if [[ "$sha" == "$to" ]]; then [[ "${LUSORAE_RELEASE_STAGE:-}" == "$to" ]] || return 1
+       else [[ "$sha" == "$from" && -z "${LUSORAE_RELEASE_STAGE:-}" ]] || return 1; fi
      fi
+   else
+     [[ -z "$prior" ]] || return 1
+     if [[ "$sha" == "$to" ]]; then [[ "${LUSORAE_RELEASE_STAGE:-}" == "$to" ]] || return 1
+     else [[ "$sha" == "$from" && -z "${LUSORAE_RELEASE_STAGE:-}" ]] || return 1; fi
    fi
  fi
  [[ -e "$floor" || -L "$floor" ]] || return 0

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Administração: instalar em localização protegida só após revisão e CI do SHA.
-# Transição única 514 -> candidato revisto. Nunca restaurar automaticamente a BD.
+# Transições específicas revistas. Nunca restaurar automaticamente a BD.
 # Funções chamadas exclusivamente sob /run/lock/lusorae-deploy.lock.
 STAGE_FROM=9f22da82f7b7ad2298e04084d19c2c9f7288e284
+STAGE_SECOND_FROM=f3f37b4d72bd9a1f45424f98fe314464c58ecd05
+STAGE_SECOND_FLOOR=7d7c6c70bd23d8b1ad7bfe1c0636a0ea6befda1c
 STAGE_DIR=/var/lib/lusorae-activation
 STAGE_ACTIVE=$STAGE_DIR/active
 STAGE_PENDING=/var/lib/lusorae-ops/structural-stage.pending
@@ -11,6 +13,12 @@ STAGE_RELEASE=/var/lib/lusorae-ops/release
 stage_sha(){ [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
 stage_current(){ readlink -f /opt/lusorae/current; }
 stage_marker(){ [[ -f "$1" && ! -L "$1" && "$(stat -c '%u:%a:%h' "$1")" == "$2" ]]; }
+stage_allowed_from(){ [[ "$1" == "$STAGE_FROM" || "$1" == "$STAGE_SECOND_FROM" ]]; }
+stage_before_activation(){
+ if [[ "$1" == "$STAGE_FROM" ]]; then [[ ! -e "$STAGE_ACTIVE" && ! -L "$STAGE_ACTIVE" ]]
+ elif [[ "$1" == "$STAGE_SECOND_FROM" ]]; then stage_marker "$STAGE_ACTIVE" 0:644:1 && [[ "$(cat "$STAGE_ACTIVE")" == "$STAGE_SECOND_FLOOR" ]]
+ else return 1; fi
+}
 stage_write(){ # root-only parent and exact caller-provided basename
  local path=$1 mode=$2 value=$3 tmp
  tmp=$(mktemp "${path}.XXXXXX") || return 1
@@ -40,8 +48,9 @@ stage_ready(){
 }
 stage_prepare(){
  local from=$1 to=$2
- [[ $(id -u) == 0 && "$from" == "$STAGE_FROM" ]] && stage_sha "$to" || return 1
- [[ "$(stage_current)" == "/opt/lusorae/releases/$from" && ! -e "$STAGE_ACTIVE" && ! -L "$STAGE_ACTIVE" && ! -e "$STAGE_PENDING" && ! -L "$STAGE_PENDING" && ! -e "$STAGE_DROP" && ! -L "$STAGE_DROP" ]] || return 1
+ [[ $(id -u) == 0 ]] && stage_allowed_from "$from" && stage_sha "$to" && [[ "$from" != "$to" ]] || return 1
+ [[ "$(stage_current)" == "/opt/lusorae/releases/$from" && ! -e "$STAGE_PENDING" && ! -L "$STAGE_PENDING" && ! -e "$STAGE_DROP" && ! -L "$STAGE_DROP" ]] || return 1
+ stage_before_activation "$from" || return 1
  [[ -x /usr/local/sbin/lusorae-release-floor && -f /etc/systemd/system/lusorae.service.d/98-release-floor.conf ]] || return 1
  # EnvironmentFile tem precedência. Nunca ler ou imprimir o seu conteúdo.
  [[ -f /etc/lusorae/app.env ]] && ! grep -Eq '^[[:space:]]*LUSORAE_RELEASE_STAGE=' /etc/lusorae/app.env || return 1
@@ -57,14 +66,15 @@ stage_prepare(){
 stage_finish(){
  local from=$1 to=$2
  [[ "$(stage_current)" == "/opt/lusorae/releases/$to" ]] && stage_marker "$STAGE_PENDING" 0:600:1 && [[ "$(cat "$STAGE_PENDING")" == "$from $to" ]] || return 1
- if [[ ! -e "$STAGE_ACTIVE" && ! -L "$STAGE_ACTIVE" ]]; then
+ if stage_before_activation "$from"; then
    stage_drop_matches "$to" && stage_quiescent || { echo 'Candidato não confirmou fase sem escrita; revisão obrigatória.'; return 1; }
    # A autorização persistente ativa os pedidos e impede o arranque de versões anteriores.
-   stage_write "$STAGE_RELEASE" 600 "$(date -Is) $to" || return 1
    stage_write "$STAGE_ACTIVE" 644 "$to" || return 1
  else
    stage_marker "$STAGE_ACTIVE" 0:644:1 && [[ "$(cat "$STAGE_ACTIVE")" == "$to" ]] || return 1
  fi
+ # A recuperação após o marcador também atualiza o registo caso houve interrupção.
+ stage_write "$STAGE_RELEASE" 600 "$(date -Is) $to" || return 1
  # Depois do marcador, não existe caminho automático para downgrade.
  stage_ready || { echo 'Versão ativada mas sem saúde; conservar dados e recuperar para a frente.'; return 1; }
  if [[ -e "$STAGE_DROP" || -L "$STAGE_DROP" ]]; then stage_drop_remove "$to" || return 1; fi
@@ -73,7 +83,7 @@ stage_finish(){
 }
 stage_abort(){
  local from=$1 to=$2
- [[ ! -e "$STAGE_ACTIVE" && ! -L "$STAGE_ACTIVE" ]] && stage_marker "$STAGE_PENDING" 0:600:1 && [[ "$(cat "$STAGE_PENDING")" == "$from $to" ]] && stage_drop_matches "$to" || return 1
+ stage_before_activation "$from" && stage_marker "$STAGE_PENDING" 0:600:1 && [[ "$(cat "$STAGE_PENDING")" == "$from $to" ]] && stage_drop_matches "$to" || return 1
  # Em caso de saúde inesperadamente OK, não presumir que nenhuma escrita aconteceu.
  if stage_probe 2>/dev/null | grep -qx '{"ok":true}'; then echo 'Candidato já saudável fora da fase esperada; downgrade recusado.'; return 1; fi
  # Parar o candidato antes de retirar a condição de arranque. Evita reinício
@@ -88,9 +98,9 @@ stage_recover(){
  stage_marker "$STAGE_PENDING" 0:600:1 || return 1
  local from to extra current
  read -r from to extra < "$STAGE_PENDING" || return 1
- [[ "$from" == "$STAGE_FROM" && -z "${extra:-}" ]] && stage_sha "$to" || return 1
+ stage_allowed_from "$from" && [[ -z "${extra:-}" ]] && stage_sha "$to" || return 1
  current=$(stage_current)
- if [[ "$current" == "/opt/lusorae/releases/$from" && ! -e "$STAGE_ACTIVE" && ! -L "$STAGE_ACTIVE" ]]; then
+ if [[ "$current" == "/opt/lusorae/releases/$from" ]] && stage_before_activation "$from"; then
    # Interrupção anterior à troca: não houve arranque do candidato.
    if [[ -e "$STAGE_DROP" || -L "$STAGE_DROP" ]]; then stage_drop_remove "$to" || return 1; fi
    rm -- "$STAGE_PENDING"; return 0
