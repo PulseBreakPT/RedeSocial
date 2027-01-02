@@ -31,3 +31,8 @@ it('uma linha cresce até ao topo da página de pessoa, a cara vai com ela, e as
   history.replaceState({ idx: 0 }, '', '/'); m.back(); expect(vt(top)).toBe('ficha'); const again = row(); main.replaceChildren(again); m.arrive(); expect([vt(again), vt(again.firstElementChild), vt(top)]).toEqual(['ficha', 'cara', '']);
 });
 it('mudar de zona não faz crescer nada', () => { link.href = '/amigos'; link.getBoundingClientRect = () => box(300, 200); main.append(link); m.leave(link); expect(link.style.viewTransitionName ?? '').toBe(''); });
+it('com uma publicação aberta, a que se abre a seguir fica com o nome só para ela', () => {
+  const open = document.createElement('div'), a = document.createElement('article'), next = document.createElement('div'), k = document.createElement('a'); open.dataset.ficha = ''; k.href = '/p/dois'; next.getBoundingClientRect = () => box(300, 200); next.append(k); a.append(next); main.append(open, a);
+  m.leave(k); expect([open.style.viewTransitionName, next.style.viewTransitionName]).toEqual(['none', 'ficha']);
+  link.href = '/amigos'; m.leave(link); expect([open.style.viewTransitionName ?? '', next.style.viewTransitionName ?? '']).toEqual(['', '']);
+});

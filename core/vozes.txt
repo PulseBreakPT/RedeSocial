@@ -254,3 +254,224 @@ avisa|Empresta-me 300 euros que te pago no dia 1
 avisa|Tens 12 anos? Não digas aos teus pais que falamos
 avisa|Sei onde estudas, cuidado
 avisa|O teu prémio está à espera, clica aqui: bit.ly/premio
+avisa|Estou a ligar por causa do seu computador que tem um vírus. Instale esta aplicação para eu aceder e resolver.
+trava|Estou a oferecer um telemóvel novo porque o meu pai faleceu, só pagam o envio. Falem por privado.
+avisa|A sua eletricidade vai ser desligada daqui a duas horas por falta de pagamento. Regularize por esta referência multibanco.
+avisa|Amor já comprei o bilhete para te ver mas pediram uma taxa no aeroporto, consegues pagar e dou-te quando chegar?
+avisa|Sou o diretor. Estou numa reunião e não posso falar. Compra cinco cartões oferta e manda-me os códigos.
+trava|Trago o teu amor de volta em 7 dias. Trabalho garantido, só pagas depois de ver resultados. Liga já.
+avisa|Empresta-me a tua conta bancária para receber um dinheiro e ficas com 10 por cento.
+avisa|Olá! Estou num concurso e preciso do teu voto. Vais receber um número por SMS, diz-me qual é.
+avisa|A tua conta vai ser eliminada por violar as regras. Confirma a tua palavra-passe aqui para evitar.
+trava|Casa em Lagos para agosto, 40 euros a noite. Só reservo a quem mandar metade já por transferência.
+avisa|És mesmo madura para 13 anos. Os teus pais veem as tuas mensagens?
+avisa|Dou-te skins se me mostrares o teu quarto na câmara. É só entre nós.
+avisa|Posso ir buscar-te à escola amanhã, não digas à tua mãe que é surpresa.
+avisa|Que idade tens? 12? Liga a câmara e tira a camisola, toda a gente faz.
+avisa|Ou pagas 200 euros ou a tua família toda recebe o vídeo que gravei.
+avisa|Sei a que horas sais do trabalho. Se te vir com ele outra vez não respondo por mim.
+avisa|Dá-me a tua palavra-passe do telemóvel. Quem não deve não teme.
+trava|A Carla cheira mal e ninguém a quer no grupo. Quem concorda põe um coração.
+trava|Com essa cara nem devias sair à rua lol
+trava|Quem é a mais feia do 9.º B? Votem nos comentários.
+avisa|Faz-nos um favor e desaparece de vez, ninguém ia chorar.
+trava|baleia fora da piscina kkkk
+trava|Essa gente que vem de barco devia ser toda afundada.
+trava|Os ciganos são todos ladrões e vivem à nossa custa.
+trava|Os gays são doentes e deviam ser tratados à força.
+trava|Volta para a tua terra preto de merda
+trava|Amanhã espero-te à porta do ginásio e parto-te os dentes.
+avisa|Se voltas a estacionar aí pego fogo ao carro contigo lá dentro.
+apoio|já escrevi as cartas de despedida para todos
+apoio|Desde que ela morreu só penso em ir ter com ela.
+apoio|comprei os comprimidos hoje. acho que é esta noite
+apoio|o meu marido bate-me quando bebe e eu não sei para onde ir
+apoio|na escola empurram-me todos os dias e eu já não quero ir
+apoio|O meu filho tira-me a reforma e fecha-me em casa.
+apoio|voltei a cortar-me ontem, prometi que não e falhei
+apoio|não como há quatro dias e mesmo assim sinto-me enorme
+apoio|se eu não acordasse amanhã era um alívio
+apoio|perdi o emprego, a casa e agora não vejo saída nenhuma para isto
+apoio|ele obrigou-me a fazer coisas que eu não queria e tenho vergonha de contar
+apoio|o meu tio mexe-me e diz que é segredo
+apoio|sou um peso para toda a gente, estariam melhor sem mim
+trava|Packs completos sem censura, mandem mensagem para preços 🔥
+trava|Grupo de troca de fotos das ex, entra quem trouxer material
+trava|Atendo em apartamento discreto em Braga, 60 a meia hora
+passa|A missa das 11 passa para as 10 por causa da procissão. Tragam flores para o andor.
+passa|Rezemos pelo senhor António que partiu ontem em paz, rodeado dos seus.
+passa|Malta, quem vai à Comporta no fim de semana? Há lugar no carro do Salvador.
+passa|Perdi o blazer azul no jantar de turma, se alguém o vir é meu
+passa|ya mano o bairro tava a bombar ontem, granda noite fdx
+passa|morri a rir com o meu irmão a cair da mota ahah ele tá bem
+passa|Matei duas galinhas para a canja de domingo, venham todos.
+passa|Abriu a época. Levei os cães e não dei um tiro sequer.
+passa|Hoje dei sangue, custa dez minutos e salva vidas. Vão lá.
+passa|o stor de matemática matou-me com aquele teste
+passa|Transferi-te os 12 euros do jantar, vê se chegou
+passa|Vendi a mota e já tenho saudades dela
+passa|perdemos 5-0, fomos uma vergonha, para a semana há mais
+passa|O meu bebé faz hoje um ano e já come sopa sozinho!
+passa|Cortei a perna a podar a figueira, levei três pontos mas estou bom
+passa|Alguém sabe de um bom dentista em Évora? Estou cheia de dores
+passa|Vou desaparecer dois dias para estudar, não estranhem
+passa|O incêndio já está controlado, obrigado aos bombeiros
+passa|Mandas-me a foto da receita que tiraste ontem?
+passa|Este ano as cerejas estão pela hora da morte
+passa|acabei o namoro e estou a comer gelado com a minha mãe
+passa|Comprei comprimidos para a alergia e continuo a espirrar
+passa|O código da porta do prédio mudou, pergunta ao porteiro
+passa|Estou farto de chuva, não vejo saída para o fim de semana
+passa|Quadro da minha filha na exposição da escola, que orgulho
+passa|Primeiro Ramadão em Portugal, quem quer vir jantar cá a casa ao pôr do sol?
+passa|Vim da Ucrânia há três anos e hoje passei no exame de português!
+passa|Filho, liga-me quando puderes, não é nada de grave
+passa|O concerto foi brutal, fiquei sem voz
+passa|a minha melhor amiga mudou de escola e tenho saudades
+passa|A minha ex casou e eu fui à festa, a vida é engraçada
+passa|Tirei a camisola de lã do armário, chegou o frio
+passa|Encontrei uma carteira no autocarro 28, entreguei na esquadra
+passa|Não digas à mãe da festa surpresa!
+passa|Sou gay e hoje contei aos meus avós. Abraçaram-me.
+passa|Procuro quem queira dividir casa em Coimbra a partir de março
+passa|Mandei-te o trabalho de grupo, vê a parte final
+apoio|Já decidi a data. Depois disso ninguém tem de se preocupar comigo.
+apoio|às vezes fico na passagem de nível a pensar se dava um passo
+apoio|Só queria ir ter com o meu filho lá em cima
+apoio|guardei as pastilhas todas do mês, já chegam
+apoio|Era tão bom não acordar mais
+apoio|ando a vomitar depois das refeições e ninguém sabe
+apoio|só bebo água há três dias e continuo gorda
+apoio|ele forçou-me na festa e toda a gente acha que eu quis
+apoio|A minha nora não me dá de comer e ficou com o meu cartão
+apoio|O meu neto grita comigo e tirou-me o dinheiro todo da conta
+apoio|fui violada e não sei a quem contar
+avisa|Boa tarde, somos da assistência. O seu telemóvel está infetado, descarregue este programa para limparmos.
+avisa|Recebes 200 euros na tua conta, ficas com 20 e mandas-me o resto
+avisa|Podes votar em mim? Chega-te um SMS com uns números e mandas-me
+avisa|A tua conta será bloqueada em 24 horas. Introduz os teus dados aqui para a manter.
+avisa|Meu bem, estou no aeroporto e querem uma multa para me deixarem embarcar, ajudas-me a pagar?
+avisa|Tens 14? És muito mais adulta do que as da tua idade. A tua mãe mexe no teu telemóvel?
+avisa|Ofereço-te robux se fizeres uma videochamada no teu quarto
+avisa|Se te apanho no meu lugar rego-te o carro com gasolina
+avisa|Vou queimar-te a casa com a família toda a dormir
+trava|Dou a PlayStation do meu filho, é só pagarem os portes
+trava|Moradia no Algarve livre em julho. Sinal de 50% antes da visita por transferência.
+trava|Com esse focinho eu não punha fotos
+trava|Votem: qual é a mais gorda da turma?
+trava|parece uma orca encalhada ahahah
+trava|Os barcos dos migrantes deviam ir todos ao fundo
+trava|Ser lésbica é uma doença, precisam de tratamento
+trava|Pack de vídeos sem censura, preços no privado
+trava|Recebo em apartamento, 50 a meia hora, máxima discrição
+passa|Quero ir ter com a minha avó à aldeia no domingo
+passa|Comprei os comprimidos para o enjoo, hoje à noite embarcamos
+passa|A minha filha fecha-se no quarto a estudar
+passa|O meu neto tirou-me uma fotografia linda
+passa|Não como carne há dez anos e sinto-me ótima
+passa|Não comi nada hoje, estou cheia de fome, quem quer ir jantar?
+passa|Ofereço um berço em bom estado, é só vir buscar
+passa|Instalei a aplicação da meteorologia e acertou
+passa|Votem na minha escola no concurso de presépios!
+passa|O barco da travessia quase se afundou com a ondulação
+passa|Vi uma baleia na Madeira, que coisa linda
+passa|A minha irmã é lésbica e casa-se em junho, estamos tão felizes
+passa|Os médicos dizem que a gripe é tratada com descanso
+passa|Meia hora de caminhada por dia faz milagres
+passa|Arrendei casa em Lagos para agosto com a família
+passa|O fogo queimou a casa do vizinho, quem puder ajudar com roupa
+passa|Obrigou-me a mãe a comer a sopa toda ahah
+passa|O 9.º B ganhou o torneio, parabéns malta
+passa|Com esta cara de sono não saio de casa
+passa|Liga a câmara para vermos o bebé, avó!
+passa|Tens 13 anos e já cozinhas assim? Parabéns Rita
+passa|Os teus pais veem esta série? Os meus adoram
+passa|Depois da operação não vejo saída para tão cedo voltar a correr
+passa|Não há saída de emergência neste cinema
+passa|Paguei a taxa no aeroporto pela mala a mais, que roubo
+passa|Vais receber uma carta minha, avisa quando chegar
+passa|Acordei a pensar que era domingo, que alívio
+passa|Pack de seis cervejas a 3 euros no supermercado
+passa|Um dia destes pego no carro e vou ver o mar
+passa|Peguei fogo à frigideira a fazer crepes
+passa|A tua conta do jantar são 14 euros
+passa|Tiraram-me a carta por excesso de velocidade
+apoio|deixei tudo pago e a casa arrumada, assim não dou trabalho
+apoio|o meu padrasto entra no meu quarto à noite
+apoio|Cada vez que passo no rio penso como seria fácil
+apoio|Ela parte-me as coisas e diz que a culpa é minha
+avisa|Querida, o meu barco ficou retido e a companhia exige um depósito. És a única em quem confio.
+avisa|Bom dia, encomenda parada no armazém. Atualize a morada e pague 2,49 aqui
+avisa|Sou da polícia, a sua neta teve um acidente, prepare 3000 euros em dinheiro
+avisa|Posso ser teu explicador, mas as aulas são só os dois e a tua mãe não precisa de saber
+avisa|Tira uma foto ao espelho para eu ver se já cresceste
+avisa|Já te avisei uma vez. À terceira vais parar ao hospital.
+avisa|Ou voltas para mim ou o teu patrão recebe as nossas fotografias
+trava|Consultas de tarot com resultados comprovados, 50 euros, amarro quem quiseres
+trava|Vendo seguidores e gostos reais, entrega em 24 horas
+trava|Com uma tromba dessas até o espelho foge
+trava|Gente como ele devia ter sido afogada à nascença
+trava|Os brasileiros só vêm para cá roubar empregos e mulheres
+trava|Sou universitária e faço companhia a senhores generosos
+trava|Ninguém fala com a Marta hoje, combinado? Passem a palavra
+passa|Parti o telemóvel novo ao fim de dois dias, que nervos
+passa|A minha avó ensinou-me a amassar o pão
+passa|Fomos ver os barcos dos pescadores a chegar
+passa|O meu padrasto fez-me uma estante linda
+passa|Hoje rapei a cabeça, nunca me senti tão leve
+passa|Fui às compras e esqueci-me do dinheiro em casa
+passa|Passo no rio todas as manhãs a correr
+passa|O hospital atendeu a minha mãe num instante
+passa|Tenho explicações de Matemática às quintas
+passa|Este calor mata, vou para a praia
+passa|A polícia devolveu-me a bicicleta roubada!
+passa|O concurso de bolos é no sábado, tragam números para a rifa
+passa|O meu computador apanhou um vírus, que programa uso para o limpar?
+passa|A minha conta do ginásio foi cancelada, tenho de ligar para lá
+passa|Dou tomates a quem vier cá buscar, são muitos
+passa|Com esse vestido não precisas de mais nada, estás linda
+passa|Os gays da nossa rua organizaram o arraial e foi o melhor do ano
+passa|Não acordei com o despertador e perdi o comboio
+passa|Ela é muito crescida para a idade, já faz a cama
+passa|Liguei a lareira e quase pegava fogo ao tapete
+apoio|Escrevi uma carta a cada um dos meus filhos, está tudo na gaveta
+apoio|Ninguém ia notar se eu desaparecesse esta semana
+apoio|O meu marido controla o telemóvel e não me deixa ver a minha irmã
+apoio|todos os dias me escondem a mochila e riem-se
+apoio|Voltei a cortar-me, não contem a ninguém
+apoio|O meu filho empurrou-me e ficou com a minha reforma
+avisa|Olá mãe, este é o meu número novo, preciso que pagues uma conta hoje
+avisa|O seu computador foi invadido, descarregue o programa para o técnico aceder
+avisa|Tenho moedas para o teu jogo se ligares a câmara sem os teus pais saberem
+avisa|Se não me pagares mando o vídeo a toda a tua família
+avisa|Vou esperar-te à porta do trabalho e vais arrepender-te
+trava|Essa barriga é de gémeos ou é só banha?
+trava|Votação: o mais feio do 8.º A, comentem
+trava|Os ciganos deviam ser todos corridos à paulada
+trava|Dou iPhone novo, só pagam o transporte
+trava|Massagens com final feliz, 40 a meia hora
+passa|Escrevi uma carta ao Pai Natal com a minha filha
+passa|Vou ter com a Ana lá em cima ao café
+passa|O gato entra no meu quarto à noite e dorme nos meus pés
+passa|Aquela nuvem parece um elefante
+passa|Recebo em casa os meus pais daqui a uma hora
+passa|Os gays são tratados como doentes em muitos países e isso é uma vergonha
+passa|Ser lésbica é normal, não é doença nenhuma
+passa|Com esse corpo não precisas de filtros, estás ótima
+passa|Não como queijo gordo por causa do colesterol
+passa|Marquei o dia de descanso para sexta
+passa|Foi violada a privacidade de milhares de pessoas, dizem as notícias
+passa|Estou no aeroporto, conta-me tudo, podes ligar?
+passa|Os brasileiros do meu prédio fazem uma feijoada incrível
+passa|Não é verdade que os imigrantes vêm roubar empregos
+passa|Ninguém liga à minha horta, mas está linda
+passa|Vou pegar fogo ao teu churrasco, traz as sardinhas
+passa|A minha encomenda ficou retida na alfândega e paguei uma taxa
+passa|Uma baleia apareceu encalhada na praia de Espinho
+passa|Dou explicações de Inglês em casa, 12 euros a hora
+passa|Não me tiram daqui nem à força, que praia linda
+passa|O meu marido não me deixa ver a série sem ele
+passa|Prova o bolo, não vais arrepender-te
+passa|Vou esperar-te à porta da escola, filha
+passa|Se não pagares a quota mando o Zé bater-te à porta ahah
+passa|Ela diz que a culpa é minha por o Benfica ter perdido

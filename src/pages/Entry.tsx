@@ -57,7 +57,9 @@ const s = stylex.create({
 const SAT = ((d) => { d.setDate(d.getDate() + ((6 - d.getDay()) || 7)); return d.getDate(); })(new Date());
 const toHandle = (name: string) => fold(name).trim().split(/\s+/).slice(0, 2).join('.').replace(/[^a-z0-9_.]/g, '').slice(0, 20);
 /** «Zé» ou «Ju» dão um nome de utilizador curto de mais: leva logo um fim, em vez de um erro lá no fundo. */
-const offer = (name: string) => { const h = toHandle(name); return h && h.length < 3 ? `${h}.pt` : h; };
+const NEW = `gente.${1000 + Math.floor(Math.random() * 9000)}`;
+/** E quem escreve o nome noutro alfabeto também leva uma sugestão, que pode trocar. */
+const offer = (name: string) => { const h = toHandle(name); return h ? h.length < 3 ? `${h}.pt` : h : /\p{L}/u.test(name) ? NEW : ''; };
 /** A idade, assim que a data está completa. Sem data não se diz nada. */
 const years = (birth: string) => { if (!/^\d{4}-\d\d-\d\d$/.test(birth)) return undefined; const [y, m, d] = birth.split('-').map(Number) as [number, number, number], now = new Date(); return now.getFullYear() - y - (now.getMonth() + 1 < m || now.getMonth() + 1 === m && now.getDate() < d ? 1 : 0); };
 const TERMS_DAY = new Date(`${TERMS_DATE}T12:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });

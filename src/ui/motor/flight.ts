@@ -10,9 +10,14 @@ const here = () => (history.state as { idx?: number } | null)?.idx ?? 0, main = 
 let docked = false, was = here(), now: { trip: Trip; way: 'ida' | 'volta' } | undefined, late: ReturnType<typeof setTimeout> | undefined;
 
 const seen = (el: Element | null | undefined, w = 72, h = 40) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width >= w && r.height >= h && r.bottom > 56 && r.top < innerHeight - 40; };
-const drop = (part?: Part) => { for (const [k, el] of named) if (!part || k === part) { el.style.viewTransitionName = ''; named.delete(k); } };
+/** A publicação aberta já traz o nome `ficha` no estilo. Quando voa outra caixa, como uma publicação relacionada, ela cede-lho até ao fim. */
+let ceded: HTMLElement[] = [];
+const drop = (part?: Part) => { if (!part || part === 'ficha') { for (const x of ceded) x.style.viewTransitionName = ''; ceded = []; } for (const [k, el] of named) if (!part || k === part) { el.style.viewTransitionName = ''; named.delete(k); } };
 /** Só pode haver um de cada: quem recebe o nome tira-o a quem o tinha. */
-const name = (part: Part, el: HTMLElement | null | undefined) => { drop(part); if (el) { el.style.viewTransitionName = part; named.set(part, el); } };
+const name = (part: Part, el: HTMLElement | null | undefined) => {
+  drop(part); if (!el) return; el.style.viewTransitionName = part; named.set(part, el);
+  if (part === 'ficha') { ceded = [...document.querySelectorAll<HTMLElement>('[data-ficha]')].filter((x) => x !== el); for (const x of ceded) x.style.viewTransitionName = 'none'; }
+};
 const deep = (path: string) => path.slice(import.meta.env.BASE_URL.length - 1).split('/').filter(Boolean).length > 1;
 const isPost = (path: string) => /\/p\/[^/]+$/.test(path);
 

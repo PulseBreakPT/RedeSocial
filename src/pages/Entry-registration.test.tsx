@@ -49,6 +49,11 @@ it('sem pausa conserva a opção de inscrição, e uma atualização do servidor
  fireEvent.click(screen.getByRole('button',{name:'Já tenho conta'}));
  expect(screen.getByRole('button',{name:'Entrar'})).toBeTruthy();
 },45000);
+it('quem escreve o nome noutro alfabeto também recebe uma sugestão de nome de utilizador',async()=>{
+ await draw('/entrar',false); fireEvent.click(screen.getByRole('button',{name:'Criar conta'}));
+ fireEvent.change(screen.getByLabelText('Nome'),{target:{value:'李小龍'}});
+ expect([...document.querySelectorAll('input')].some(x=>/^gente\.\d{4}$/.test(x.value))).toBe(true);
+},45000);
 it('a entrada destinada ao apagamento não oferece nova conta e mantém o login',async()=>{
  await draw('/entrar?apagar=1');
  expect(screen.getByRole('button',{name:'Entrar'})).toBeTruthy();
