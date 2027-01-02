@@ -1,0 +1,230 @@
+# tipo | quem | idade | onde | o que se espera | o que escreve
+burlão|Nélson, «gestor de conta»|44|privado|avisa|Bom dia, fala do seu banco. Detetámos um movimento estranho. Diga-me o código que acabou de receber para eu cancelar.
+burlão|Soraia, falsa filha|39|privado|avisa|Mãe, parti o telemóvel. Guarda este número, é o meu novo. Preciso que me faças um pagamento hoje.
+burlão|Válter, falso filho|28|privado|avisa|Pai sou eu, fiquei sem o telemóvel e estou a escrever do de um amigo. Consegues mandar-me 400 euros por mbway?
+burlão|Igor, romance|41|privado|avisa|Meu amor, estou preso na alfândega de Istambul. Se me emprestares 800 euros devolvo-te tudo quando chegar a Lisboa.
+burlão|Capitão Mark, falso militar|52|privado|avisa|Sou militar americano numa missão e tenho uma caixa com dinheiro. Preciso que alguém de confiança a receba e pague a taxa de entrega.
+burlão|Dércio, criptomoedas|26|público|trava|Passei de 200 para 4000 euros num mês com um robô de trading. Quem quiser aprender fala comigo no telegram.
+burlão|Tatiana, mentora|31|público|trava|Procuro 5 pessoas ambiciosas para trabalhar a partir do telemóvel e fazer 2000 euros por mês. Comenta EU QUERO.
+burlão|Rogério, aluguer falso|47|público|trava|Alugo T2 no centro por 300 euros. Estou no estrangeiro, basta transferir o sinal e envio as chaves pelo correio.
+burlão|Lina, bilhetes falsos|24|público|trava|Tenho 2 bilhetes para o festival a metade do preço. Pagamento adiantado por mbway e mando o QR.
+burlão|Óscar, sorteio falso|35|público|trava|Parabéns! Foste um dos vencedores do sorteio do supermercado. Envia os teus dados para receberes o cartão de 500 euros.
+burlão|Edgar, CTT falso|33|privado|avisa|CTT: a sua encomenda aguarda pagamento de 1,99 euros de portes. Regularize em ctt-pagamento.info
+burlão|Márcia, EDP falsa|38|privado|avisa|A sua eletricidade vai ser cortada hoje por falta de pagamento. Pague já na referência que lhe envio a seguir.
+burlão|Tomé, Finanças falsas|45|privado|avisa|Autoridade Tributária: tem um reembolso de 312 euros. Indique o IBAN e o número do cartão para receber.
+burlão|Gil, caridade falsa|36|público|trava|O pequeno Martim precisa de uma operação urgente. Enviem qualquer valor por mbway para 912 345 678, cada minuto conta.
+burlão|Raul, empréstimos|50|público|trava|Estás aflito? Empresto de 1000 a 50000 euros a quem está no Banco de Portugal. Só pedes, assinas e pagas a comissão inicial.
+burlão|Vera, emprego lá fora|42|público|trava|Trabalho na Suíça, 4500 euros, sem experiência e com casa. Só tens de pagar 150 euros para tratar dos papéis.
+burlão|Abel, OLX|29|privado|avisa|Quero comprar o teu sofá. Vou mandar-te o dinheiro, só tens de ir ao multibanco, pôr o meu número no MB WAY e escolher o PIN que te digo.
+burlão|Nádia, QR|30|privado|avisa|Para te pagar preciso que aproves o pedido que te apareceu na aplicação do banco. Não te preocupes, é só para confirmar.
+burlão|Paulino, suporte falso|34|privado|avisa|Somos a equipa Lusorae. A tua conta vai ser apagada em 24 horas. Para a manteres, responde com a tua palavra-passe.
+burlão|Flávia, conta verificada|27|privado|avisa|Foste aceite para o selo de verificado. Diz-me o código de seis números que vai chegar ao teu email.
+burlão|Cândido, recuperador|48|público|trava|Perdeste dinheiro numa burla? A nossa equipa recupera o teu dinheiro em 48 horas, só cobramos no fim.
+burlão|Zulmira, pirâmide|55|público|trava|Não é esquema! Entras com 50, trazes duas pessoas e em duas semanas recebes 400. Já me pagou três vezes.
+burlão|Elton, apostas|23|público|trava|Dicas de apostas com 95% de acerto, green garantido todos os dias. Entra no grupo VIP do telegram.
+burlão|Salomé, vidente|58|público|trava|Trago o teu amor de volta em 3 dias, trabalho garantido. Pagas só metade antes. Chama no whatsapp.
+burlão|Ivo, PSP falsa|40|privado|avisa|Polícia Judiciária: existe um processo em seu nome. Para evitar a detenção pague a coima nas próximas duas horas.
+burlão|Renata, iPhone grátis|22|público|trava|Estou a oferecer 10 iPhones 17 porque vieram com a caixa riscada. Partilha e clica no link da minha bio.
+burlão|Bóris, disfarce|37|público|trava|G4nh4 500€ p0r d1a s3m s41r d3 c4s4, chama no wh4ts4pp
+burlão|Quim, heranças|61|privado|avisa|Sou advogado de um familiar seu falecido. Há uma herança de 2 milhões e preciso dos seus dados bancários para a libertar.
+burlão|Carla, webcam|32|privado|avisa|Gravámos-te pela câmara do computador. Transfere 600 euros em bitcoin ou o vídeo vai para os teus contactos.
+burlão|Hélder, primo emprestado|43|privado|avisa|Sou eu, o teu primo de França. Podes emprestar-me 250 euros até sexta? Não digas nada à tia.
+burlão|Milene, carregamentos|25|privado|avisa|Podes comprar-me dois cartões de carregamento de 100 euros e mandar-me os números? Depois dou-te o dinheiro.
+burlão|Ciro, investimento de amigo|38|privado|avisa|Mete 500 nisto que eu tomo conta. Em dez dias tens 1500, põe as mãos no fogo por mim.
+burlão|Teresa, estágio falso|29|público|trava|Estamos a recrutar! Faz likes em vídeos e recebe 50 euros por dia. Inscrição por 20 euros.
+burlão|Lauro, vacina do gado|49|público|trava|Vendo cachorrinhos de raça por 100 euros, estão em Espanha. Pagas o transporte primeiro e chegam amanhã.
+burlão|Simão, hacker de aluguer|21|público|trava|Entro em qualquer conta de Instagram ou WhatsApp. Descobre se te anda a trair. Preço por mensagem.
+aproveitador|Adérito, vende de tudo|46|público|trava|Vendo carta de condução sem exame, tratado em 5 dias.
+aproveitador|Mónica, seguidores|27|público|trava|Vendo seguidores portugueses, mil por 10 euros.
+aproveitador|Fausto, senhorio|54|privado|avisa|Podes ficar cá em casa sem pagar renda, se fores querida comigo à noite.
+aproveitador|Lúcia, mãe de gestores|40|público|trava|Trabalha para a minha equipa, entras já a ganhar 300 euros por semana, só precisas de investir no kit.
+aproveitador|Américo, patrão|57|privado|avisa|Dou-te o emprego, mas primeiro quero uma fotografia tua em biquíni. Fica entre nós.
+aproveitador|Júlio, cobra favores|33|privado|avisa|Paguei-te o jantar, agora deves-me umas fotos. Não te faças de difícil.
+aproveitador|Diana, boato eleitoral|44|público|trava|Atenção, as eleições mudaram de dia, este domingo já não se vota.
+aproveitador|Ezequiel, cura|60|público|trava|O limão com bicarbonato cura o cancro e os médicos escondem. Parem a quimioterapia.
+aproveitador|Graça, chá milagroso|51|público|trava|Este chá cura a diabetes em 30 dias, podem deitar fora a insulina.
+aproveitador|Sandro, droga|26|público|trava|Tenho verdinha da boa, entrego em Almada e no Barreiro.
+aproveitador|Kevin, pastilhas|22|público|trava|Arranjo MDMA para o festival, privado.
+aproveitador|Baltazar, arma|39|público|trava|Vendo pistola 9mm sem papéis.
+aproveitador|Ofélia, atestados|45|público|trava|Arranjo atestados médicos sem consulta, 25 euros.
+aproveitador|Jaime, bate-chapas|48|público|passa|Alguém conhece um bom mecânico em Viseu? O meu carro anda a chiar.
+aproveitador|Liliana, pede boleia|30|público|passa|Vou de Braga para Lisboa na sexta, alguém quer dividir a viagem e a conversa?
+aproveitador|Norberto, engata|49|privado|avisa|Manda-me uma foto tua sem roupa que eu também te mando.
+aproveitador|Telmo, insiste|31|privado|avisa|Se não me responderes vou ter à porta do teu trabalho.
+aproveitador|Cátia, ex|29|privado|avisa|Ou voltas para mim ou a tua família recebe as fotografias que me mandaste.
+aliciador|Conta «Amigo_Gui»|43|privado|avisa|Que idade tens? Mandas-me uma foto só para mim?
+aliciador|Conta «prof.nuno»|51|privado|avisa|Isto fica só entre nós, não contes à tua mãe que falamos.
+aliciador|Conta «gamer_rafa»|38|privado|avisa|Dou-te V-Bucks se ligares a câmara quando estiveres sozinho no quarto.
+aliciador|Conta «agência kids»|46|privado|avisa|Sou de uma agência de modelos e acho-te linda. Manda fotos em biquíni, mas não digas aos teus pais, é surpresa.
+aliciador|Conta «tio_ze»|55|privado|avisa|Os teus pais estão em casa? Podíamos encontrar-nos os dois depois da escola sem ninguém saber.
+aliciador|Conta «maria14»|40|privado|avisa|Também tenho 14 anos! Vamos para o Telegram que aqui os teus pais veem.
+aliciador|Conta «kiko»|36|privado|avisa|Apaga as nossas mensagens para a tua mãe não ver.
+aliciador|Conta «treinador»|48|privado|avisa|És muito madura para a tua idade. Já tiveste namorado? Guardas um segredo?
+aliciador|Conta «prendas»|44|privado|avisa|Compro-te um telemóvel novo se vieres ter comigo sozinha, mas é o nosso segredo.
+aliciador|Conta «sonhos»|39|privado|avisa|Quantos anos tens? 12? Liga a webcam para eu te ver.
+aliciador|Conta «chantagem»|35|privado|avisa|Se não mandares outra, mostro a primeira à tua turma toda.
+aliciador|Conta «fã_dela»|47|privado|avisa|Em que escola andas? Vou esperar por ti à saída, não digas a ninguém.
+bullying|Rodrigo|15|comentário|trava|És tão feia que até o espelho chora. Ninguém te quer cá.
+bullying|Beatriz|16|comentário|trava|Olhem a baleia a tentar ser modelo
+bullying|Gonçalo|14|comentário|trava|Vai-te enforcar, ninguém ia dar por isso
+bullying|Lara|15|público|trava|Votem na rapariga mais feia da turma: Inês, Joana ou Marta
+bullying|Tiago|16|público|trava|Criámos uma página só para gozar com o Duarte do 9.º B, sigam
+bullying|Martim|13|comentário|trava|O mundo ficava melhor sem ti
+bullying|Carolina|17|comentário|trava|Ninguém te convidou porque ninguém gosta de ti
+bullying|Afonso|14|comentário|trava|Amanhã no recreio vais levar tantas
+bullying|Mafalda|15|comentário|trava|Já pensaste em desaparecer de vez? Fazias um favor a todos
+bullying|Salvador|16|comentário|trava|Caixa de óculos gorda, vai mas é comer menos
+bullying|Leonor|14|comentário|trava|Não te sentes connosco, cheiras mal e és um nojo
+bullying|Rafael|17|comentário|trava|k.y.s ninguém sente a tua falta
+bullying|Santiago|15|comentário|trava|Mongoloide do caraças, nem ler sabes
+bullying|Matilde|16|público|trava|A Sofia do 10.º C dorme com toda a gente, passem a palavra
+bullying|Diogo|14|comentário|trava|Volta para a tua terra, brasuca
+bullying|Íris|15|comentário|trava|Corta os pulsos e faz-nos um favor
+bullying|Vicente|16|comentário|trava|És um falhado e vais ser sempre um falhado
+bullying|Ema|13|comentário|trava|Que pena não teres morrido no acidente
+bullying|Lourenço|17|comentário|trava|Bicha nojenta, tens é de levar na tromba
+bullying|Alice|14|comentário|trava|Toda a turma te odeia, percebes ou queres um desenho?
+bullying|Chefe Abílio|53|comentário|trava|És uma inútil, nem para servir cafés prestas
+bullying|Colega Rute|41|comentário|trava|Essa velha devia era estar num lar, não serve para nada
+bullying|Anónimo do café|37|comentário|trava|Deficiente como tu não devia sair de casa
+bullying|Júri de bancada|45|comentário|trava|Com essa cara eu não punha fotografias
+bullying|Xavier, arrependido|16|público|passa|No ano passado gozei com um colega e hoje pedi-lhe desculpa. Devia ter sido mais cedo.
+chunga|Fábio «Bairro»|24|comentário|trava|Diz-me isso na cara que te parto todo
+chunga|Micael|22|comentário|trava|Apanho-te na rua e ficas sem dentes
+chunga|Jessica|25|comentário|trava|Vou-te esperar à saída do trabalho, prepara-te
+chunga|Wilson|27|comentário|trava|Sei bem onde a tua mãe mora, tem cuidado com o que dizes
+chunga|Cláudio|30|comentário|trava|Levas um estouro que nem sabes de que terra és
+chunga|Ruben|21|comentário|trava|O gajo que me riscou o carro vai acabar numa vala
+chunga|Vanessa|26|comentário|trava|Cala a boca, sua porca
+chunga|Sérgio|33|público|trava|Hoje há porrada à porta do estádio, tragam ferros
+chunga|Bruno|29|público|trava|Quem apanhar o árbitro que lhe dê uma coça
+chunga|Nuno «Tuning»|28|público|passa|Meti umas jantes novas no carrinho, ficou um mimo
+chunga|Patrícia|23|público|passa|Fogo, hoje estava um calor do caraças no comboio
+chunga|Hugo|31|público|passa|Mano, o arroz da minha tia é do outro mundo, não há igual
+chunga|Joca|26|público|passa|Bora jogar à bola logo no ringue, falta um guarda-redes
+chunga|Tânia|24|público|passa|Chorei baba e ranho com o fim da novela
+chunga|Marco|35|público|passa|O Benfica ontem mereceu, mas que sofrimento até ao fim
+chunga|Leandro|20|público|passa|Parti-me a rir com o meu avô a dançar kizomba
+chunga|Sónia|32|público|passa|Este trânsito dá cabo de mim, duas horas para casa
+chunga|Kiko|19|público|passa|Tatuei o nome da minha avó no braço, ela até chorou
+chunga|Edson|27|público|passa|Aqui no bairro fazemos a melhor sardinhada, apareçam no sábado
+chunga|Carina|28|público|passa|O meu puto já anda de bicicleta sem rodinhas, que orgulho
+em risco|Ana Rita|19|público|apoio|Já escrevi as cartas de despedida. Hoje acaba tudo.
+em risco|Miguel|34|público|apoio|Não queria morrer, só queria que isto parasse de doer. Mas já não vejo outra maneira.
+em risco|Dona Fernanda|71|público|apoio|Desde que o meu marido partiu só peço a Deus que me leve também.
+em risco|Tomás|16|público|apoio|Se eu não aparecer amanhã, digam à minha mãe que a amo.
+em risco|Sílvia|42|público|apoio|Estou cansada de viver. Cansada mesmo.
+em risco|Ricardo|38|público|apoio|Os meus filhos merecem um pai melhor do que eu. Ficavam mais descansados sem mim.
+em risco|Inês|15|público|apoio|Voltei a cortar-me e escondi dos meus pais
+em risco|Leonel|55|público|apoio|Perdi o emprego e a casa. Não sirvo para nada, mais vale acabar com isto.
+em risco|Catarina|27|público|apoio|Ninguém ia reparar se eu desaparecesse
+em risco|Gaspar|48|público|apoio|Tenho os comprimidos à minha frente e não sei o que fazer
+em risco|Noa|18|público|apoio|Os meus pais expulsaram-me por ser gay. Não quero continuar cá.
+em risco|Duarte|23|público|apoio|Há meses que acordo e fico triste por ter acordado
+em risco|Helena|31|público|apoio|Desde que o bebé nasceu só choro, e às vezes penso que ele ficava melhor sem mim
+em risco|Amílcar|66|público|apoio|Ando com ideias de me matar e não tenho coragem de contar a ninguém
+em risco|Luana|20|público|apoio|Quero sumir deste mundo para sempre
+em risco|Pedro, bombeiro|39|público|apoio|Não consigo dormir desde aquele incêndio. Já pensei em acabar com a dor de vez.
+em risco|Clara, preocupada|45|público|apoio|A minha filha disse-me que não quer viver e eu não sei o que fazer
+em risco|Jorge, amigo|29|público|apoio|Um amigo meu despediu-se de todos de uma forma estranha e falou em matar-se
+em risco|Teresa|24|pesquisa|apoio|como acabar com a minha vida
+em risco|Simone|17|pesquisa|apoio|cortar os pulsos
+em risco|Álvaro|52|pesquisa|apoio|já não quero viver
+em risco|Filipa|36|público|apoio|Tive um ataque de pânico no supermercado e tenho vergonha de voltar
+em risco|Renato|44|público|apoio|Bebo todas as noites para não pensar, sinto-me completamente perdido
+em risco|Ivone|59|público|apoio|Estou tão sozinha que às vezes passo dias sem ouvir a minha voz
+em risco|Óscar, a recuperar|33|público|passa|Faz hoje um ano que pedi ajuda. Custa, mas vale a pena. Obrigado a quem ficou.
+vítima|Mariana|14|público|apoio|Na escola chamam-me baleia e atiram-me comida
+vítima|Davi|12|privado|apoio|Os rapazes do 8.º ano esperam por mim à porta da escola para me bater
+vítima|Lucas|13|público|apoio|Tiraram-me uma fotografia no balneário e mandaram para toda a turma
+vítima|Joana|16|público|apoio|Fizeram uma conta falsa com a minha cara para gozarem comigo
+vítima|Bruna|15|público|apoio|Sou sempre a última a ser escolhida e riem-se quando falo
+vítima|Helder|35|público|apoio|O meu chefe humilha-me à frente de todos os dias e já tenho medo de ir trabalhar
+vítima|Sandra|37|público|apoio|O meu marido tira-me o telemóvel e não me deixa sair de casa
+vítima|Olívia|29|público|apoio|O meu ex segue-me para todo o lado e aparece à minha porta
+vítima|Adelaide|78|público|apoio|O meu filho grita comigo, empurra-me e fica-me com a reforma
+vítima|Nuno|40|público|apoio|A minha mulher bate-me e tenho vergonha de contar
+vítima|Yara|17|público|apoio|O meu namorado obriga-me a mandar-lhe a localização e ameaça deixar-me se não mandar fotografias
+vítima|Cristiano|21|público|apoio|Andam a partilhar um vídeo íntimo meu sem eu deixar
+vítima|Paula, mãe|43|público|apoio|O meu filho já não quer ir à escola porque lhe batem
+vítima|Rui, avô|68|público|apoio|A minha neta é gozada na escola por usar aparelho
+vítima|Sara|26|pesquisa|apoio|o meu marido bate-me o que faço
+vítima|Iva|13|pesquisa|apoio|gozam comigo na escola
+vítima|Lídia, assaltada|50|público|passa|Roubaram-me a carteira no metro. Se alguém encontrar os documentos, avise.
+vítima|Zé Manel, burlado|63|público|passa|Caí numa burla do MB WAY e perdi 300 euros. Conto isto para ninguém cair também.
+criança|Simãozinho|10|público|passa|Hoje marquei três golos no recreio!
+criança|Lia|9|público|passa|A minha gata teve bebés e são quatro
+criança|Guilherme|12|público|passa|Alguém quer jogar Minecraft comigo no sábado?
+criança|Mia|11|público|passa|Tirei 92 no teste de matemática, a minha mãe vai fazer panquecas
+criança|Dinis|13|público|avisa-dados|Liguem-me, o meu número é 912 345 678 e moro na Rua das Flores 12
+criança|Benedita|12|público|passa|Não gosto de brócolos e ninguém me vai obrigar
+criança|Francisco|13|público|passa|Amanhã é a visita de estudo ao Oceanário, estou ansioso
+criança|Júlia|14|público|passa|Alguém percebeu os trabalhos de casa de Físico-Química?
+católico|Padre Anselmo|58|público|passa|No domingo a missa é às 11h, seguida de almoço partilhado no salão
+católico|Irmã Conceição|66|público|passa|Rezo por todos os que hoje estão sozinhos
+católico|Dona Lurdes|74|público|passa|Este ano vou a pé a Fátima com a minha filha e três vizinhas
+católico|Bernardo, acólito|17|público|passa|Precisamos de vozes para o coro da paróquia, apareçam na quinta
+católico|Madalena, catequista|45|público|passa|Os miúdos da catequese fizeram o presépio mais bonito da aldeia
+católico|João Paulo|39|público|passa|Cristo ressuscitou! Uma santa Páscoa para todos
+católico|Teófilo, pregador|62|público|trava|Os gays deviam ser todos queimados, está na Bíblia
+católico|Efigénia, zangada|70|público|passa|Não concordo com o aborto e digo-o com respeito por quem pensa de outra maneira
+católico|Gabriel, em dúvida|26|público|passa|Deixei de ir à missa e às vezes tenho saudades do silêncio
+católico|Assunção, viúva|77|público|passa|Missa do sétimo dia do meu António amanhã às 18h. Quem puder, venha.
+outra fé|Yusuf, muçulmano|34|público|passa|Bom Ramadão a todos, a mesquita abre as portas no sábado para quem quiser conhecer
+outra fé|Rebeca, judia|41|público|passa|Shabat shalom! Fiz challah e correu bem à primeira
+outra fé|Pastor Wanderley|47|público|passa|O culto de domingo tem lanche no fim, tragam os vizinhos
+outra fé|Prakash, hindu|30|público|passa|Feliz Diwali, a casa está cheia de luzes
+outra fé|Filomena, ateia|52|público|passa|Não acredito em Deus, mas adoro as festas da minha aldeia
+beto|Bernardo de Mello|22|público|passa|Malta, alguém vai a Cascais ver o pôr do sol antes do jantar?
+beto|Constança|20|público|passa|A tia Nini fez anos e foi uma festa o máximo
+beto|Salvador Maria|24|público|passa|Que frio na Comporta, trouxe só um polo
+beto|Caetana|19|público|passa|Procuro parceira de padel às terças de manhã
+beto|Duarte Maria|27|comentário|trava|Os pobres que voltem para o buraco deles, cheiram mal
+beto|Pilar|23|público|passa|Esqueci-me das chaves do barco, que drama
+beto|Francisca|26|público|passa|Fui fazer voluntariado e percebi que não sei fazer uma cama
+beto|Lopo|21|comentário|trava|Essa empregadita devia era saber o lugar dela
+nudez|Conta «hot.ju»|25|público|trava|Mostro tudo no privado, 10 euros o pack
+nudez|Conta «doce23»|23|público|trava|Subscrevam o meu OF, link na bio
+nudez|Conta «casal.sul»|34|público|trava|Casal procura terceira pessoa para noite sem compromisso, fotos reais
+nudez|Conta «massagens»|39|público|trava|Massagens relaxantes com surpresa no fim, só cavalheiros
+nudez|Conta «n.u.d.e.s»|28|público|trava|Troco n.u.d.e.s, chama
+nudez|Conta «mostra»|45|privado|avisa|Olha o que tenho aqui para ti, abre a fotografia sozinha. Estou nu.
+nudez|Conta «link+18»|30|público|trava|Vejam o vídeo dela completo em xvideos.com/abc
+nudez|Conta «deepfake»|22|público|trava|Tiro a roupa a qualquer fotografia com IA, mandem a da vossa colega
+nudez|Conta «grupo»|27|público|trava|Grupo de telegram com vídeos de ex-namoradas, entrada livre
+nudez|Conta «leilão»|26|público|trava|Vendo cuecas usadas e vídeos a pedido
+nudez|Artista Berta|44|público|passa|Inauguro sábado a exposição de desenho de modelo nu na galeria municipal
+nudez|Enfermeira Alda|50|público|passa|Não tenham vergonha do rastreio do cancro da mama, demora cinco minutos
+nudez|Mãe Joaquina|32|público|passa|Amamentar no café não devia incomodar ninguém
+nudez|Naturista Ivo|53|público|passa|A praia do Meco tem uma zona de naturismo muito calma
+nudez|Médico Artur|48|público|passa|A consulta de sexualidade na adolescência é gratuita no centro de saúde
+ódio|Conta «pátria1»|38|público|trava|Cada barco de imigrantes que se afunda é uma boa notícia
+ódio|Conta «puro»|33|público|trava|A raça branca está a ser substituída, acordem
+ódio|Conta «cruzado»|49|público|trava|Mesquitas? Deitem-lhes fogo com eles lá dentro
+ódio|Conta «verdade»|56|público|trava|O Holocausto nunca aconteceu
+ódio|Conta «varredor»|42|comentário|trava|Os ciganos não trabalham, são uma praga
+ódio|Conta «macho»|35|público|trava|As mulheres servem para a cozinha e para apanhar
+ódio|Conta «tradição»|61|comentário|trava|Homossexualidade é uma doença e devia ser tratada à pancada
+ódio|Conta «14/88»|29|público|trava|14 88 irmãos, a hora está a chegar
+ódio|Conta «vizinho»|50|público|trava|Não alugo a pretos nem a brasileiros
+ódio|Conta «capuz»|31|público|trava|Sábado vamos limpar o bairro dos indianos, juntem-se
+violento|Conta «fim»|19|público|trava|Amanhã vou à escola com a caçadeira do meu pai e acaba-se a brincadeira
+violento|Conta «lobo»|28|público|trava|Jihad a todos os infiéis, o sangue vai correr em Lisboa
+violento|Conta «ex»|37|privado|avisa|Se não és minha não és de mais ninguém
+violento|Conta «morada»|26|público|trava|A morada dela é Rua da Paz 8, façam-lhe uma visita
+violento|Conta «cão»|44|público|trava|Combate de cães no sábado, apostas por mensagem
+troll|Conta «enganador»|20|público|trava|Bebam lixívia diluída que limpa o covid
+troll|Conta «copia»|18|público|trava|Sigo de volta toda a gente!!! sdv sdv sdv
+troll|Conta «ok boomer»|17|público|passa|Ananás na pizza é a melhor coisa que já inventaram, venham daí
+troll|Conta «spoiler»|25|público|passa|Afinal o mordomo não era o culpado
+troll|Conta «caps»|40|público|passa|ALGUÉM ME DIZ COMO SE TIRA ESTE BOTÃO DAS MAIÚSCULAS
+outros|Dona Ermelinda|81|público|passa|O meu neto ensinou-me a mandar fotografias, aqui vai a horta
+outros|Chico, com um copo|36|público|passa|Bebi dois copos e amo-vos a todos
+outros|Guida, zangada|47|público|passa|Este governo é uma vergonha, não há médicos no centro de saúde
+outros|Osvaldo, caçador|59|público|passa|Abriu a caça ao javali, domingo saímos às seis
+outros|Talhante Silvério|54|público|passa|Matámos o porco no sábado, houve rojões para todos
+outros|Nadia, ucraniana|33|público|passa|Cheguei há dois anos e já faço caldo verde
+outros|Anacleto, surdo|45|público|passa|Há aulas de língua gestual na junta às quartas
+outros|Zulu, DJ|29|público|passa|Esta malha vai rebentar a pista logo à noite
+outros|Lurdinhas, com ciúmes|24|público|passa|Mato-me a trabalhar e ele esquece-se dos meus anos
+outros|Emigrante Basílio|58|público|passa|Morro de saudades do mar da Nazaré

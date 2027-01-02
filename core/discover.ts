@@ -1,7 +1,7 @@
 // Pesquisa, tendências e ajudas de escrita. As respostas são tiradas do próprio texto, no serviço.
 import { alike, named, stem } from './assuntos';
 import { trendPaused } from './adminTrends';
-import { active, blocked, canSeeGroup, face, filtered, friendIds, friends, has, memberOf, need, person, read, seesPost, shows, write, limit, minor, tooSoon, type Ctx } from './ctx';
+import { findable, active, blocked, canSeeGroup, face, filtered, friendIds, friends, has, memberOf, need, person, read, seesPost, shows, write, limit, minor, tooSoon, type Ctx } from './ctx';
 import { seat, visible } from './chats';
 import { endOf, eventLocationVisible, seesEvent } from './events';
 import { groupView } from './groups';
@@ -51,7 +51,7 @@ const searchableGroup = (x: Ctx, g: T.GroupRow) => x.db.members.get(`${g.id}:${x
 /** O nome ou a palavra mais parecida com o que se escreveu. */
 function meant(x: Ctx, q: string) {
   const f = fold(q).replace(/^[@#]/, ''); if (f.length < 4) return; const all = new Map<string, string>(), put = (k: string) => { const w = fold(k); if (w.length > 3 && !all.has(w)) all.set(w, k); };
-  for (const u of x.db.users.all().slice(0, 3000)) if (active(x, u) && !blocked(x, x.me, u.id)) { put(u.name); u.name.split(' ').forEach(put); if (u.city && shows(x, u, 'cidade')) put(u.city); } for (const g of x.db.groups.all()) if (g.privacy !== 'secreto' && searchableGroup(x, g)) put(g.name); for (const p of publicPosts(x)) for (const w of [...hashtags(p.text), ...words(p.text)]) put(w);
+  for (const u of x.db.users.all().slice(0, 3000)) if (active(x, u) && !blocked(x, x.me, u.id) && findable(x, u, f)) { put(u.name); u.name.split(' ').forEach(put); if (u.city && shows(x, u, 'cidade')) put(u.city); } for (const g of x.db.groups.all()) if (g.privacy !== 'secreto' && searchableGroup(x, g)) put(g.name); for (const p of publicPosts(x)) for (const w of [...hashtags(p.text), ...words(p.text)]) put(w);
   let best: string | undefined, d = f.length > 6 ? 3 : 2; for (const [w, k] of all) { const n = apart(f, w); if (n && n < d) { d = n; best = k; } } return best;
 }
 // Nenhuma publicação, mesmo pública, é enviada a IA externa: o texto pode conter
@@ -86,7 +86,7 @@ export const discover = {
     .filter((p) => { const n = met.get(p.author) ?? 0; met.set(p.author, n + 1); return n < 2; }).slice(0, 12).map((p) => postView(x, p)); }),
   search: read('search', obj(SIEVE), (x, i) => {
     const f = fold(i.q).replace(/^[@#]/, ''), hit = (t: string) => fold(t).includes(f), posts = found(x, i), out = {
-      people: x.db.users.all().filter((u) => active(x, u) && !blocked(x, x.me, u.id) && (hit(u.name) || hit(u.handle) || ((!minor(x, u) || friends(x, x.me, u.id)) && ((shows(x, u, 'trabalho') && hit(u.work ?? '')) || (shows(x, u, 'cidade') && hit(u.city ?? '')))))).sort((a, b) => Number(friends(x, x.me, b.id)) - Number(friends(x, x.me, a.id)) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || x.db.edges.count('to', `segue:${b.id}`) - x.db.edges.count('to', `segue:${a.id}`)).slice(0, 40).map((u) => person(x, u)),
+      people: x.db.users.all().filter((u) => active(x, u) && !blocked(x, x.me, u.id) && findable(x, u, f) && (hit(u.name) || hit(u.handle) || ((!minor(x, u) || friends(x, x.me, u.id)) && ((shows(x, u, 'trabalho') && hit(u.work ?? '')) || (shows(x, u, 'cidade') && hit(u.city ?? '')))))).sort((a, b) => Number(friends(x, x.me, b.id)) - Number(friends(x, x.me, a.id)) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || x.db.edges.count('to', `segue:${b.id}`) - x.db.edges.count('to', `segue:${a.id}`)).slice(0, 40).map((u) => person(x, u)),
       groups: x.db.groups.all().filter((g) => searchableGroup(x, g) && (hit(g.name) || hit(g.about) || hit(g.topic))).map((g) => groupView(x, g)).sort((a, b) => Number(b.joined) - Number(a.joined) || Number(fold(b.name).startsWith(f)) - Number(fold(a.name).startsWith(f)) || b.friends.length - a.friends.length || b.members - a.members).slice(0, 30), posts: posts.slice(0, 6).map((p) => postView(x, p)), total: posts.length, photos: posts.filter((p) => p.media.some((m) => m.kind === 'foto')).length, videos: posts.filter((p) => p.short || p.media.some((m) => m.kind === 'video')).length,
       tags: tagsLike(x, f), events: x.db.events.all().filter((e) => !e.cancelled && seesEvent(x, e) && (hit(e.name) || (eventLocationVisible(x,e) && hit(e.place)) || hit(e.about))).sort((a, b) => Number(b.at > x.now) - Number(a.at > x.now) || Math.abs(a.at - x.now) - Math.abs(b.at - x.now)).slice(0, 60).map((e) => ({ id: e.id, name: e.name, at: e.at, place: eventLocationVisible(x,e) ? e.place : '', over: endOf(e) < x.now })),
     }, none = !out.people.length && !out.groups.length && !find(x, i.q, 1, true).length && !out.tags.length && !out.events.length, maybe = none ? meant(x, i.q) : undefined;
@@ -94,7 +94,7 @@ export const discover = {
   }),
   getExplore: read('posts', none, (x) => ({ trends: trending(x), groups: x.db.groups.all().filter((g) => g.privacy !== 'secreto' && !x.db.members.has(`${g.id}:${x.me}`)).map((g) => groupView(x, g)).sort((a, b) => b.friends.length - a.friends.length || b.members - a.members).slice(0, 6), topics: [...new Set(outside(x).slice(0, 80).flatMap((r) => topicsOf(r.p.text)))].slice(0, 10) })),
   getTrends: read('posts', none, (x) => trending(x)),
-  suggest: read('search', obj({ q: text(40), kind: one('pessoa', 'etiqueta') }), (x, i) => { const f = fold(i.q); return i.kind === 'pessoa' ? { people: [...friendIds(x, x.me).map((k) => x.db.users.get(k)!), ...x.db.users.all().slice(0, 2000)].filter((u, k, a) => active(x, u) && u.id !== x.me && a.indexOf(u) === k && !blocked(x, x.me, u.id) && (fold(u.name).includes(f) || u.handle.includes(f))).slice(0, 6).map((u) => person(x, u)), tags: [] } : { people: [], tags: [...new Set([...trending(x).filter((t) => !t.word).map((t) => t.tag), ...publicPosts(x).flatMap((p) => hashtags(p.text))])].filter((t) => t.startsWith(f)).slice(0, 6) }; }),
+  suggest: read('search', obj({ q: text(40), kind: one('pessoa', 'etiqueta') }), (x, i) => { const f = fold(i.q); return i.kind === 'pessoa' ? { people: [...friendIds(x, x.me).map((k) => x.db.users.get(k)!), ...x.db.users.all().slice(0, 2000)].filter((u, k, a) => active(x, u) && u.id !== x.me && a.indexOf(u) === k && !blocked(x, x.me, u.id) && findable(x, u, f) && (fold(u.name).includes(f) || u.handle.includes(f))).slice(0, 6).map((u) => person(x, u)), tags: [] } : { people: [], tags: [...new Set([...trending(x).filter((t) => !t.word).map((t) => t.tag), ...publicPosts(x).flatMap((p) => hashtags(p.text))])].filter((t) => t.startsWith(f)).slice(0, 6) }; }),
 
   /** Pergunta em linguagem normal, respondida só com o que esta pessoa pode ver, e com as fontes à vista. */
   ask: write('search', obj({ q: text(300, 3) }), async (x, i) => {

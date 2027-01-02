@@ -97,6 +97,11 @@ export const age = (birth: string, now: number) => {
 };
 // NaN não é prova de maioridade. Todas as restrições de proteção aplicam-se também nessa situação.
 export const minor = (x: Ctx, u: T.UserRow) => !(age(u.birth, x.now) >= 18);
+/** Um adulto só dá com um menor na pesquisa se já tiverem alguém em comum, ou se souber o nome de utilizador inteiro. Escrever «mar» não serve para percorrer crianças. */
+export const findable = (x: Ctx, u: T.UserRow, typed: string) => {
+  const me = x.db.users.get(x.me); if (u.id === x.me || !minor(x, u) || (!!me && minor(x, me)) || u.handle === typed) return true;
+  const near = friendIds(x, x.me); return near.includes(u.id) || near.some((k) => friends(x, k, u.id));
+};
 export const adultBetaRestricted = (x:Ctx,u:T.UserRow|undefined) => !!x.env.adultBetaOnly && !!u && minor(x,u);
 /** Uma supervisão nunca dá acesso depois de maioridade, suspensão, desativação ou bloqueio. Não comprova parentesco. */
 export function guardEligible(x: Ctx, g: Pick<T.GuardRow, 'child' | 'parent'> & Partial<Pick<T.GuardRow, 'state'>>) {

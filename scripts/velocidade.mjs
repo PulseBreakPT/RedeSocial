@@ -85,7 +85,7 @@ try {
   };
   await visit('entrar', 'entrar', "!!document.querySelector('h1')&&[...document.querySelectorAll('button')].some(b=>b.textContent==='Criar conta')");
   await run("(()=>{const put=(label,v)=>{const el=[...document.querySelectorAll('input')].find(i=>(i.getAttribute('aria-label')??i.labels?.[0]?.textContent??'').trim().startsWith(label));Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};put('Nome','Pessoa de Teste');put('Data de nascimento','1990-05-01')})()");
-  await wait(300); await run("[...document.querySelectorAll('button')].find(b=>b.textContent==='Criar conta').click()"); await until('Início depois de entrar', "!!document.querySelector('article')"); await wait(800);
+  await wait(300); await run("document.querySelector('main form input[type=checkbox]').click()"); await wait(100); await run("[...document.querySelectorAll('button')].find(b=>b.textContent==='Criar conta').click()"); await until('Início depois de entrar', "!!document.querySelector('article')"); await wait(800);
   await visit('inicio', '', "!!document.querySelector('article')"); await visit('mensagens', 'mensagens', "document.querySelectorAll('main a[href*=\"/mensagens/\"]').length>0");
   // O carregamento separado da conversa tem de continuar a abrir pela lista.
   await run(`document.querySelector('main a[href*="/mensagens/"]').click()`);

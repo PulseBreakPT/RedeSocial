@@ -7,7 +7,9 @@ type Shape = Record<string, Check<unknown>>;
 type OptionalKeys<S extends Shape> = { [K in keyof S]: undefined extends ReturnType<S[K]> ? K : never }[keyof S];
 export type Infer<S extends Shape> = { [K in Exclude<keyof S, OptionalKeys<S>>]: ReturnType<S[K]> } & { [K in OptionalKeys<S>]?: ReturnType<S[K]> };
 
-const bad = (name: string, why: string): never => { throw new Fault(`Campo «${name}» ${why}.`); };
+/** O nome que as pessoas conhecem. Os de dentro, em inglês, nunca se mostram a quem preenche um formulário. */
+const SAID: Record<string, string> = { name: 'nome', handle: 'nome de utilizador', birth: 'data de nascimento', contact: 'email ou telemóvel', password: 'palavra-passe', city: 'terra', bio: 'sobre ti', work: 'trabalho', title: 'título', text: 'texto', about: 'descrição', place: 'sítio' };
+const bad = (name: string, why: string): never => { throw Object.assign(new Fault(`Campo «${SAID[name] ?? name}» ${why}.`), { campo: name }); };
 
 export const text = (max: number, min = 0): Check<string> => (v, n) => {
   if (typeof v !== 'string') return bad(n, 'em falta');

@@ -21,7 +21,7 @@ const s = stylex.create({
 /** Quem escreve de onde é passa a ver o que lá se passa. */
 function Ask({ places, go }: { places: string[]; go: (city: string) => void }) {
   const [city, set] = useState(''), save = useDo('updateProfile', { also: ['people'], done: () => go(city.trim()) });
-  return <Card style={s.part}><div {...stylex.props(s.pad)}><Heading small>{t('De onde és?')}</Heading><p>{t('Mostramos-te pessoas, encontros e publicações da mesma terra, cá dentro ou lá fora. Fica escrita no teu perfil.')}</p>
+  return <Card style={s.part}><div {...stylex.props(s.pad)}><Heading small>{t('De onde és?')}</Heading><p>{t('Mostramos-te pessoas, encontros e publicações da mesma terra, cá dentro ou lá fora. Quem a vê no perfil és tu que escolhes.')}</p>
     <form onSubmit={(e) => { e.preventDefault(); if (city.trim()) save.mutate({ city: city.trim() }); }} {...stylex.props(s.form)}><CityField label={t('A tua terra')} first={places} value={city} style={s.grow} onChange={set} /><Button type="submit" variant="primary" disabled={!city.trim() || save.isPending}>{t('Guardar')}</Button></form></div></Card>;
 }
 /** O separador Perto: a tua terra, ou outra que escolhas. */

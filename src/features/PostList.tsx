@@ -1,16 +1,18 @@
 import * as stylex from '@stylexjs/stylex';
-import { ArrowDown, ArrowUp, TriangleAlert, UsersRound } from 'lucide-react';
+import { ArrowDown, ArrowUp, Send, TriangleAlert, UsersRound } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Post } from '../../core/types';
 import type { In } from '../api/backend';
-import { pages, queryClient, usePages } from '../api/queries';
+import { pages, queryClient, useMe, usePages } from '../api/queries';
 import { back, here } from '../lib/back';
 import { sessionDraftEpoch } from '../lib/sessionDrafts';
+import { callPeople } from '../lib/chamar';
 import { t } from '../lib/i18n';
 import { calm, plural } from '../lib/util';
 import { fresh } from '../layout/live';
 import { bp, c, font } from '../theme/tokens.stylex';
 import { Button, Card, Empty, GoButton } from '../ui/controls';
+import { Line } from '../ui/kit';
 import { Faces } from '../ui/Faces';
 import { PostSkeleton } from '../ui/Skeleton';
 import { chapters } from './Chapters';
@@ -81,10 +83,15 @@ export function Feed({ scope, go, between, unseen }: { scope: string; unseen?: b
   return <>{news && <Button variant="primary" icon={ArrowUp} style={s.fresh} onClick={()=>void refreshFeed(scope,unseen)} disabled={q.isFetching} progress={q.isRefetching?true:null}><Faces who={by} size={24} on="solid" />{plural(unseenNow.length, 'publicação nova', 'publicações novas')}</Button>}<Endless q={q} since={scope !== 'paraTi'} extra={scope === 'paraTi' && go ? (list, done) => { const all = chapters(list, done, go); for (const [k, block] of Object.entries(between ?? {})) all[Number(k)] = <>{block}{all[Number(k)]}</>; return all; } : scope === 'amigos' ? { 6: <Slot><Suggestions /></Slot> } : scope === 'grupos' ? between : undefined} end={<><strong {...stylex.props(s.endBig)}>{t('Já viste as novidades.')}</strong>{t('Está tudo visto. Vai dar uma volta, que isto não foge.')}</>} empty={unseen ? <Empty icon={UsersRound} title={t('Já viste tudo')}>{t('Está tudo visto. Passa por cá mais logo.')}</Empty> : <FeedEmpty scope={scope} />} /></>;
 }
 function FeedEmpty({ scope }: { scope: string }) {
+  const me = useMe();
   const friends = scope === 'amigos' || scope === 'favoritos' || scope.startsWith('lista:');
   const groups = scope === 'grupos';
   const action = friends ? <GoButton to="/amigos">{t('Encontrar amigos')}</GoButton>
     : <GoButton to={groups ? '/grupos' : '/explorar'}>{groups ? t('Ver comunidades') : t('Explorar')}</GoButton>;
+  // Sem ninguém por cá, o que falta é gente: o convite e a primeira publicação estão à mão.
+  if (scope === 'paraTi') return <Empty icon={UsersRound} title={t('A casa está pronta, falta a tua gente')} action={<Line gap={8} wrap><Button variant="primary" icon={Send} onClick={() => callPeople(me)}>{t('Chama a tua gente')}</Button><GoButton to="/?publicar=1">{t('Escrever a primeira')}</GoButton></Line>}>
+    {t('Manda o convite a três pessoas de quem gostas. Enquanto não chegam, escreve a primeira conversa, para terem ao que responder.')}
+  </Empty>;
   return <Empty icon={UsersRound} title={friends || groups ? t('Ainda não há publicações') : t('O Lusorae ainda está sossegado')} action={action}>
     {friends ? t('As publicações das pessoas desta lista vão aparecer aqui.')
       : groups ? t('Entra numa comunidade para acompanhar as conversas.')

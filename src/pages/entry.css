@@ -89,3 +89,14 @@ html[data-calmo='1'] :is(.x-veu > span, .en-cena > *) { animation: none; }
 }
 @media (max-width: 760px) { .x-palco { background: light-dark(#eef3ff, #050609); } .x-palco + main { z-index: auto; padding-top: 52px; } .en-onda { position: absolute; inset: 0 0 auto; height: 40px; } }
 @keyframes en-chega { from { opacity: 0; transform: translateX(32px); } } @keyframes en-volta { from { opacity: 0; transform: translateX(-32px); } }
+
+/* O que isto é, para quem nunca ouviu falar. */
+.x-diz { grid-row: 4; max-width: 34ch; color: var(--t2); font-size: 20px; line-height: 1.4; text-wrap: balance; }
+.en-demo { padding: 12px 16px; border-radius: 16px; background: light-dark(#fff4d6, #33290f); color: light-dark(#4a3600, #ffe3a1); font-size: 14px; line-height: 1.5; }
+.en-seguro button { min-height: 32px; color: light-dark(#2a5cea, #aec1f7); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) { .x-diz { font-size: 16px; } }
+/* No telemóvel a conversa do jantar encolhe para duas falas, em vez de desaparecer. */
+@media (max-width: 760px) {
+  .x-palco .en-cena { display: grid; grid-row: auto; gap: 4px; width: 100%; } .en-cena :is(p:nth-child(3), .en-marcado) { display: none; }
+  .en-cena p > i { width: 28px; height: 28px; font-size: 13px; } .en-cena p > span { padding: 8px 12px; font-size: 14px; }
+}

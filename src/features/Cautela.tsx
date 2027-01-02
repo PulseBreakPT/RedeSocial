@@ -21,6 +21,9 @@ const SAY: Record<Perigo, [string, string]> = {
   chantagem: ['Não pagues nem envies mais nada', 'Isto é chantagem, e a culpa não é tua. Guarda as mensagens, denuncia, bloqueia e fala com a APAV, no 116 006.'],
   menores: ['Cuidado com esta conversa', 'Ninguém te deve pedir segredo, fotografias ou a idade. Não respondas, e conta a alguém em quem confies. SOS Criança: 116 111.'],
   ligacao: ['Esta ligação pode enganar', 'O endereço parece ser de um sítio, mas vai para outro. Não escrevas lá palavras-passe nem códigos.'],
+  dinheiro: ['Liga antes de enviares dinheiro', 'Mesmo que pareça alguém teu, telefona-lhe para o número que já tinhas. Pedir dinheiro por mensagem é uma burla muito comum.'],
+  pressao: ['Não tens de enviar nada', 'Ninguém te pode cobrar fotografias nem favores. Podes não responder, bloquear e denunciar. Se precisares de falar, a APAV atende no 116 006.'],
+  perseguicao: ['Isto pode ser perigoso para ti', 'Guarda as mensagens e conta a alguém de confiança. A APAV ajuda-te no 116 006. Se estiveres em perigo agora, liga 112.'],
   ataque: ['Não tens de ler isto', 'Podes bloquear e denunciar. A outra pessoa não fica a saber que foste tu.'],
 };
 /** A última mensagem recebida que pede cuidado. De amigos, uma zanga não conta: só o que pode ser burla ou chantagem. */
