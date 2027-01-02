@@ -76,7 +76,7 @@ const s = stylex.create({
   },
   linkOn: { backgroundColor: { default: 'transparent', ':hover': 'transparent' }, color: { default: c.ink, ':hover': c.ink }, fontWeight: 700 },
   /** O botão do menu: a peça mais escura, sempre no fundo. */ whole: { marginTop: 'auto', color: c.ink, backgroundColor: { default: c.deck2, ':hover': c.hover } },
-  nome: { whiteSpace: 'nowrap', letterSpacing: '-.02em' },
+  nome: { whiteSpace: 'nowrap', letterSpacing: '-.03em' },
   glide: { position: 'absolute', left: 0, top: 0, opacity: 0, borderRadius: 12, backgroundColor: c.deck2 },
   utilityItem: { justifySelf: 'center', color: c.muted },
   main: { minHeight: '100dvh', display: 'flex', flexDirection: 'column', marginLeft: { default: RAIL, [bp.compact]: 0 } },
@@ -106,7 +106,7 @@ const s = stylex.create({
     '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: 'light-dark(#fffffff5, #161921f5)', backdropFilter: 'blur(18px) saturate(1.7)', boxShadow: 'var(--sobe)' },
   },
   tabsHidden: { display: 'none' },
-  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, fontSize: { default: 12, '@media (max-width: 350px)': 0, [bp.short]: 0 }, fontWeight: 500, color: c.muted, textAlign: 'center' },
+  tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, /* A barra é estreita: com a letra maior, o nome cresce só até onde cabe numa linha. */ fontSize: { default: 'min(0.75rem, 3.1vw, 14px)', '@media (max-width: 350px)': 0, [bp.short]: 0 }, whiteSpace: 'nowrap', fontWeight: 500, color: c.muted, textAlign: 'center' },
   drop: { position: 'absolute', left: 0, top: 0, zIndex: -1, opacity: 0, borderRadius: 99, backgroundColor: 'var(--veu1)', pointerEvents: 'none' },
   tabOn: { color: c.link, fontWeight: 700 },
   tabIcon: { position: 'relative', display: 'block' },
@@ -138,7 +138,7 @@ function NavLink({ to, icon, label, count = 0, who, news, own }: { /** Páginas 
   const { pathname } = useLocation(), current = to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`) || !!own?.test(pathname);
   return (
     <Go data-nav data-ui-chrome to={to} {...(KEYS[to] && { 'data-dica': label, 'data-tecla': KEYS[to], 'data-lado': 'direita' })} aria-current={current ? 'page' : undefined} aria-label={newsLabel(navCountLabel(to, label, count), news)} {...(to === '/' && { onClick: (e: MouseEvent<HTMLAnchorElement>) => homeAgain(e, current) })} style={[s.link, current && s.linkOn]}>
-      <span {...stylex.props(s.tabIcon)}>{/* À espera de resposta, a cara de quem escreveu toma o lugar do ícone. */}{count > 0 && who ? <Avatar who={who} size={24} /> : <Icon as={icon} size={22} style={news && s.tabCut} />}{count > 0 ? <span aria-hidden {...stylex.props(s.tabCount)}><Roll n={count} max={99} /></span> : news && <span aria-hidden {...stylex.props(s.tabDot)} />}</span><span {...stylex.props(s.nome)}>{label}</span>
+      <span {...stylex.props(s.tabIcon)}>{/* À espera de resposta, a cara de quem escreveu toma o lugar do ícone, menos na própria página. */}{count > 0 && who && !current ? <Avatar who={who} size={24} /> : <Icon as={icon} size={22} style={news && s.tabCut} />}{count > 0 ? <span aria-hidden {...stylex.props(s.tabCount)}><Roll n={count} max={99} /></span> : news && <span aria-hidden {...stylex.props(s.tabDot)} />}</span><span {...stylex.props(s.nome)}>{label}</span>
     </Go>
   );
 }

@@ -1,8 +1,6 @@
 /* A lista das conversas. Faz parte da página e tem de estar disponível antes de abrir a primeira. */
 [data-area=mensagens] [data-separadores] > button { flex: 1 0 auto; }
 [data-area=mensagens] + div [data-corpo] { padding-top: 0; }
-/* Na própria página, o nome conta mais do que a cara de quem escreveu. */
-a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; }
 
 [data-caixa] { --chao: var(--m); min-width: 0; background: linear-gradient(var(--alvor), var(--m) 120px); }
 @media (max-width: 760px) { [data-caixa] { background: var(--m); } }
@@ -71,7 +69,8 @@ a[data-nav][href$="/mensagens"][aria-current=page] [data-cara] { display: none; 
 
 /* Com o rato, as ações ficam no lugar da hora. Com o dedo não se veem: desliza-se ou mantém-se premido. */
 .i-gestos { position: absolute; top: 50%; right: 8px; z-index: 1; translate: 0 -50%; display: flex; flex-direction: row-reverse; padding: 2px; border-radius: 99px; background: var(--hover); color: var(--ink); opacity: 0; transition: opacity .18s; }
-.i-gestos button { width: 36px; height: 36px; } .i-gestos button:hover { background: light-dark(#d5dae4, #565b68); }
+/* O menu dos três pontinhos abre-se aqui dentro, e os botões dele têm a largura deles. */
+.i-gestos button:not([role=menu] *) { width: 36px; height: 36px; } .i-gestos button:not([role=menu] *):hover { background: light-dark(#d5dae4, #565b68); }
 @media (hover: hover) and (pointer: fine) { .i-linha:hover .i-gestos, .i-fixas > li:hover .i-gestos { opacity: 1; } .i-corre:hover .i-fim { visibility: hidden; } }
 .i-gestos:focus-within, .i-gestos:has([aria-expanded=true]) { opacity: 1; }
 @media (pointer: coarse) { .i-gestos { pointer-events: none; } }

@@ -1,5 +1,5 @@
 // O que cada um fez e viu, as etiquetas que segue e a história entre dois amigos.
-import { ownerOf, as, ban, blocked, changed, friendIds, friends, groupAssociationVisible, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
+import { active, ownerOf, as, ban, blocked, changed, friendIds, friends, groupAssociationVisible, memberOf, need, person, read, seesPost, user, write, type Ctx } from './ctx';
 import { endOf, eventAssociationVisible, eventLocationVisible, eventView, seesEvent } from './events';
 import { groupView } from './groups';
 import { mutuals } from './people';
@@ -22,7 +22,7 @@ function lived(x: Ctx) {
   const d = x.db, away = put(x), all: { id: string; at: number; people: string[]; make: () => { kind: 'publicacao' | 'encontro' | 'amizade'; text: string; href: string; person: T.Person; photo?: string } }[] = [];
   for (const p of [...new Set([...d.posts.by('author', x.me), ...d.posts.by('tagged', x.me).filter(p=>canSeePostTag(x,p,x.me)&&!p.tagAsked?.includes(x.me))])]) if (p.status === 'publicado' && !p.repost && !p.chain && seesPost(x, p) && !away.post(p)) { const photo = p.sensitive || p.warn ? undefined : p.media.find((m) => m.kind === 'foto')?.id; all.push({ id: p.id, at: p.at, people: [p.author, ...p.co, ...p.tagged.filter(k=>canSeePostTag(x,p,k)&&!p.tagAsked?.includes(k))], make: () => ({ kind: 'publicacao', text: clip(p.text || p.words?.lines.join(' ') || '', 160), href: `/p/${p.id}`, person: person(x, p.author), ...(photo && { photo }) }) }); }
   for (const r of d.rsvps.by('user', x.me)) { const e = d.events.get(r.event); if (e && r.state === 'vou' && !e.cancelled && !e.days && e.at < x.now && seesEvent(x, e) && !away.event(e)) all.push({ id: e.id, at: e.at, people: [e.host, ...d.rsvps.by('event', e.id).filter((k) => k.state === 'vou' && eventAssociationVisible(x,e,k.user)).map((k) => k.user)], make: () => ({ kind: 'encontro', text: [e.name, eventLocationVisible(x,e)? e.place : ''].filter(Boolean).join(', '), href: `/eventos/${e.id}`, person: person(x, e.host) }) }); }
-  for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at && !away.has(f)) all.push({ id: f, at, people: [f], make: () => ({ kind: 'amizade', text: '', href: `/nos/${d.users.get(f)?.handle}`, person: person(x, f) }) }); }
+  for (const f of friendIds(x, x.me)) { const at = d.edges.get(`amigo:${x.me}>${f}`)?.at; if (at && !away.has(f) && active(x, d.users.get(f))) all.push({ id: f, at, people: [f], make: () => ({ kind: 'amizade', text: '', href: `/nos/${d.users.get(f)?.handle}`, person: person(x, f) }) }); }
   return all;
 }
 const yearOf = (at: number) => new Date(at).getFullYear();
@@ -74,7 +74,7 @@ export const activity = {
   /** Tudo o que se viveu, ano a ano: publicações, encontros e amizades. Dá para ver só o que se viveu com uma pessoa. */
   getTimeline: read('posts', obj({ who: opt(id), year: opt(int(2000, 3000)), after: opt(id), /** Procura no texto e nos nomes. */ q: opt(text(60)) }), (x, i) => {
     const d = x.db, away = put(x), all = lived(x);
-    const met = new Map<string, number>(); for (const k of all) for (const w of new Set(k.people)) if (w !== x.me && friends(x, x.me, w)) met.set(w, (met.get(w) ?? 0) + 1);
+    const met = new Map<string, number>(); for (const k of all) for (const w of new Set(k.people)) if (w !== x.me && friends(x, x.me, w) && active(x, d.users.get(w))) met.set(w, (met.get(w) ?? 0) + 1);
     const year = (at: number) => new Date(at).getFullYear(), rows = all.filter((k) => (!i.who || k.people.includes(i.who)) && (!i.year || year(k.at) === i.year) && (!i.q || ((m) => fold(`${m.text} ${m.person.name}`).includes(fold(i.q!)))(k.make()))).sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1)), { page, next } = cut(rows, i.after, 30);
     return { items: page.map((k) => ({ id: k.id, at: k.at, ...k.make() })), ...(next && { next }), years: [...new Set(all.map((k) => year(k.at)))].sort((a, b) => b - a), people: [...met].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w]) => person(x, w)), hidden: [...away.ids].flatMap((k) => { const p = d.posts.get(k), e = d.events.get(k); return d.users.has(k) ? [{ id: k, name: person(x, k).name }] : p && seesPost(x, p) ? [{ id: k, name: clip(p.text || p.words?.lines.join(' ') || 'Publicação', 60) }] : e && seesEvent(x, e) ? [{ id: k, name: e.name }] : []; }) };
   }),
@@ -82,7 +82,7 @@ export const activity = {
   /** Um ano em resumo, só para mim: o que vivi, com quem e quando. As pessoas vêm sem contas, para não parecer uma classificação. */
   getYear: read('posts', obj({ year: int(2000, 3000) }), (x, i) => {
     const d = x.db, all = lived(x).filter((k) => yearOf(k.at) === i.year).sort((a, b) => a.at - b.at), made = all.map((k) => ({ ...k, ...k.make() })), months = Array<number>(12).fill(0), near = new Map<string, number>(), photos: { media: T.MediaUse; by: string; at: number }[] = [];
-    for (const k of all) { months[new Date(k.at).getMonth()]!++; for (const w of new Set(k.people)) if (w !== x.me && friends(x, x.me, w)) near.set(w, (near.get(w) ?? 0) + 1); }
+    for (const k of all) { months[new Date(k.at).getMonth()]!++; for (const w of new Set(k.people)) if (w !== x.me && friends(x, x.me, w) && active(x, d.users.get(w))) near.set(w, (near.get(w) ?? 0) + 1); }
     for (const k of made) if (k.kind === 'publicacao' && k.photo) { const p = d.posts.get(k.id)!; for (const m of p.media) if (m.kind === 'foto' && photos.length < 60) photos.push({ media: { id: m.id, kind: 'foto', ...(m.alt && { alt: m.alt }), ...(m.filter && { filter: m.filter }) }, by: k.person.name, at: p.at }); }
     const short = (k: (typeof made)[number]) => ({ id: k.id, at: k.at, kind: k.kind, text: k.text, href: k.href, person: k.person, ...(k.photo && { photo: k.photo }) }), of = (kind: string) => made.filter((k) => k.kind === kind), groups = d.members.by('user', `membro:${x.me}`).filter((m) => yearOf(m.at) === i.year).map((m) => d.groups.get(m.group)).filter((g): g is T.GroupRow => !!g);
     return { year: i.year, total: all.length, months, posts: of('publicacao').filter((k) => k.person.id === x.me).length, photos, events: of('encontro').map(short).slice(-12), met: of('encontro').length, friends: of('amizade').map((k) => k.person), people: [...near].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([w]) => person(x, w)).sort((a, b) => a.name.localeCompare(b.name, 'pt')), groups: groups.slice(0, 8).map((g) => ({ id: g.id, name: g.name })), ...(made[0] && { first: short(made[0]) }), ...(made.length > 1 && { last: short(made.at(-1)!) }) };
