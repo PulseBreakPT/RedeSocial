@@ -1,7 +1,7 @@
 // Componente de recuperação: diário pseudonimizado independente de uma cópia da base.
-// Não é ativado por este módulo. O operador tem de guardar a âncora autenticada e a chave fora da cópia.
+// Quem o liga à aplicação é server/apagados.ts, e só com a configuração privada do operador. O operador tem de guardar a âncora autenticada e a chave fora da cópia.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, constants, fstatSync, fsyncSync, ftruncateSync, lstatSync, openSync, readFileSync, realpathSync, unlinkSync, writeSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 export type DeletionAnchor = { count: number; last: string };
@@ -66,7 +66,7 @@ export function selectDeletedAccounts(dir:string,key:Buffer,expected:DeletionAnc
 
 
 // Protocolo v2: intenção e confirmação são factos diferentes. Nunca interpretar uma intenção como sucesso.
-// A confirmação é responsabilidade futura de um adaptador com prova de durabilidade e limpeza; não está ligado à app.
+// A confirmação cabe a quem tem prova de durabilidade e limpeza: server/apagados.ts.
 type Phase='P'|'C';
 type PhaseState={prepared:number;confirmed?:number};
 const lifecycleInitial=(key:Buffer):DeletionAnchor=>({count:0,last:mac(key,'lusorae-erasure-lifecycle-genesis-v2')});
@@ -82,7 +82,10 @@ function advance(states:Map<string,PhaseState>,phase:Phase,t:string,at:number){
 }
 function verifyLifecycle(fd:number,key:Buffer,checkpoint?:DeletionAnchor){
  const st=regular(fd),raw=readFileSync(fd);if(raw.length!==st.size||raw.length>LIMIT)throw fail();
- const anchor=lifecycleInitial(key),states=new Map<string,PhaseState>(),value=raw.toString('utf8');
+ return {...verifyText(raw.toString('utf8'),key,checkpoint),size:raw.length};
+}
+function verifyText(value:string,key:Buffer,checkpoint?:DeletionAnchor){
+ const anchor=lifecycleInitial(key),states=new Map<string,PhaseState>();
  let checkpointMatches=checkpoint===undefined||sameAnchor(anchor,checkpoint),firstAfter:Phase|undefined;
  if(value&&!value.endsWith('\n'))throw fail();
  for(const line of value.split('\n').slice(0,-1)){
@@ -93,7 +96,7 @@ function verifyLifecycle(fd:number,key:Buffer,checkpoint?:DeletionAnchor){
   if(checkpoint){if(anchor.count===checkpoint.count)checkpointMatches=sameAnchor(anchor,checkpoint);
    if(anchor.count===checkpoint.count+1)firstAfter=phase;}
  }
- return {anchor,states,size:raw.length,checkpointMatches,firstAfter};
+ return {anchor,states,checkpointMatches,firstAfter};
 }
 export function initializeErasureLifecycle(dir:string,key:Buffer):DeletionAnchor{
  checkKey(key);const path=lifecyclePath(dir);
@@ -153,5 +156,33 @@ export function diagnoseErasureAnchor(dir:string,key:Buffer,expected:DeletionAnc
   const unanchoredCount=anchor.count-expected.count;
   if(!unanchoredCount)return {state:'coincide',pendingCount};
   return {state:'adiantado',unanchoredCount,pendingCount,...(unanchoredCount===1&&firstAfter?{singlePhase:firstAfter==='P'?'preparacao':'confirmacao'}:{})};
+ }finally{closeSync(fd);}});
+}
+/** A âncora que corresponde ao diário inteiro. Usar só depois de `diagnoseErasureAnchor` provar que a âncora guardada é um começo autêntico deste diário. */
+export function currentErasureAnchor(dir:string,key:Buffer):DeletionAnchor{
+ checkKey(key);const path=lifecyclePath(dir);
+ return locked(path,()=>{const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{return verifyLifecycle(fd,key).anchor;}finally{closeSync(fd);}});
+}
+/** Das contas indicadas, quais têm eliminação confirmada e quais só têm a intenção. Não escreve e não decide o que fazer a umas nem a outras. */
+export function erasureStates(dir:string,key:Buffer,expected:DeletionAnchor,ids:readonly string[]):{confirmed:string[];pending:string[]}{
+ checkKey(key);const path=lifecyclePath(dir);
+ return locked(path,()=>{const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{
+  const {anchor,states}=verifyLifecycle(fd,key);if(!sameAnchor(anchor,expected))throw fail();
+  const known=[...new Set(ids)].map(id=>({id,state:states.get(lifecycleToken(key,id))})).filter(k=>k.state);
+  return {confirmed:known.filter(k=>k.state!.confirmed!==undefined).map(k=>k.id),pending:known.filter(k=>k.state!.confirmed===undefined).map(k=>k.id)};
+ }finally{closeSync(fd);}});
+}
+/** Uma queda a meio de uma escrita pode deixar a última linha incompleta. Essa linha nunca foi aceite por ninguém: tira-se,
+ * mas só se tudo o que está antes for autêntico e incluir a âncora. Qualquer outra diferença continua a impedir o arranque. */
+export function dropTornErasureTail(dir:string,key:Buffer,expected:DeletionAnchor):boolean{
+ checkKey(key);const path=lifecyclePath(dir);
+ return locked(path,()=>{const fd=openSync(path,constants.O_RDWR|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+ try{
+  const st=regular(fd),raw=readFileSync(fd);if(raw.length!==st.size||raw.length>LIMIT)throw fail();
+  const whole=raw.lastIndexOf(10)+1;if(whole===raw.length)return false;
+  const good=verifyText(raw.subarray(0,whole).toString('utf8'),key,expected);if(!good.checkpointMatches)throw fail();
+  ftruncateSync(fd,whole);fsyncSync(fd);return true;
  }finally{closeSync(fd);}});
 }

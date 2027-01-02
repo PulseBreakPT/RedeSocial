@@ -25,7 +25,8 @@ export const config = {
   trustedProxyIPs: (e.TRUST_PROXY_IPS ?? '').split(',').map(s=>s.trim()).filter(Boolean), proxyPrivate: !!e.RENDER,
   port: Number(e.PORT ?? 8787), ...(bindHost && { bindHost }), url: url || `http://localhost:${e.PORT ?? 8787}`, extraOrigins: (e.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean), site: e.SITE_NAME ?? 'Lusorae', dir: e.DATA_DIR ?? './dados', web: e.WEB_DIR ?? './dist', trustProxy: on(e.TRUST_PROXY) || !!e.RENDER,
   /** Ver se as fotografias e os vídeos publicados têm nudez. Corre neste servidor. */ nudity: e.LARGO_NUDEZ !== '0', /** De quanto em quanto tempo se vê um ficheiro antigo. */ reviseEvery: undefined as number | undefined,
-  database: e.DATABASE_URL, ...(e.LARGO_DATABASE_BACKEND !== undefined && {expectedDatabaseBackend:e.LARGO_DATABASE_BACKEND}), databaseSsl: e.DATABASE_SSL !== '0', mediaInDb: e.MEDIA_DIR === undefined && !!e.DATABASE_URL, media: e.MEDIA_DIR ?? `${e.DATA_DIR ?? './dados'}/media`, maxUpload: Number(e.MAX_UPLOAD_MB ?? 100) * 1024 * 1024, quota: Number(e.QUOTA_MB ?? 2000) * 1024 * 1024,
+  database: e.DATABASE_URL, ...(e.LARGO_DATABASE_BACKEND !== undefined && {expectedDatabaseBackend:e.LARGO_DATABASE_BACKEND}), databaseSsl: e.DATABASE_SSL !== '0', mediaInDb: e.MEDIA_DIR === undefined && !!e.DATABASE_URL, media: e.MEDIA_DIR ?? `${e.DATA_DIR ?? './dados'}/media`, maxUpload: Number(e.MAX_UPLOAD_MB ?? 100) * 1024 * 1024, quota: Number(e.QUOTA_MB ?? 500) * 1024 * 1024,
+  erasureDir: e.LUSORAE_ERASURE_DIR as string | undefined, erasureKey: e.LUSORAE_ERASURE_KEY as string | undefined, /** Só na primeira vez: cria o registo do que foi apagado. */ erasureInit: e.LUSORAE_ERASURE_INIT === '1',
   backupDir: e.LARGO_BACKUP_DIR, backupKey: e.LARGO_BACKUP_KEY, otpKey: e.LARGO_OTP_KEY, totpKey: e.LARGO_TOTP_KEY,
   admin: e.ADMIN_CONTACT?.toLowerCase(), allowFirstAdmin: false, limits: e.RATE_LIMITS !== '0',
   ...(e.LUSORAE_PUBLIC_ROOT_LANDING!==undefined&&{publicRootLanding:e.LUSORAE_PUBLIC_ROOT_LANDING}),
@@ -37,7 +38,7 @@ export const config = {
   ice:e.STUN_URL?[{urls:e.STUN_URL}]:stunFrom(turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET)),
   turn:turnConfig(e.TURN_URL,e.TURN_SHARED_SECRET),
 };
-export type Config = Omit<typeof config,'childSafetyAlerts'> & {childSafetyAlerts?: boolean;reviewPrefix?: true};
+export type Config = Omit<typeof config,'childSafetyAlerts'|'erasureDir'|'erasureKey'|'erasureInit'> & {erasureDir?: string|undefined;erasureKey?: string|undefined;erasureInit?: boolean;childSafetyAlerts?: boolean;reviewPrefix?: true};
 
 // A expectativa é independente da ligação: não escolhe nem migra a base, apenas confirma a intenção.
 export class DatabaseBackendError extends Error {

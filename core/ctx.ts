@@ -293,6 +293,13 @@ export function notify(x: Ctx, to: string, kind: T.NoticeKind, o: { href: string
 }
 export const changed = (x: Ctx, to: string[], ...topics: T.Topic[]) => x.env.emit([...new Set(to)], { t: 'mudou', topics });
 
+/** Quem via uma destas publicações e deixou de ver recebe ordem para refrescar. Chama-se depois da mudança, com as linhas de antes.
+ * A ordem não diz o que mudou nem quem mudou, e só chega a aparelhos ligados: os outros perguntam tudo de novo quando voltarem. */
+export function shut(x: Ctx, before: readonly T.PostRow[]) {
+  const moved = before.map((was) => [was, x.db.posts.get(was.id)] as const).filter(([was, now]) => was !== now); if (!moved.length) return;
+  changed(x, x.db.users.all().filter((u) => u.id !== x.me && x.env.online(u.id)).filter((u) => { const y = as(x, u.id); return moved.some(([was, now]) => seesPost(y, was) && !(now && seesPost(y, now))); }).map((u) => u.id), 'posts', 'notices');
+}
+
 // ---------- limites de abuso ----------
 const hits = new WeakMap<Db, Map<string, number[]>>();
 const REACH = new Set(['pedido', 'segue', 'desconhecidos', 'convite', 'conversa-pessoas', 'reencaminhar', 'evento']);

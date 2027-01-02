@@ -13,7 +13,7 @@ npm run dev      # http://localhost:5173
 npm run check    # tipos, testes, compilação e orçamento de tamanho
 ```
 
-Precisa de Node 22 ou mais recente.
+Precisa de Node 22 ou mais recente. O servidor precisa também de `ffmpeg` para aceitar vídeos e áudios: é com ele que lhes tira a localização. Ver [continuidade e recolhas](docs/seguranca/continuidade-e-recolhas.md).
 
 ## Publicar no GitHub Pages
 

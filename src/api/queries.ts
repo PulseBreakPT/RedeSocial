@@ -10,8 +10,13 @@ import type { AuthName } from '../../core/auth';
 export type Failure = Error & { code?: string; offline?: boolean };
 type Args<I> = I extends void ? [] : undefined extends I ? [I?] : [I];
 
+const CLOSES = new Set<string>(['getPost', 'getComments', 'getThread'] satisfies OpName[]);
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: (e) => { if ((e as Failure).code === 'entrar') void queryClient.invalidateQueries({ queryKey: ['auth'] }); } }),
+  queryCache: new QueryCache({ onError: (e, of) => {
+    const { code } = e as Failure; if (code === 'entrar') void queryClient.invalidateQueries({ queryKey: ['auth'] });
+    // O autor apagou ou fechou: a cópia que ainda estava em memória não fica no ecrã.
+    if ((code === 'nada' || code === 'proibido') && CLOSES.has(of.queryKey[1] as string) && of.state.data !== undefined) of.setState({ ...of.state, data: undefined, dataUpdatedAt: 0 });
+  } }),
   defaultOptions: { queries: { staleTime: 60_000, gcTime: 15 * 60_000, refetchOnWindowFocus: false, networkMode: 'always', retry: (n, e) => n < 2 && !!(e as Failure).offline }, mutations: { networkMode: 'always' } },
 });
 

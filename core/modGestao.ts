@@ -2,7 +2,7 @@
 import { reportDecisionEmail } from './emailTemplates';
 import { staffAllowed, eligibleCaseAssignee, currentCaseAssignee } from './staffAccess';
 import { deadlineFor } from './adminConfig';
-import { ownerOf, ban, blocked, changed, has, limit, need, notify, person, read, audit, as, seesPost, write } from './ctx';
+import { ownerOf, ban, blocked, changed, has, limit, need, notify, person, read, audit, as, seesPost, shut, write } from './ctx';
 import { tombstone } from './messagePrivacy';
 import { endRoom } from './rooms';
 import { erasePost } from './people';
@@ -32,7 +32,7 @@ export const mod = {
     if (i.do === 'sensivel') { if (r.what !== 'publicacao') ban('Só publicações podem ser marcadas como sensíveis.'); const p = need(x.db.posts.get(r.target)); previous = { flag: !!p.sensitive }; x.db.posts.patch(r.target, { sensitive: true }); }
     if (i.do === 'remover') {
       const d = x.db; if (VEDA.includes(r.reason)) veda(x, filesOf(x, r), true);
-      if (r.what === 'publicacao') { const p = need(d.posts.get(r.target)); previous = { status: p.status, reason: p.reason }; if (p.status === 'removido') ban('Esta publicação já está removida.'); d.posts.patch(r.target, { status: 'removido', reason: i.why }); }
+      if (r.what === 'publicacao') { const p = need(d.posts.get(r.target)); previous = { status: p.status, reason: p.reason }; if (p.status === 'removido') ban('Esta publicação já está removida.'); d.posts.patch(r.target, { status: 'removido', reason: i.why }); shut(x, [p]); }
       if (r.what === 'comentario') { const c = need(d.comments.get(r.target)); previous = { flag: !!c.hidden }; d.comments.patch(c.id, { hidden: true }); }
       if (r.what === 'historia') { const h = need(d.stories.get(r.target)); previous = { flag: !!h.removed }; d.stories.patch(h.id, { removed: true }); }
       if (r.what === 'mensagem') { const m = need(d.messages.get(r.target)); if (m.deleted) ban('Esta mensagem já foi apagada.'); d.messages.patch(m.id,tombstone); d.reactions.by('target',m.id).forEach(a=>d.reactions.del(a.id)); const c = d.chats.get(m.chat); if (c) changed(x, d.chatMembers.by('chat', c.id).map(a => a.user), 'chats'); }
