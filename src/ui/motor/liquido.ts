@@ -2,9 +2,13 @@
 // Nada disto mexe no que os componentes desenham: são atributos e variáveis, e meia dúzia de regras em liquido.css.
 import { still } from '../motion';
 import { rich } from './spring';
+import { cabe, carrega, larga, paira, pinga, segue, solta } from './tona';
 
 type Kind = 'agua' | 'fio' | '';
 const known = new WeakMap<Element, Kind>();
+const deAgua = new WeakMap<Element, boolean>();
+/** Se este botão é de água, como a barra de baixo. Só se pergunta uma vez a cada um. */
+const tona = (el: HTMLElement) => { let k = deAgua.get(el); if (k === undefined) deAgua.set(el, k = cabe(el)); return k && !still() && rich(); };
 /** O que esta peça aguenta: uma gota, se for um botão com forma e sem outro desenho por cima; uma linha, se for uma ligação sublinhada. */
 export function kindOf(el: HTMLElement): Kind {
   const look = getComputedStyle(el), r = el.getBoundingClientRect();
@@ -20,19 +24,23 @@ export const jelly = (w: number, h: number): Keyframe[] => { const x = Math.min(
 const target = (e: Event) => (e.target as Element).closest?.<HTMLElement>('button, a[href], [role=menuitem], [role=option]');
 let wet: HTMLElement | undefined;
 const place = (el: HTMLElement, e: PointerEvent) => { const p = reach(el.getBoundingClientRect(), e.clientX, e.clientY); el.style.setProperty('--ax', `${p.x.toFixed(1)}px`); el.style.setProperty('--ay', `${p.y.toFixed(1)}px`); el.style.setProperty('--ar', `${p.far.toFixed(1)}px`); return p; };
-function dry(e: PointerEvent) { const el = wet; wet = undefined; if (!el) return; const r = el.getBoundingClientRect(); if (el.dataset.agua !== undefined) { place(el, e); el.dataset.agua = ''; } else el.style.setProperty('--fl', e.clientX > r.left + r.width / 2 ? '100%' : '0%'); }
+function dry(e: PointerEvent) { const el = wet; wet = undefined; if (!el) return; larga(el); const r = el.getBoundingClientRect(); if (el.dataset.agua !== undefined) { place(el, e); el.dataset.agua = ''; } else el.style.setProperty('--fl', e.clientX > r.left + r.width / 2 ? '100%' : '0%'); }
 function over(e: PointerEvent) {
   if (e.pointerType !== 'mouse') return; const el = target(e); if (el === wet) return; dry(e); if (!el || (el as HTMLButtonElement).disabled || still() || !rich()) return;
-  let kind = known.get(el); if (kind === undefined) { kind = kindOf(el); known.set(el, kind); } if (!kind) return; wet = el;
+  let kind = known.get(el); if (kind === undefined) { kind = kindOf(el); known.set(el, kind); } const sobe = tona(el); if (!kind && !sobe) return; wet = el; if (sobe) paira(el, e.clientX); if (!kind) return;
   if (kind === 'fio') { const r = el.getBoundingClientRect(); el.style.setProperty('--fl', e.clientX > r.left + r.width / 2 ? '100%' : '0%'); el.dataset.fio = ''; return; }
   // Primeiro a gota fica do lado por onde o rato entrou; só depois cresce.
   if (!el.dataset.agua) { el.style.setProperty('--ab', `-${getComputedStyle(el).borderTopWidth}`); el.dataset.agua = ''; place(el, e); void getComputedStyle(el, '::after').clipPath; } el.dataset.agua = 'cheia';
 }
 function up(e: PointerEvent) {
-  const el = target(e); if (!el || still() || (el as HTMLButtonElement).disabled || !el.animate || el.closest('[data-abas], .lm') || el.matches('[role=switch]')) return; const r = el.getBoundingClientRect(); if (!r.width || r.width > 420 || r.height > 72 || !parseFloat(getComputedStyle(el).borderTopLeftRadius)) return;
+  const el = target(e); if (!el || still() || (el as HTMLButtonElement).disabled || !el.animate || el.closest('[data-abas], .lm') || el.matches('[role=switch]')) return; if (el.dataset.tona !== undefined) return; const r = el.getBoundingClientRect(); if (!r.width || r.width > 420 || r.height > 72 || !parseFloat(getComputedStyle(el).borderTopLeftRadius)) return;
   el.animate(jelly(r.width, r.height), { duration: 460, easing: 'ease-out' });
 }
+const down = (e: PointerEvent) => { const el = e.isPrimary && e.button === 0 ? target(e) : undefined; if (el && !(el as HTMLButtonElement).disabled && tona(el)) carrega(el, e.clientX); };
+const move = (e: PointerEvent) => { if (!e.isPrimary) return; segue(e.clientX); if (wet && e.pointerType === 'mouse' && wet.dataset.tona !== undefined) paira(wet, e.clientX); };
+/** Um clique sem ponteiro veio do teclado ou de um leitor de ecrã. */
+const key = (e: MouseEvent) => { if (e.detail || !e.isTrusted) return; const el = target(e); if (el && !(el as HTMLButtonElement).disabled && tona(el)) pinga(el); };
 export function startLiquid() {
-  const quiet = { passive: true, capture: true } as const; addEventListener('pointerup', up, quiet); if (!matchMedia('(any-hover: hover)').matches) return;
+  const quiet = { passive: true, capture: true } as const; addEventListener('pointerdown', down, quiet); addEventListener('pointermove', move, quiet); addEventListener('pointerup', (e) => { up(e); solta(); }, quiet); addEventListener('pointercancel', () => solta(false), quiet); addEventListener('click', key, quiet); if (!matchMedia('(any-hover: hover)').matches) return;
   addEventListener('pointerover', over, quiet); document.documentElement.addEventListener('pointerleave', dry, { passive: true });
 }

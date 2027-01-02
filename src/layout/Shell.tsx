@@ -114,7 +114,7 @@ const s = stylex.create({
   tabOn: { color: c.link, fontWeight: 600 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
-  quietPill: { backgroundColor: c.hover, color: c.second }, tabCount: { position: 'absolute', top: -6, left: 15, minWidth: 18, height: 18, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
+  quietPill: { backgroundColor: c.hover, color: c.second }, tabFace: { marginBlock: -1 }, tabCount: { position: 'absolute', /* Fica sempre dentro da barra: com um menu aberto por cima, o que saísse era cortado. */ top: -2, left: 16, minWidth: 18, height: 18, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 25px 3px, #0000 calc(100% - .5px), #000)' }, newsDot: { flexShrink: 0, width: 8, height: 8, marginRight: 8, borderRadius: '50%', backgroundColor: c.link }, newsRail: { position: 'absolute', right: 6, top: 8, marginRight: 0 }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
   fabDrop: { width: 48, height: 48, borderRadius: 24, boxShadow: 'var(--brilho)' },
   fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
@@ -192,14 +192,16 @@ function SideNav({ news, menu, onMenu }: { news: boolean; menu: boolean; onMenu:
         <NavLink to="/explorar" icon={Compass} label={t('Explorar')} own={/^\/(videos|diretos)$/} />
         <NavLink to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} who={count.writer} />
       </div>
-      <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={(e) => onMenu(e.currentTarget)} {...stylex.props(s.link, s.whole)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span>{t('Menu')}</span></button>
+      <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} onClick={(e) => onMenu(e.currentTarget)} {...stylex.props(s.link, s.whole)}><span {...stylex.props(s.tabIcon, s.tabFace)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span>{t('Menu')}</span></button>
     </nav>
   );
 }
 
 /** A barra de baixo. Uma gota fica por trás do sítio onde estás e corre até ao seguinte, ou até ao botão do menu que está aberto. */
 function Tabs({ children, ...rest }: HTMLAttributes<HTMLElement>) {
-  const { box, pill } = useGlide<HTMLElement>(':scope > [aria-current]', ':scope > [aria-expanded=true]');
+  const { box, pill, place } = useGlide<HTMLElement>(':scope > [aria-current]', ':scope > [aria-expanded=true]');
+  // A água levanta o sítio onde estás, e a mancha por trás dele acompanha.
+  useEffect(() => { const eye = new MutationObserver(() => place(false)); eye.observe(box.current!, { attributes: true, attributeFilter: ['data-mare', 'data-junta'] }); return () => eye.disconnect(); }, [box, place]);
   // A água chega depois da página; até lá, e sem ela, a barra é uma pastilha lisa.
   useEffect(() => { if (saving() || typeof ResizeObserver === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('clip-path', 'path("M0 0Z")')) return; let end: (() => void) | undefined, on = true; void import('../ui/motor/mare').then((m) => { if (on && box.current) end = m.mare(box.current); }, () => {}); return () => { on = false; end?.(); }; }, [box]);
   return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /><svg data-gota data-margem width={0} height={0} style={{ position: 'absolute' }} aria-hidden><path /></svg></nav>;
@@ -288,7 +290,7 @@ function Workspace() {
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
         <IconButton label={t('Criar')} icon={Plus} size={24} style={[s.fab, s.fabDrop]} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
-        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => openMenu(e.currentTarget)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span data-rotulo>{t('Menu')}</span></button>
+        <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => openMenu(e.currentTarget)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon, s.tabFace)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span data-rotulo>{t('Menu')}</span></button>
       </Tabs>}
       {menu && tudo && <tudo.Tudo at={menu} onClose={() => setMenu(undefined)} onSignOut={signOut} />}
       {talk && <Guard><talk.Talk count={count.messages} slim={!!dock} /></Guard>}{dock && <Guard><dock.ChatDock ids={chats} /></Guard>}

@@ -2,6 +2,11 @@
 [data-agua] { isolation: isolate; }
 [data-agua]::after { content: ''; position: absolute; z-index: -1; inset: var(--ab, 0); border-radius: inherit; pointer-events: none; background: currentColor; opacity: .13; clip-path: circle(0 at var(--ax) var(--ay)); transition: clip-path 340ms cubic-bezier(.3,.3,.1,1); }
 [data-agua='cheia']::after { clip-path: circle(var(--ar) at var(--ax) var(--ay)); transition-duration: 460ms; }
+/* O corpo de um botão enquanto a água mexe: herda a cor e a luz dele, e leva a gota consigo. */
+[data-tona] { isolation: isolate; }
+.lq-tona { position: absolute; z-index: -1; display: block; margin: 0; pointer-events: none; background: inherit; background-clip: border-box !important; } .lq-tona > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; } .lq-tona path { transition: stroke 220ms; } .lq-tona > svg:not([data-volta]) { -webkit-mask: linear-gradient(#000 30%, #0000 60%); mask: linear-gradient(#000 30%, #0000 60%); }
+[data-tona][data-agua]::after { display: none; } [data-agua] > .lq-tona::after { content: ''; position: absolute; inset: 0; background: currentColor; opacity: .13; clip-path: circle(0 at var(--ax) calc(var(--ay) + 9px)); transition: clip-path 340ms cubic-bezier(.3,.3,.1,1); }
+[data-agua='cheia'] > .lq-tona::after { clip-path: circle(var(--ar) at var(--ax) calc(var(--ay) + 9px)); transition-duration: 460ms; }
 /* A linha entra do lado do rato e escorre para onde ele sai. */
 [data-fio] { background: linear-gradient(currentColor, currentColor) var(--fl, 0%) 100% / 0 1.5px no-repeat; transition: background-size 340ms cubic-bezier(.3,.3,.1,1); } [data-fio]:hover { text-decoration-color: #0000 !important; background-size: 100% 1.5px; }
 
@@ -10,7 +15,8 @@
 /* A margem da água: um risco fino que acompanha o contorno. O sítio onde estás sobe com ela. */
 [data-margem] { position: absolute; z-index: 1; inset: -14px 0 0; width: 100%; height: calc(100% + 14px); overflow: visible; fill: none; stroke: var(--risca); stroke-width: 1; }
 [data-abas]:not([data-mare]) [data-margem], [data-abas][data-junta] [data-margem] { display: none; }
-[data-abas] > :is(a, button) > * { transition: translate 460ms cubic-bezier(.16,1,.3,1); } [data-abas][data-mare]:not([data-junta]) > :is([aria-current], [aria-expanded=true]) > * { translate: 0 -4px; }
+[data-abas] > :is(a, button) > * { transition: translate 460ms cubic-bezier(.16,1,.3,1); } [data-abas][data-mare]:not([data-junta]) > :is([aria-current], [aria-expanded=true]) > * { translate: 0 -3px; }
+/* O ícone sobe 3 e a mancha 6: ficam 5 pontos em cima e 5 em baixo. */ [data-abas][data-mare]:not([data-junta]) > span[data-gota] { --sobe: 6px; }
 /* Um número novo pinga do ícone. */
 @keyframes lq-pingo { from { scale: 0; translate: -8px 8px; } 55% { scale: 1.1 1.25; } 78% { scale: 1.1 .9; } } @media (prefers-reduced-motion: no-preference) { html:not([data-calmo='1']) [data-abas] [data-conta] { animation: lq-pingo 460ms ease-out; } }
 

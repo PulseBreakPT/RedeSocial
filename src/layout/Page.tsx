@@ -20,7 +20,7 @@ const s = stylex.create({
   frame: { flexShrink: 0, color: c.ink },
   frameOff: { display: { default: 'block', [bp.compact]: 'none' } },
   head: { width: '100%', maxWidth: WIDE, color: c.ink, marginInline: 'auto', paddingInline: PAD, paddingTop: { default: 12, [bp.phone]: 4, [bp.short]: 0 }, paddingBottom: 12 },
-  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -12 }, paddingBottom: { default: 8, [bp.phone]: 8 } },
+  headTabs: { paddingBottom: 0 }, tabRow: { display: 'flex', alignItems: 'center', gap: 4 }, tabEnd: { flexShrink: 0, marginRight: { default: 0, [bp.phone]: -12 }, paddingBottom: { default: 8, [bp.phone]: 4 } },
   // Quando o título e os botões não cabem lado a lado, os botões descem inteiros.
   top: { display: 'flex', flexWrap: { default: 'nowrap', [bp.phone]: 'wrap' }, alignItems: 'center', justifyContent: 'space-between', gap: { default: 12, [bp.phone]: 8 }, minHeight: { default: 40, [bp.phone]: 40, [bp.short]: 40 } },
   // Capa: ocupa a entrada toda, por trás da barra. O resto está em entrada.css, que só chega com as páginas que a têm.
