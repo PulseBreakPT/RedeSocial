@@ -1,9 +1,9 @@
-.lus-legal-changes{display:grid;gap: 8px;padding: 24px;border:1px solid light-dark(#e9ecf1,#1d2027);border-radius:16px;background:light-dark(#f8f9fb,#111318);min-width:0;overflow-wrap:anywhere;scroll-margin-block-start:12px}
+.lus-legal-changes{display:grid;gap: 8px;padding: 24px;border:1px solid light-dark(#d5ddec,#2e3547);border-radius:16px;background:light-dark(#f8f9fb,#111318);min-width:0;overflow-wrap:anywhere;scroll-margin-block-start:12px}
 .lus-legal-changes h2{font-size:20px;font-weight:700;line-height:1.25}
 .lus-legal-version{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .lus-legal-change{display:grid;gap: 8px;padding: 8px;border-radius:12px;background:light-dark(#fff,#0d0e12)}
 .lus-legal-change h3{font-size:16px;font-weight:700}
 .lus-legal-change>a{color:light-dark(#2a5cea,#a0b6f6);text-decoration:underline}
-.lus-legal-diff{display:grid;gap: 8px;padding-block-start: 8px;border-top:1px solid light-dark(#e9ecf1,#1d2027)}
+.lus-legal-diff{display:grid;gap: 8px;padding-block-start: 8px;border-top:1px solid light-dark(#d5ddec,#2e3547)}
 .lus-legal-diff summary{cursor:pointer;color:light-dark(#2a5cea,#a0b6f6);min-height: 44px;padding-block: 8px}
 @media (max-width: 640px) { .lus-legal-changes { padding: 16px; } }

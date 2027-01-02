@@ -102,7 +102,7 @@ export function Poll({ id, poll, pals = 0 }: { id: string; poll: NonNullable<Pos
         const pct = `${poll.total ? Math.round((o.votes / poll.total) * 100) : 0}%`, mine = poll.mine.includes(o.id) || sel.includes(o.id);
         const row = (
           <button key={o.id} type="button" aria-pressed={mine} disabled={poll.closed} onClick={() => { if (poll.multi && !done) setSel(sel.includes(o.id) ? sel.filter((x) => x !== o.id) : [...sel, o.id]); else if (!poll.mine.includes(o.id)) vote.mutate({ id, options: poll.multi ? [...poll.mine, o.id] : [o.id] }); else if (poll.multi) vote.mutate({ id, options: poll.mine.filter((x) => x !== o.id) }); }} {...stylex.props(s.option, mine && s.mine)}>
-            {shown && poll.total >= 10 && <span data-enche {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{poll.total < 10 ? o.votes : pct}</Figure>}
+            {shown && poll.total >= 10 && <span data-enche data-onda={o.votes > 0 && o.votes < poll.total ? '' : undefined} {...stylex.props(s.fill(pct), mine && s.fillMine)} />}<span {...stylex.props(s.above)}>{o.label}</span>{shown && <Figure style={s.pct}>{poll.total < 10 ? o.votes : pct}</Figure>}
           </button>
         );
         return o.drop ? <span key={o.id} {...stylex.props(s.added)}>{row}<IconButton label={t('Tirar a opção {name}', { name: o.label })} icon={X} size={18} disabled={drop.isPending} onClick={() => drop.mutate({ id, option: o.id })} /></span> : row;

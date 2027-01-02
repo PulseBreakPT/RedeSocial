@@ -41,6 +41,7 @@ import './plus.css';
 import { offerCare } from './Amparo';
 import { readRules, sureToSay, sureToShow } from './cuidado';
 import { Again, Also, type Place } from './publicar/Alem';
+import { Percebi } from './publicar/Percebi';
 
 const MAX = 5000;
 const s = stylex.create({
@@ -179,6 +180,10 @@ export function Composer({ start, group, daily: today, asked, quote, draft: old,
         {plain && !text && !items.length && !!drafts?.items.length && <div><Button small icon={Save} onClick={() => show((end) => <Dialog title={t('Rascunhos')} onClose={end}><ul>{drafts.items.map((p) => <Row key={p.id} flat title={clip(p.text || p.words?.lines.join(' ') || t('Fotografia ou vídeo'), 90)} sub={ago(p.at)} onClick={() => { end(); closeComposer(); setTimeout(() => openComposer('texto', { draft: p })); }} />)}</ul></Dialog>)}>{t('Continuar um rascunho ({n})', { n: drafts.items.length })}</Button></div>}
         {daily && <div {...stylex.props(s.quote)}><Text kind="strong">{t(daily)}</Text></div>}
         <Write ref={field} label={t('Texto da publicação')} placeholder={fim ? t('Então, como correu?') : daily ? t('A tua resposta') : quote ? t('O que dizes sobre isto?') : options ? t('Faz a tua pergunta') : words ? t('Legenda do vídeo (opcional)') : t('O que contas?')} autoFocus={!words} value={text} maxLength={MAX} onChange={setText} style={[s.text, text.length > 160 && s.long]} />
+        {!edit && !after && !daily && !quote && !reel && !words && !veil && !parts.length && <Percebi text={text} skip={[...(options ? ['sondagem' as const, 'pergunta' as const] : []), ...(event ? ['encontro' as const] : []), ...(question ? ['pergunta' as const, 'sondagem' as const] : [])]} onTake={(k) => {
+          if (k.kind === 'sondagem') setOptions(k.options); else if (k.kind === 'pergunta') setQuestion(true);
+          else void import('./event-form').then((m) => m.openEventForm({ start: k.at, ...(k.name && { name: k.name }), group, done: (id) => void rpc('getEvent', { id }).then((e) => { if (activeEdit()) setEvent({ id, name: e.name }); }, () => {}) }));
+        }} />}
         {options && !edit && (
           <Stack gap={8}>
             {options.map((o, i) => <div key={i} {...stylex.props(s.option)}><Field label={t('Opção {n}', { n: i + 1 })} value={o} maxLength={60} style={s.grow} onChange={(e) => setOptions(options.map((x, k) => (k === i ? e.target.value : x)))} />{options.length > 2 && <IconButton label={t('Tirar opção {n}', { n: i + 1 })} icon={X} onClick={() => setOptions(options.filter((_, k) => k !== i))} />}</div>)}

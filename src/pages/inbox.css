@@ -2,8 +2,8 @@
 [data-area=mensagens] [data-separadores] > button { flex: 1 0 auto; }
 [data-area=mensagens] + div [data-corpo] { padding-top: 0; }
 
-[data-caixa] { --chao: var(--m); min-width: 0; background: linear-gradient(var(--alvor), var(--m) 120px); }
-@media (max-width: 760px) { [data-caixa] { background: var(--m); } }
+[data-caixa] { --chao: var(--m); min-width: 0; background: linear-gradient(#0000, var(--m) 160px); }
+@media (max-width: 760px) { [data-caixa] { border-radius: 24px 24px 0 0; background: var(--m); box-shadow: inset 0 1px var(--borda), 0 0 0 1px var(--risca), 0 -12px 32px -20px var(--s3); } }
 [data-topo-caixa] { flex: none; min-width: 0; color: var(--t); }
 .i-topo, .i-vistas { display: none; }
 .i-procura { display: flex; align-items: center; gap: 4px; padding: 8px 12px 8px 16px; } .i-procura > label { flex: 1; min-width: 0; }
@@ -90,7 +90,7 @@
 
 /* Sem conversa aberta: começar uma, ver quem está por cá e responder a quem espera. */
 .i-sala { display: grid; align-content: center; gap: 12px; width: 100%; max-width: 840px; min-height: 100%; margin: 0 auto; padding: 16px; }
-[data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: var(--m); }
+[data-corpo] [data-peca~=caixa], [data-mesa]:has(> [data-corpo] > [data-peca~=caixa]) { border-radius: 0; background: none; box-shadow: none; }
 [data-nenhuma] { overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--mesa); color: light-dark(#0f1117, #fff); }
 .i-abre { padding: 24px; border-radius: 24px; background: var(--realce); color: var(--t); box-shadow: var(--pousa); }
 .i-abre > div:first-child { display: flex; align-items: center; gap: 12px; } .i-abre h2 { font: 700 31px/1.1 Manrope, 'DM Sans', system-ui, sans-serif; letter-spacing: -.045em; } .i-abre p { margin-top: 4px; color: var(--t2); font-size: 16px; }

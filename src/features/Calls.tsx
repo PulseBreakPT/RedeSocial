@@ -23,6 +23,7 @@ import { Faces } from '../ui/Faces';
 import { Sr } from '../ui/kit';
 import { Menu, type Items } from '../ui/Menu';
 import { RowsSkeleton } from '../ui/Skeleton';
+import { doSino, pinga } from '../ui/gota';
 import { toast } from '../ui/toast';
 import { call, joined, ringing, wish } from './call-state';
 import { ChatFace } from './ChatFace';
@@ -130,12 +131,13 @@ function Ended({ x, onClose }: { x: Over; onClose: () => void }) {
   const navigate = useNavigate(), [stay, setStay] = useState(false); useEffect(() => { if (stay) return; const k = setTimeout(onClose, 9000); return () => clearTimeout(k); }, [stay]); // eslint-disable-line react-hooks/exhaustive-deps
   return <section role="status" aria-label={t('Chamada terminada')} className="u-fim" onPointerEnter={() => setStay(true)} onPointerLeave={() => setStay(false)} onFocus={() => setStay(true)} onBlur={() => setStay(false)}><Round label={t('Fechar')} icon={X} onClick={onClose} />{x.who.length === 1 ? <Avatar who={x.who[0]!} size={80} /> : <Faces who={x.who} size={48} />}<strong>{x.title}</strong><small>{t('Falaram durante {time}', { time: span(x.secs ?? 0) })}</small>{x.chat && <div><button type="button" onClick={() => { onClose(); call({ kind: 'chamada', chat: x.chat!, video: x.video }); }}>{t('Ligar outra vez')}</button><button type="button" onClick={() => { onClose(); void navigate(`/mensagens/${x.chat}`); }}>{t('Escrever')}</button></div>}</section>;
 }
+const cai = pinga(doSino);
 function Ringing({ id }: { id: string }) {
   const { data: room } = useGetIf(id, 'getRoom', { id }), me = useMe(); const loud = me.settings.som && (me.settings.sossego ?? 0) < Date.now(); useEffect(() => (loud ? ring() : undefined), [loud]); useEffect(() => { const k = setTimeout(() => ringing.set(null), 45_000); return () => clearTimeout(k); }, [id]); useEffect(() => { if (room?.ended) ringing.set(null); }, [room?.ended]);
   const [say, setSay] = useState(false); if (!room || room.ended) return null; const caller = room.host;
   // Recusar com uma palavra: a pessoa fica a saber porquê, sem ter de ir às mensagens.
   const answer = async (text: string) => { ringing.set(null); fire('declineCall', { id }); try { await rpc('sendMessage', { chat: room.chat ?? (await rpc('openChat', { who: caller.id })).id, text }); toast(t('A mensagem já seguiu para {name}.', { name: firstName(caller.name) })); } catch (e) { toast((e as Error).message); } };
-  return <section data-breu role="alertdialog" aria-label={t('{name} está a ligar', { name: caller.name })} className={`u-toca ${tint(caller.tone)}`}><span className="u-pulsa"><i /><i /><span><Avatar who={caller} size={128} /></span></span><strong>{caller.name}</strong><small><Icon as={room.video ? Video : Phone} size={18} />{room.video ? t('Videochamada') : t('Chamada de voz')}</small>
+  return <section ref={cai} data-breu role="alertdialog" aria-label={t('{name} está a ligar', { name: caller.name })} className={`u-toca ${tint(caller.tone)}`}><span className="u-pulsa"><i /><i /><span><Avatar who={caller} size={128} /></span></span><strong>{caller.name}</strong><small><Icon as={room.video ? Video : Phone} size={18} />{room.video ? t('Videochamada') : t('Chamada de voz')}</small>
     {say && <span role="group" aria-label={t('Responder com uma mensagem')} className="u-frases">{[t('Já te ligo!'), t('Agora não me dá jeito. Ligo-te mais logo.'), t('Podes mandar mensagem?')].map((x) => <button key={x} type="button" onClick={() => void answer(x)}>{x}</button>)}</span>}
     <span className="u-escolhas"><Act label={t('Recusar')} short={t('Recusar')} icon={PhoneOff} tone="nao" onClick={() => { ringing.set(null); fire('declineCall', { id }); }} /><Act label={t('Responder com uma mensagem')} short={t('Mensagem')} icon={MessageSquareReply} aria-expanded={say} onClick={() => setSay(!say)} /><Act label={t('Atender')} short={t('Atender')} icon={room.video ? Video : Phone} tone="sim" onClick={() => { ringing.set(null); void enter({ room: id, key: Date.now() }); }} /></span></section>;
 }

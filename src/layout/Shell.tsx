@@ -9,6 +9,7 @@ import { usePending } from '../ui/ask';
 import type { Chat, Person } from '../../core/types';
 import { useAuth, useAuthDo, useGet, useGetIf, useMe, useOnline } from '../api/queries';
 import { BRAND } from '../brand';
+import { Agua } from '../ui/Agua';
 import { Mark, Wordmark } from '../ui/Mark';
 import { joined, ringing, wish } from '../features/call-state';
 import { docks, useOpenChats } from '../features/dock-state';
@@ -62,7 +63,7 @@ const wide = { default: 'flex', [bp.compact]: 'none' } as const;
 const NOTCH = 'env(safe-area-inset-left)', RAIL = 'calc(72px + env(safe-area-inset-left))';
 const s = stylex.create({
   skip: { position: 'fixed', left: 16, top: { default: -160, ':focus': 16 }, zIndex: 50, padding: 12, borderRadius: 12, backgroundColor: c.act, color: c.onAct, fontWeight: 600 },
-  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, boxSizing: 'border-box', width: RAIL, paddingLeft: NOTCH, paddingTop: 'env(safe-area-inset-top)', display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', backgroundColor: c.deck, backgroundImage: 'linear-gradient(var(--alvor), transparent 360px)', color: c.ink },
+  side: { viewTransitionName: 'lado', position: 'fixed', insetBlock: 0, left: 0, zIndex: 6, boxSizing: 'border-box', width: RAIL, paddingLeft: NOTCH, paddingTop: 'env(safe-area-inset-top)', display: wide, flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none', color: c.ink },
   brand: { display: 'grid', placeItems: 'center', flexShrink: 0, minHeight: { default: 72, [bp.short]: 56 } },
   word: { fontFamily: font.big, fontWeight: 700, fontSize: 25, letterSpacing: '-.05em', lineHeight: 1 },
   nav: { position: 'relative', flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingInline: 4, paddingBottom: 12 },
@@ -83,7 +84,7 @@ const s = stylex.create({
   mainFixed: { height: '100dvh', minHeight: 0, overflow: 'hidden' },
   // Uma conversa aberta no telemóvel fica com o ecrã todo; volta-se atrás pela seta dela.
   barAway: { display: { default: 'block', [bp.phone]: 'none' } }, mainTalk: { paddingTop: { default: 0, [bp.phone]: 'env(safe-area-inset-top)' } },
-  bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', backgroundColor: c.deck, color: c.ink },
+  bar: { viewTransitionName: 'barra', position: 'sticky', top: 0, zIndex: 5, flexShrink: 0, paddingTop: 'env(safe-area-inset-top)', color: c.ink },
   barIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { default: 12, '@media (max-width: 350px)': 4 }, width: '100%', maxWidth: { default: 1260, [bp.huge]: 1560 }, minHeight: { default: 64, [bp.phone]: 58, [bp.short]: 52 }, marginInline: 'auto', paddingInline: { default: 'var(--margem)', [bp.phone]: 12, '@media (max-width: 350px)': 8 } },
   home: { display: { default: 'none', [bp.compact]: 'flex' }, alignItems: 'center', gap: 12, minHeight: 44, minWidth: 44 },
   homeOff: { display: { default: 'none', [bp.compact]: 'flex', [bp.phone]: 'none' } },
@@ -103,16 +104,19 @@ const s = stylex.create({
   tabs: {
     position: 'fixed', insetInline: 0, bottom: 'calc(10px + env(safe-area-inset-bottom))', zIndex: 7, width: 'calc(100% - 32px)', maxWidth: 420, marginInline: 'auto', display: { default: 'none', [bp.compact]: 'grid' }, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', padding: 4, color: c.ink,
     // O fundo é uma peça à parte, para poder encolher sem apertar o que leva dentro.
-    '::before': { content: '""', position: 'absolute', inset: 0, zIndex: -1, borderRadius: 99, backgroundColor: 'light-dark(#fffffff5, #161921f5)', backdropFilter: 'blur(18px) saturate(1.7)', boxShadow: 'var(--sobe)' },
+    // Tem 14 pontos a mais em cima: é até onde a água sobe (`ui/motor/mare.ts`, que escreve o recorte em --forma). A sombra fica noutra peça, porque o recorte a cortava.
+    '::before': { content: '""', position: 'absolute', inset: '-14px 0 0', zIndex: -1, clipPath: 'var(--forma, inset(14px 0 0 round 99px))', backgroundColor: 'light-dark(#ffffffdb, #12151edb)', backdropFilter: 'var(--lente, blur(18px) saturate(1.7))' },
+    '::after': { content: '""', position: 'absolute', inset: 0, zIndex: -2, borderRadius: 99, pointerEvents: 'none', boxShadow: '0 2px 4px var(--s1), var(--lado) 12px 24px -8px var(--s2), calc(var(--lado) * 2) 28px 48px -20px var(--s3)' },
   },
   tabsHidden: { display: 'none' },
   tab: { position: 'relative', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: { default: 4, [bp.short]: 0 }, minHeight: { default: 52, [bp.short]: 44 }, borderRadius: 12, /* A barra é estreita: com a letra maior, o nome cresce só até onde cabe numa linha. */ fontSize: { default: 'min(0.75rem, 3.1vw, 14px)', '@media (max-width: 350px)': 0, [bp.short]: 0 }, whiteSpace: 'nowrap', fontWeight: 500, color: c.muted, textAlign: 'center' },
-  drop: { position: 'absolute', left: 0, top: 0, zIndex: -1, opacity: 0, borderRadius: 99, backgroundColor: 'var(--veu1)', pointerEvents: 'none' },
-  tabOn: { color: c.link, fontWeight: 700 },
+  drop: { position: 'absolute', left: 0, top: 0, zIndex: -1, opacity: 0, borderRadius: 99, backgroundColor: 'light-dark(#2a5cea1f, #8fa9ff2b)', pointerEvents: 'none' },
+  tabOn: { color: c.link, fontWeight: 600 },
   tabIcon: { position: 'relative', display: 'block' },
   // O ícone abre-se à volta do ponto, tal como as caras.
   quietPill: { backgroundColor: c.hover, color: c.second }, tabCount: { position: 'absolute', top: -6, left: 15, minWidth: 18, height: 18, paddingInline: 4, borderRadius: 99, backgroundColor: c.solid, color: c.onSolid, fontSize: 12, fontWeight: 700, lineHeight: '18px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
   tabDot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: '50%', backgroundColor: c.link }, tabCut: { maskImage: 'radial-gradient(circle 7px at 25px 3px, #0000 calc(100% - .5px), #000)' }, newsDot: { flexShrink: 0, width: 8, height: 8, marginRight: 8, borderRadius: '50%', backgroundColor: c.link }, newsRail: { position: 'absolute', right: 6, top: 8, marginRight: 0 }, dot: { display: 'block', width: '100%', height: '100%', borderRadius: '50%', backgroundColor: c.link },
+  fabDrop: { width: 48, height: 48, borderRadius: 24, boxShadow: 'var(--brilho)' },
   fab: { justifySelf: 'center', width: 48, height: 44, borderRadius: 16, backgroundColor: { default: c.act, ':hover': c.actHover }, color: c.onAct },
 });
 
@@ -196,7 +200,9 @@ function SideNav({ news, menu, onMenu }: { news: boolean; menu: boolean; onMenu:
 /** A barra de baixo. Uma gota fica por trás do sítio onde estás e corre até ao seguinte, ou até ao botão do menu que está aberto. */
 function Tabs({ children, ...rest }: HTMLAttributes<HTMLElement>) {
   const { box, pill } = useGlide<HTMLElement>(':scope > [aria-current]', ':scope > [aria-expanded=true]');
-  return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /></nav>;
+  // A água chega depois da página; até lá, e sem ela, a barra é uma pastilha lisa.
+  useEffect(() => { if (saving() || typeof ResizeObserver === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('clip-path', 'path("M0 0Z")')) return; let end: (() => void) | undefined, on = true; void import('../ui/motor/mare').then((m) => { if (on && box.current) end = m.mare(box.current); }, () => {}); return () => { on = false; end?.(); }; }, [box]);
+  return <nav ref={box} {...rest}>{children}<span ref={pill} data-gota aria-hidden {...stylex.props(s.drop)} /><svg data-gota data-margem width={0} height={0} style={{ position: 'absolute' }} aria-hidden><path /></svg></nav>;
 }
 function MobileTab({ to, icon, label, count = 0, news }: { to: string; icon: LucideIcon; label: string; count?: number; news?: boolean }) {
   const { pathname } = useLocation(), on = to === '/' ? pathname === '/' : pathname.startsWith(to);
@@ -232,6 +238,8 @@ function Locked() { const m = useOnDemand(loadLocked, true); return m ? <m.Locke
 const inside = (v: '' | 'larga' | 'estreita') => { try { if (v) (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).setItem('largo:dentro', v); else (import.meta.env.VITE_REVIEW_PREFIX==='1'?localState():localStorage).removeItem('largo:dentro'); } catch { /* abre com a marca ao centro */ } };
 /** Primeiro o que a pessoa veio ver. O menu, os gestos e os efeitos chegam um segundo depois, ou quando se precisa deles. */
 function useLater() { const [on, set] = useState(import.meta.env.MODE === 'test'); useEffect(() => { const wait = setTimeout(() => set(true), 1000); return () => clearTimeout(wait); }, []); return on; }
+/** Quem poupa dados só vai buscar os avisos depois do primeiro toque: antes disso não fez nada que peça resposta. */
+function useTouched(later: boolean) { const [on, set] = useState(false); useEffect(() => { if (on || !later || !saving()) return; const go = () => set(true), how = { passive: true, capture: true } as const; addEventListener('pointerdown', go, how); addEventListener('keydown', go, how); return () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); }; }, [on, later]); return later && (on || !saving()); }
 let alive = false;
 function Workspace() {
   const navigate = useNavigate(); useLive(); useUsage(); const me = useMe(); useEffect(() => { /* A demo não tem cofre: sem nada na lista, não há fila para carregar. */ if (!DEMO || outbox.get().length) void import('../lib/outbox').then((m) => m.flushOutbox(me.id), () => {}); }, [me.id]);
@@ -240,7 +248,7 @@ function Workspace() {
   const count = useCounts(), { pathname, search } = useLocation(), online = useOnline(), news = useHomeNews(pathname);
   const [menu, setMenu] = useState<Seat>(), [finding, setFinding] = useState(false), composer = useComposer(), notes = useToasts(), chats = useOpenChats(), ring = ringing.use(), room = joined.use(), want = wish.use(), small = mini.use();
   const [, zone = '', deep] = pathname.split('/'), panel = zone === 'administracao', inner = deep && zone in INNER ? zone : '', flat = !!zone && !deep && !panel, films = zone === 'videos', messages = pathname.startsWith('/mensagens'), fixed = messages || films, inThread = /^\/(mensagens|direto)\/./.test(pathname), talking = inThread && !pathname.startsWith('/direto');
-  const later = useLater(), pull = useOnDemand(loadPull, later), toasts = useOnDemand(loadToasts, later || notes.length > 0), asked = usePending(), asks = useOnDemand(loadAsks, !!asked || !saving()), rest = useOnDemand(loadRest, later), tudo = useOnDemand(loadTudo, !!menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
+  const later = useLater(), pull = useOnDemand(loadPull, later), touched = useTouched(later), toasts = useOnDemand(loadToasts, touched || notes.length > 0), asked = usePending(), asks = useOnDemand(loadAsks, !!asked || !saving()), rest = useOnDemand(loadRest, later), tudo = useOnDemand(loadTudo, !!menu || (later && !saving())), dock = useOnDemand(loadDock, !messages && !panel && chats.length > 0), editor = useComposerModule(loadComposer, composer), calls = useOnDemand(loadCalls, !!(ring || room || want)), tiny = useOnDemand(loadMini, !!small), talk = useOnDemand(loadTalk, !fixed && !panel && docks());
   const out = useAuthDo('logout', { done: () => location.assign(import.meta.env.BASE_URL) });
 
   useEffect(() => { let off: (() => void) | undefined, gone = false; void import('../lib/keys').then((m) => { if (!gone) off = m.listen({ go: (to) => void navigate(to), find, palette }); }, () => {}); return () => { gone = true; off?.(); }; }, [navigate]);
@@ -254,6 +262,7 @@ function Workspace() {
   return (
     <>
       <a href="#conteudo" {...stylex.props(s.skip)}>{t('Saltar para o conteúdo')}</a>
+      {!panel && !films && <Agua news={badge} />}
       {/* O painel da equipa é uma página à parte: traz o seu próprio topo e menu. */}
       {!panel && <aside data-moldura data-lateral data-tira {...stylex.props(deckTheme, s.side)}>
         <Go to="/" aria-label={t('{brand}, início', { brand: BRAND })} style={s.brand}><Mark /></Go>
@@ -266,7 +275,7 @@ function Workspace() {
             <TopSearch open={finding} onOpen={setFinding} away={pathname === '/pesquisa'} />
             <div {...stylex.props(s.tools, finding && s.toolsAway)}>
               {DEMO && <span data-dica={t('Fica tudo neste navegador')} {...stylex.props(s.badge)}>{t('Dados fictícios')}</span>}
-              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" style={iconLink} onClick={(e) => { if (!docks() || zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
+              <Go to="/notificacoes" aria-label={navCountLabel('/notificacoes', t('Notificações'), count.notices)} data-dica={t('Notificações')} data-tecla="A" data-sino style={iconLink} onClick={(e) => { if (zone === 'notificacoes' || e.ctrlKey || e.metaKey) return; e.preventDefault(); const at = e.currentTarget; void import('./Bells').then((m) => m.openBells(at), () => navigate('/notificacoes')); }}><Icon as={Bell} size={22} /><Count n={count.notices} /></Go>
               <span {...stylex.props(s.only)}><Account onSignOut={signOut} /></span>
             </div>
           </div>
@@ -277,7 +286,7 @@ function Workspace() {
       {!panel && <Tabs data-abas data-moldura={films ? '' : undefined} data-veu={films ? undefined : ''} data-empurra aria-label={t('Acessos principais')} {...stylex.props(deckTheme, films && night, s.tabs, inThread && s.tabsHidden)}>
         <MobileTab to="/" icon={House} label={t('Início')} news={news} />
         <MobileTab to="/explorar" icon={Compass} label={t('Explorar')} />
-        <IconButton label={t('Criar')} icon={Plus} size={24} style={s.fab} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
+        <IconButton label={t('Criar')} icon={Plus} size={24} style={[s.fab, s.fabDrop]} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); void import('./Quick').then((m) => m.openQuick('criar', r), () => openComposer()); }} />
         <MobileTab to="/mensagens" icon={MessageCircle} label={t('Mensagens')} count={count.messages} />
         <button type="button" aria-label={navCountLabel('/amigos', t('Menu'), count.requests)} aria-haspopup="menu" aria-expanded={!!menu} onClick={(e) => openMenu(e.currentTarget)} {...stylex.props(s.tab)}><span {...stylex.props(s.tabIcon)}><Avatar who={me} size={28} />{count.requests > 0 && <span aria-hidden data-conta {...stylex.props(s.tabCount)}><Roll n={count.requests} max={99} /></span>}</span><span data-rotulo>{t('Menu')}</span></button>
       </Tabs>}

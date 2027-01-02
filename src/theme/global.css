@@ -55,24 +55,35 @@
    --m é a moldura, --t o que se escreve nela, --peca o que flutua, --realce um cartão que se quer destacar, --veu1, --veu2 e --fio dois véus e um risco sobre qualquer delas. */
 /* As ilhas escuras: o que leva `data-breu`, e a entrada e a barra quando a capa é uma fotografia. As cores acima dizem-se outra vez nelas, porque uma variável herda o valor já resolvido. */
 :is([data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra])) { color-scheme: dark; }
-html, [data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra]) { --m: light-dark(#ffffff, #050609); --t: light-dark(#14171f, #eff1f6); --t2: light-dark(#565b68, #c0c5d1); --peca: light-dark(#ffffff, #161921); --realce: light-dark(#eef3ff, #111627); --selo: light-dark(#ebf1ff, #202b4a); --selo-t: light-dark(#1f49c8, #bccbff); --veu1: light-dark(#2447a312, #ffffff14); --veu2: light-dark(#2447a324, #ffffff29); --fio: light-dark(#14171f1a, #ffffff29); }
+html, [data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra]) { --m: light-dark(#ffffff, #050609); --t: light-dark(#14171f, #eff1f6); --t2: light-dark(#565b68, #c0c5d1); --peca: light-dark(#ffffff, #161921); --realce: light-dark(#eef3ff, #111627); --selo: light-dark(#ebf1ff, #202b4a); --selo-t: light-dark(#1f49c8, #bccbff); --veu1: light-dark(#2447a312, #ffffff14); --veu2: light-dark(#2447a324, #ffffff29); --fio: light-dark(#1b2a5524, #ffffff2e); }
 /* A luz vem de um só sítio: de cima. O que está por cima apanha-a na borda de cima e faz sombra para baixo; o que é cavado, ao contrário; o que é cheio de cor devolve-a num reflexo.
    De manhã o sol está baixo de um lado e ao fim da tarde do outro: a sombra alonga-se e muda de cor com ele. No preto não se vê sombra, e é a borda acesa que diz o que está por cima.
+   De dia o limite de cada peça é um risco fino da cor da sombra; à noite é um risco de luz, mais aceso em cima, da cor do céu a essa hora (--orla). Os dois são --risca.
    --pousa um cartão na mesa, --ergue uma peça pequena por cima de outra, --sobe o que flutua, --cava um campo ou uma calha, --brilho o que é cheio de cor, --reflexo e --vidro o que a luz deixa na face. */
-html { --lado: 0px; --sol: #1b2a55; --luz-em: 50%; } html[data-hora=aurora] { --lado: 5px; --sol: #4d2f45; --luz-em: 12%; } html[data-hora=poente] { --lado: -5px; --sol: #54371c; --luz-em: 88%; } html[data-hora=noite] { --sol: #201f52; }
+html { --lado: 0px; --orla: #9db6ff; --sol: #1b2a55; --luz-em: 50%; } html[data-hora=aurora] { --orla: #ffbfa8; --lado: 5px; --sol: #4d2f45; --luz-em: 12%; } html[data-hora=poente] { --orla: #ffce94; --lado: -5px; --sol: #54371c; --luz-em: 88%; } html[data-hora=noite] { --orla: #b3b1ff; --sol: #201f52; }
 html, [data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra]) {
-  --s1: light-dark(color-mix(in srgb, var(--sol) 9%, #0000), #0007); --s2: light-dark(color-mix(in srgb, var(--sol) 14%, #0000), #0009); --s3: light-dark(color-mix(in srgb, var(--sol) 34%, #0000), #000d); --borda: light-dark(#ffffff, #ffffff1c);
-  --pousa: inset 0 1px var(--borda), inset 0 0 0 1px light-dark(#fff0, #ffffff09), 0 1px 2px var(--s1), var(--lado) 6px 12px -6px var(--s1), calc(var(--lado) * 2) 24px 40px -28px var(--s3);
-  --ergue: inset 0 1px var(--borda), 0 1px 1px var(--s1), var(--lado) 4px 8px -4px var(--s2);
-  --sobe: inset 0 1px light-dark(#fff, #ffffff38), 0 0 0 1px var(--fio), 0 2px 4px var(--s1), var(--lado) 12px 24px -8px var(--s2), calc(var(--lado) * 2) 40px 72px -20px var(--s3);
-  --cava: inset 0 1px 2px var(--s2), inset 0 -1px light-dark(#ffffffb3, #ffffff0f); --macio: inset 0 1px light-dark(#ffffffb3, #ffffff1a), 0 1px 1px var(--s1);
+  --s1: light-dark(color-mix(in srgb, var(--sol) 9%, #0000), #0007); --s2: light-dark(color-mix(in srgb, var(--sol) 14%, #0000), #0009); --s3: light-dark(color-mix(in srgb, var(--sol) 34%, #0000), #000d); --borda: light-dark(#ffffff, color-mix(in srgb, var(--orla) 30%, #0000)); --risca: light-dark(color-mix(in srgb, var(--sol) 11%, #0000), color-mix(in srgb, var(--orla) 15%, #0000));
+  --pousa: inset 0 1px var(--borda), 0 0 0 1px var(--risca), 0 1px 2px var(--s1), var(--lado) 6px 12px -6px var(--s1), calc(var(--lado) * 2) 24px 40px -28px var(--s3);
+  --ergue: inset 0 1px var(--borda), 0 0 0 1px var(--risca), 0 1px 1px var(--s1), var(--lado) 4px 8px -4px var(--s2);
+  --sobe: inset 0 1px light-dark(#fff, color-mix(in srgb, var(--orla) 42%, #0000)), 0 0 0 1px var(--fio), 0 2px 4px var(--s1), var(--lado) 12px 24px -8px var(--s2), calc(var(--lado) * 2) 40px 72px -20px var(--s3);
+  --cava: inset 0 0 0 1px var(--risca), inset 0 1px 2px var(--s2), inset 0 -1px light-dark(#ffffffb3, #ffffff0f); --macio: inset 0 1px light-dark(#ffffffb3, #ffffff1a), 0 1px 1px var(--s1);
   --brilho: inset 0 1px #ffffff57, inset 0 -1px #00000024, 0 1px 2px var(--s2), var(--lado) 6px 12px -6px light-dark(#2a5cea8c, #000c); --reflexo: linear-gradient(175deg, light-dark(#fff0, #ffffff0b), #fff0 128px); --vidro: linear-gradient(165deg, #ffffff33, #ffffff0d 36%, #fff0 37%);
 }
 /* Num telemóvel mais fraco fica a sombra de contacto e a borda de luz: são as que dizem a altura. */
-html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) { --pousa: inset 0 1px var(--borda), 0 1px 2px var(--s2); }
+html:is([data-efeitos='leve'], [data-leve][data-efeitos='auto']) { --pousa: inset 0 1px var(--borda), 0 0 0 1px var(--risca), 0 1px 2px var(--s2); }
+/* Quem pede mais contraste ao aparelho vê os limites de tudo com um traço cheio. */
+@media (prefers-contrast: more) { html, [data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra]) { --risca: light-dark(#727c94, #8993ab); --fio: var(--risca); } }
 @media (forced-colors: active) { html { --vidro: none; --reflexo: none; } }
 /* A luz da hora a que se está a ver, no cimo da moldura: rosada de manhã, limpa de dia, dourada ao fim da tarde, funda à noite. Escorre para a cor da moldura. `data-hora` vem de lib/largo.ts. */
-html { --alvor: light-dark(#eff4ff, #0a1126); } html[data-hora=aurora] { --alvor: light-dark(#fff5f0, #1c1117); } html[data-hora=poente] { --alvor: light-dark(#fff6e9, #1b130c); } html[data-hora=noite] { --alvor: light-dark(#f3f2ff, #0d0f29); }
+html { --alvor: light-dark(#dbe7ff, #0b1430); } html[data-hora=aurora] { --alvor: light-dark(#ffe6dc, #221318); } html[data-hora=poente] { --alvor: light-dark(#ffeacb, #21160b); } html[data-hora=noite] { --alvor: light-dark(#e4e3ff, #0f1136); }
+/* A água no cimo: --mar-a é o fundo, --mar-b onde ela chega à margem, --mar-l a luz que lá bate. De dia é clara e transparente; à noite, funda, com a luz a acender-lhe as linhas. */
+html { --mar-f: 1; --mar-a: light-dark(#bcd4ff, #0d1f57); --mar-b: light-dark(#edf3ff, #060913); --mar-l: light-dark(#ffffff, #4f7dff); }
+html[data-hora=aurora] { --mar-a: light-dark(#ffd0bd, #3c1a26); --mar-b: light-dark(#fff3ec, #0c0709); --mar-l: light-dark(#fffaf4, #ff8f78); }
+html[data-hora=poente] { --mar-a: light-dark(#ffd596, #3a200c); --mar-b: light-dark(#fff5e3, #0b0805); --mar-l: light-dark(#fffdf3, #ffa64a); }
+html[data-hora=noite] { --mar-a: light-dark(#cbcaff, #161a5e); --mar-b: light-dark(#f1f1ff, #06070f); --mar-l: light-dark(#ffffff, #6f78ff); }
+[data-agua-viva] { position: fixed; z-index: -1; inset: 0 0 auto; height: 400px; overflow: hidden; pointer-events: none; color: var(--mar-a); background-color: var(--mar-b); outline-color: var(--mar-l); background-image: linear-gradient(var(--mar-a), #0000 88%); mask-image: linear-gradient(#000 52%, #0000); }
+[data-agua-viva] canvas { width: 100%; height: 100%; animation: mar-chega 900ms ease-out; } @keyframes mar-chega { from { opacity: 0; } }
+@media (max-width: 640px) { [data-agua-viva] { height: 330px; } } @media (forced-colors: active) { [data-agua-viva] { display: none; } }
 /* Por cima de uma imagem não há céu. */
 :is([data-breu], [data-capa-foto] :is(header[data-entrada], header[data-barra])) { --alvor: #050609; }
 /* O que está escolhido é azul. */
@@ -104,7 +115,7 @@ html[data-calmo='1'] *, html[data-calmo='1'] *::before, html[data-calmo='1'] *::
 @media (max-width: 640px) { :root { --vao: 4px; --margem: 16px; } }
 
 /* Cada secção, cada publicação e cada cartão do lado é uma folha à parte, pousada numa mesa um tom abaixo. */
-html { --mesa: light-dark(#f5f7fc, #000000); scrollbar-color: light-dark(#c3c9d5, #2d303a) #0000; }
+html { --mesa: light-dark(#f0f4fb, #000000); scrollbar-color: light-dark(#c3c9d5, #2d303a) #0000; }
 
 /* As iniciais são a imagem de recurso. O nome da pessoa fica no controlo. */
 /* As letras têm a cor da cara: um sítio que pinte tudo de branco não as apaga. */

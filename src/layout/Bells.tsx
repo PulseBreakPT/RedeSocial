@@ -1,4 +1,4 @@
-// As notificações no sino, sem sair da página. Só no computador; no telemóvel são uma página.
+// As notificações recentes caem do sino numa gota, sem sair da página. A página inteira está no fundo do painel.
 import { bloom, type From } from '../ui/bloom';
 import { Bell, CheckCheck, Settings } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ let shut = 0, open = false;
 /** O mesmo clique que fecha por estar fora do painel não o volta a abrir. */
 export function openBells(bell: Element) {
   if (open || Date.now() - shut < 300) return; open = true; const r = bell.getBoundingClientRect(); bell.setAttribute('aria-haspopup', 'dialog'); bell.setAttribute('aria-expanded', 'true');
-  show((close) => <Bells from={{ x: r.left, y: r.top, w: r.width, h: r.height }} at={{ top: r.bottom + 8, right: Math.max(16, document.documentElement.clientWidth - r.right - 60) }} onClose={() => { open = false; shut = Date.now(); bell.setAttribute('aria-expanded', 'false'); close(); }} />);
+  show((close) => <Bells from={{ x: r.left, y: r.top, w: r.width, h: r.height }} at={{ top: r.bottom + 8, right: innerWidth <= 640 ? 12 : Math.max(16, document.documentElement.clientWidth - r.right - 60) }} onClose={() => { open = false; shut = Date.now(); bell.setAttribute('aria-expanded', 'false'); close(); }} />);
 }
 
 type View = 'todas' | 'novas' | 'responder';

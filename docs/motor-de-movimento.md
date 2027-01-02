@@ -49,7 +49,7 @@ O movimento no Largo serve para se perceber de onde uma coisa veio e para onde f
 | 35 | Triângulo seguro | `ui/aim.ts` | Igual |
 | 38 | Roda do rato com inércia; a placa tátil e o dedo ficam com a do sistema | `ui/motor/glide.ts` | Scroll normal |
 | 39 | Nada aparece do nada: a caixa em que se carrega cresce até ser a página, e ao voltar a página encolhe para ela. Com ela viajam a fotografia e a cara. Partem já com o tamanho final e só mudam de escala | `ui/motor/flight.ts`, `ui/motor/lift.ts` | Troca imediata |
-| 40 | Calendários e avisos nascem do botão e voltam a entrar nele | `ui/bloom.ts`, `ui/Drop.tsx`, `layout/Bells.tsx` | Abre no sítio |
+| 40 | Calendários nascem do botão e voltam a entrar nele; o que fizeste sobe da barra de baixo numa gota da cor do que aconteceu, e o que os outros fizeram cai do sino | `ui/bloom.ts`, `ui/Drop.tsx`, `ui/gota.ts`, `layout/Toasts.tsx`, `layout/Bells.tsx` | Abre no sítio |
 | 41 | No computador, as janelas nascem do botão que as abriu; no telemóvel sobem de baixo | `ui/motor/sheets.ts` `morph` | Abre no sítio |
 | 42 | Barra de baixo em pílula, solta do fundo, que encolhe com o scroll; cada ícone tem o seu gesto | `layout/Shell.tsx`, `ui/motor/nav.ts` `tapped` | Tamanho fixo |
 | 43 | Títulos de trás de uma máscara; capa viva que recua ao entrar (700 ms, só na chegada); grão nas capas desenhadas | `motor.css`, `pages/entry.css` | Título e capa parados |

@@ -15,8 +15,10 @@ function whatsWrong(el: HTMLInputElement) {
 function say(el: HTMLInputElement) {
   hush(); const at = el.closest<HTMLElement>('label, [data-campo]') ?? el; at.scrollIntoView({ block: 'center', behavior: 'instant' }); el.focus({ preventScroll: true });
   said = document.createElement('div'); said.className = 'aviso'; said.setAttribute('role', 'alert'); said.setAttribute('popover', 'manual'); said.textContent = whatsWrong(el); (el.form ?? document.body).append(said); said.showPopover?.();
-  field = at.querySelector('.flut') ?? at; follow();
+  field = at.querySelector('.flut') ?? at; follow(); brota(said);
 }
+/** Pinga do campo a que falta qualquer coisa. */
+function brota(el: HTMLElement) { if (!still()) void import('./bloom').then(({ bloom }) => { if (said !== el) return; const r = el.getBoundingClientRect(); if (r.width) bloom(el, { x: r.left + 16, y: r.top - 8, w: 16, h: 12 }, true); }, () => {}); }
 function follow() { if (!said || !field) return; const r = field.getBoundingClientRect(); said.style.left = `${Math.max(8, r.left)}px`; said.style.top = `${r.bottom + 8}px`; }
 function hush() { said?.remove(); said = undefined; }
 let first = true;
